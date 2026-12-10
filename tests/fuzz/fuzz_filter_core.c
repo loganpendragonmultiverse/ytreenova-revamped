@@ -2,6 +2,7 @@
 
 #include "ytnova_fs.h"
 
+#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -67,12 +68,16 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_magnitude = (unsigned long long)signed_size;
   file_entry->stat_struct.st_size = (off_t)(size_magnitude % 65536ULL);
 
-  (void)FsMatchFilter(file_entry, &statistic);
+  BOOL matches = FsMatchFilter(file_entry, &statistic);
 
   dir_entry = AllocDirEntry();
   if (dir_entry) {
     dir_entry->file = file_entry;
     FsApplyFilter(dir_entry, &statistic);
+    assert(file_entry->matching == matches);
+    assert(dir_entry->matching_files == (matches ? 1U : 0U));
+    assert(dir_entry->matching_bytes ==
+           (matches ? file_entry->stat_struct.st_size : 0));
     free(dir_entry);
   }
 
