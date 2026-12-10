@@ -16,7 +16,7 @@ concurrency:
 jobs:
   changes:
     name: Detect full-QA relevant changes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       pull-requests: read
@@ -44,7 +44,7 @@ jobs:
 
   guard-and-code-quality:
     name: Guard and code-quality gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.qa_relevant == 'true'
     timeout-minutes: 30
@@ -126,7 +126,7 @@ jobs:
 
   static-analysis:
     name: Static analyzer gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.qa_relevant == 'true'
     timeout-minutes: 90
@@ -182,7 +182,7 @@ jobs:
 
   runtime-and-security:
     name: Runtime and security gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.qa_relevant == 'true'
     timeout-minutes: 90
@@ -245,7 +245,7 @@ jobs:
 
   qa-pytest:
     name: Full pytest gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.qa_relevant == 'true'
     timeout-minutes: 90
@@ -309,7 +309,7 @@ jobs:
 
   qa-sanitize:
     name: Sanitizer gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.qa_relevant == 'true'
     timeout-minutes: 120
