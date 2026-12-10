@@ -17,6 +17,7 @@
 #include "ytnova_appstate_render.h"
 #include "ytnova_appstate_focus.h"
 #include "ytnova_appstate_layout.h"
+#include "ytnova_appstate_mode.h"
 #include "ytnova_appstate_panel.h"
 #include "ytnova_appstate_visibility.h"
 #include "../../include/ytnova_cmd.h"
@@ -957,6 +958,8 @@ static BOOL JumpToOwnerDirectory(ViewContext *ctx,
   if (!owner_vol || owner_dir_idx < 0)
     return FALSE;
   if (!AppStateCommitPanelVolume(panel, owner_vol))
+    return FALSE;
+  if (!AppStateCommitViewMode(ctx, owner_vol->vol_stats.log_mode))
     return FALSE;
 
   if (!panel->vol->dir_entry_list || panel->vol->total_dirs <= 0) {

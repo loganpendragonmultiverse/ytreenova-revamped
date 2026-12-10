@@ -373,3 +373,45 @@ def test_wide_names_keep_their_rows_in_split_tree_and_file_lists(tmp_path, ytnov
         ), "\n".join(tui.get_screen_dump())
     finally:
         tui.quit()
+
+
+
+def test_global_owner_jump_uses_the_destination_archive_mode(tmp_path, ytnova_binary):
+    archive = tmp_path / "source.tar"
+    member = "unique-archive-entry.txt"
+    payload = "archive owner payload"
+    _create_tar(archive, {member: payload})
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
+    try:
+        _enter_archive_from_selected_file(tui)
+        assert tui.send_and_wait_for_screen_change("\\", timeout=3)
+        assert tui.send_and_wait_for_screen_change(Keys.ESC, timeout=3)
+        assert tui.send_and_wait_for_condition(
+            "g", lambda lines: any(member in line for line in lines), timeout=3
+        )
+        assert tui.send_and_wait_for_condition(
+            Keys.FILTER + Keys.CTRL_U + member + Keys.ENTER,
+            lambda lines: any(member in line for line in lines)
+            and "file view" in footer_text_from_lines(lines).lower(),
+            timeout=3,
+        )
+        assert tui.send_and_wait_for_condition(
+            "\\",
+            lambda lines: "archive" in footer_text_from_lines(lines).lower()
+            and any(member in line for line in lines),
+            timeout=3,
+        ), "\n".join(tui.get_screen_dump())
+        assert tui.send_and_wait_for_condition(
+            "o", lambda lines: any("Output to:" in line for line in lines), timeout=3
+        )
+        assert tui.send_and_wait_for_condition(
+            "f", lambda lines: any("Output file" in line for line in lines), timeout=3
+        )
+        output = tmp_path / "exported.txt"
+        assert tui.send_and_wait_for_condition(
+            str(output) + Keys.ENTER,
+            lambda _lines: output.exists() and payload in output.read_text(),
+            timeout=3,
+        ), "\n".join(tui.get_screen_dump())
+    finally:
+        tui.quit()

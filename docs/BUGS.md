@@ -100,7 +100,7 @@ Ordering policy (for all editors, including AI editors):
 *   **Impact**: Hides available actions and makes active workflows look unstable or hung.
 *   **Remediation**: Preserve footer keybinding/prompt/F1 ownership during progress updates. Render progress in a dedicated non-obtrusive status surface, and degrade to a compact indicator when space is constrained rather than overwriting user guidance text.
 *   **Related**: `ROADMAP` Task 5 (Progress Indicators for Copy/Move/Delete/Archive Workflows), Task 5.1 (Keep Progress Indicators from Clobbering Footer/Prompt/F1 Guidance), and the contextual F1/footer parity contract.
-*   **Status**: The 1.3.0 candidate moves the spinner to the header. Transfer coverage is still being verified.
+*   **Status**: Fixed in the 1.3.0 candidate. The spinner uses the path header, and archive and filesystem transfer tests verify progress updates.
 
 ### **BUG-7: File-View Focus Leak After Parent Jump (`\\`)**
 *   **Description**: After entering parent-directory context from file view using `\\`, navigation keys affect the directory pane before explicit mode switch.
@@ -109,7 +109,7 @@ Ordering policy (for all editors, including AI editors):
     *   `Home`/`End` act on the directory window instead of the file list in this state.
 *   **Impact**: Breaks view isolation and can cause accidental navigation outside the intended file-list scope.
 *   **Remediation**: Keep navigation scope in the file list after `\\` parent jump and require explicit `Enter` transition before directory-pane navigation is allowed.
-*   **Status**: Fixed in the 1.3.0 candidate. Showall and Global re-anchor in the file's directory and keep file navigation active.
+*   **Status**: Fixed in the 1.3.0 candidate. Showall and Global re-anchor in the file's directory, keep file navigation active, and use the destination volume's file operation mode.
 
 ### **BUG-8: Zoom/Split State Corruption After Parent/View Toggles**
 *   **Description**: After a sequence involving show-all, repeated view-mode toggles, parent jump (`\\`), and another view toggle, the UI exits the expected zoomed state and shows an empty small pane.
@@ -125,7 +125,7 @@ Ordering policy (for all editors, including AI editors):
 *   **Description**: Long entries wrap to additional rows instead of truncating in single-row list rendering contexts (reported in `^f` small-window flow and dir/tree list views).
 *   **Impact**: Breaks scanability, corrupts row alignment, and causes ambiguous cursor context in navigation-heavy views.
 *   **Remediation**: Enforce truncate/clipping semantics for list-row rendering in these views and add regression tests that fail on wrapping behavior.
-*   **Status**: The 1.3.0 candidate clips rows using the actual window width and clips filenames on character boundaries.
+*   **Status**: Fixed in the 1.3.0 candidate. Rows clip to their actual window width, including multibyte names in the split tree and file lists.
 
 ### **BUG-10: Intermittent Showall/Global Filter Can Hide Matching Files**
 *   **Description**: In intermittent edge-case `Showall/Global` + filter combinations, directories can show no files even when matching files exist.
