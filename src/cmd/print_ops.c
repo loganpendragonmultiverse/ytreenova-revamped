@@ -70,6 +70,8 @@ static int PrintFileContent(const ViewContext *ctx, FileEntry *file_entry,
           break;
         }
       }
+      if (bytes_read < 0)
+        result = -1;
       close(in_fd);
     } else {
       result = -1;
@@ -78,7 +80,12 @@ static int PrintFileContent(const ViewContext *ctx, FileEntry *file_entry,
     /* ARCHIVE_MODE */
 #ifdef HAVE_LIBARCHIVE
     const char *archive = ctx->active->vol->vol_stats.log_path;
-    ExtractArchiveEntry(archive, file_name_path, fileno(out_fp), NULL, NULL);
+    if (fflush(out_fp) != 0 ||
+        ExtractArchiveEntry(archive, file_name_path, fileno(out_fp), NULL,
+                            NULL) != 0)
+      result = -1;
+#else
+    result = -1;
 #endif
   }
 

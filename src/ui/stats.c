@@ -504,20 +504,42 @@ static void PrintStatRow(ViewContext *ctx, const StatsProjection *projection,
   SetStatsBaseColor(ctx);
 }
 
+static void PrintStatsText(ViewContext *ctx, const StatsProjection *projection,
+                           int y, const char *text) {
+  if (y >= ctx->layout.bottom_border_y)
+    return;
+
+  SetStatsBaseColor(ctx);
+  mvwhline(ctx->ctx_border_window, y, STAT_X + 1, ' ', INNER_W);
+  SetStatsDynamicColor(ctx);
+  mvwaddstr(ctx->ctx_border_window, y, STAT_X + 1, text);
+  SetStatsBaseColor(ctx);
+}
+
 static void PrintStatsDynamicLine(ViewContext *ctx,
                                   const StatsProjection *projection, int y,
                                   const char *value) {
   char clipped[256];
+  CutPathname(clipped, value, INNER_W);
+  PrintStatsText(ctx, projection, y, clipped);
+}
 
-  if (y >= ctx->layout.bottom_border_y)
+static void PrintStatsFilename(ViewContext *ctx, const StatsProjection *projection,
+                               int y, const char *name) {
+  char clipped[PATH_LENGTH + 1];
+  const int available = INNER_W - 3;
+
+  if (StrVisualLength(name) <= INNER_W) {
+    PrintStatsText(ctx, projection, y, name);
     return;
+  }
 
-  CutPathname(clipped, (char *)value, INNER_W);
-  SetStatsBaseColor(ctx);
-  mvwhline(ctx->ctx_border_window, y, STAT_X + 1, ' ', INNER_W);
-  SetStatsDynamicColor(ctx);
-  mvwprintw(ctx->ctx_border_window, y, STAT_X + 1, "%-*s", INNER_W, clipped);
-  SetStatsBaseColor(ctx);
+  char *suffix = StrRight(name, available / 2);
+  char *prefix = StrLeft(name, available - StrVisualLength(suffix));
+  (void)snprintf(clipped, sizeof(clipped), "%s...%s", prefix, suffix);
+  PrintStatsText(ctx, projection, y, clipped);
+  free(prefix);
+  free(suffix);
 }
 
 static void PrintStatsLabelValue(ViewContext *ctx,
@@ -622,7 +644,7 @@ static void DrawAttributes(ViewContext *ctx, const StatsProjection *projection,
   DrawSeparator(ctx, projection, ctx->layout.stats_y_attr_sep, "ATTRIBUTES");
 
   (void)fe;
-  PrintStatsDynamicLine(ctx, projection, ctx->layout.stats_y_attr_val, name);
+  PrintStatsFilename(ctx, projection, ctx->layout.stats_y_attr_val, name);
 
   FormatDisplaySize(num_buf, sizeof(num_buf), s->st_size);
   PrintStatsLabelValue(ctx, projection, ctx->layout.stats_y_attr_val + 1,
@@ -947,52 +969,48 @@ static BOOL ResolveDefaultStatsProjection(const ViewContext *ctx,
                                 projection);
 }
 
-void DisplayPanelStatistics(ViewContext *ctx, YtreeNovaPanel *panel) {
+void DisplayStatsPanel(ViewContext *ctx, const YtreeNovaPanel *panel,
+                       DirEntry *entry, FileEntry *file, const Statistic *s) {
   StatsProjection projection;
-  const Statistic *s;
-  DirEntry *de;
-  FileEntry *fe = NULL;
-  int y;
 
-  if (!ctx || !panel || !panel->vol ||
-      !ResolveStatsProjection(ctx, panel, &projection))
+  if (!s || !ResolveStatsProjection(ctx, panel, &projection))
     return;
 
-  s = &panel->vol->vol_stats;
-  /* Split separator redraws can leave a horizontal rule in an otherwise
-   * untouched statistics interior. Clear the projected strip before filling
-   * it so the panel frame remains self-contained. */
-  for (y = Y_TOP + 1; y < ctx->layout.bottom_border_y; y++)
+  for (int y = Y_TOP + 1; y < ctx->layout.bottom_border_y; y++)
     mvwhline(ctx->ctx_border_window, y, projection.left_border + 1, ' ',
              projection.right_border - projection.left_border - 1);
-  de = GetPanelDirEntry(panel);
-  if (panel->saved_focus == FOCUS_FILE &&
-      panel->file_selection_dir_path[0] != '\0') {
-    DirEntry *file_dir = ResolvePanelAnchorTarget(
-        panel, panel->vol, panel->file_selection_dir_path);
-    if (file_dir)
-      de = file_dir;
-  }
 
   DisplayDiskStatisticProjected(ctx, &projection, s);
-  if (!de)
+  if (file) {
+    DisplayFileStatisticProjected(ctx, &projection, file, s);
+    DisplayFileParameterProjected(ctx, &projection, file);
+  } else if (entry) {
+    DisplayDirStatisticProjected(ctx, &projection, entry, NULL, s);
+    DisplayDirParameterProjected(ctx, &projection, entry);
+  }
+}
+
+void DisplayPanelStatistics(ViewContext *ctx, YtreeNovaPanel *panel) {
+  DirEntry *entry;
+  FileEntry *file = NULL;
+
+  if (!ctx || !panel || !panel->vol)
     return;
-
-  if (panel->saved_focus == FOCUS_FILE && panel->file_entry_list &&
-      panel->file_count > 0) {
-    int file_index = panel->start_file + panel->file_cursor_pos;
-    if (file_index >= 0 && (unsigned int)file_index < panel->file_count)
-      fe = panel->file_entry_list[file_index].file;
+  entry = GetPanelDirEntry(panel);
+  if (panel->saved_focus == FOCUS_FILE) {
+    if (panel->file_selection_dir_path[0] != '\0') {
+      DirEntry *file_dir = ResolvePanelAnchorTarget(
+          panel, panel->vol, panel->file_selection_dir_path);
+      if (file_dir)
+        entry = file_dir;
+    }
+    if (panel->file_entry_list) {
+      int index = panel->start_file + panel->file_cursor_pos;
+      if (index >= 0 && (unsigned int)index < panel->file_count)
+        file = panel->file_entry_list[index].file;
+    }
   }
-
-  if (fe) {
-    DisplayFileStatisticProjected(ctx, &projection, fe, s);
-    DisplayFileParameterProjected(ctx, &projection, fe);
-  } else {
-    DisplayDirStatisticProjected(ctx, &projection, de,
-                                 de->global_flag ? "SHOW ALL" : NULL, s);
-    DisplayDirParameterProjected(ctx, &projection, de);
-  }
+  DisplayStatsPanel(ctx, panel, entry, file, &panel->vol->vol_stats);
 }
 
 void DisplayDiskName(ViewContext *ctx, const Statistic *s) {

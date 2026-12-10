@@ -680,7 +680,7 @@
       ]
     },
     {
-      "action": "ACTION_TREE_EXPAND_ALL",
+      "action": "ACTION_TREE_EXPAND_LEVEL",
       "transition_id": "transition.keybinding.navigate-tree",
       "category": "keybinding",
       "owner": "YtreeNovaPanel(active)",
@@ -3358,7 +3358,7 @@
       ]
     },
     {
-      "action": "ACTION_ASTERISK",
+      "action": "ACTION_TREE_EXPAND_RECURSIVE",
       "transition_id": "transition.keybinding.navigate-tree",
       "category": "keybinding",
       "owner": "YtreeNovaPanel(active)",

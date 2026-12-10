@@ -57,6 +57,7 @@ extern void InitAnimation(ViewContext *ctx);
 extern void StopAnimation(ViewContext *ctx);
 extern void DrawAnimationStep(ViewContext *ctx, WINDOW *win);
 extern void DrawSpinner(ViewContext *ctx);
+extern void ClearActivityIndicator(ViewContext *ctx);
 
 /* init.c */
 extern int Init(ViewContext *ctx, const char *configuration_file,
@@ -175,6 +176,11 @@ extern BOOL DirOps_SelectVisibleDirAndRefresh(ViewContext *ctx,
                                               DirEntry **dir_entry_ptr);
 extern DirEntry *DirOps_FindDirEntryByPath(const ViewContext *ctx,
                                            const char *dir_path);
+typedef enum { DIR_TRANSFER_COPY, DIR_TRANSFER_MOVE } DirTransferOperation;
+extern const char *DirOps_TransferFailure(const char *source,
+                                         const char *destination,
+                                         DirTransferOperation operation,
+                                         int command_status);
 extern DirEntry *DirOps_ResolveCopyMoveRefreshAnchor(ViewContext *ctx,
                                                      const char *src_path,
                                                      const char *dest_dir_path,
@@ -214,7 +220,7 @@ extern int BuildUserFileEntry(FileEntry *fe_ptr, int filename_width,
                               int linkname_width, BOOL tagged, char *template,
                               int linelen, char *line);
 extern char *CTime(time_t f_time, char *buffer);
-extern char *CutFilename(char *dest, const char *src, unsigned int max_len);
+extern char *CutFilename(char *dest, size_t capacity, const char *src, int width);
 extern char *CutName(char *dest, const char *src, unsigned int max_len);
 extern char *CutPathname(char *dest, const char *src, unsigned int max_len);
 extern char *FormFilename(char *dest, char *src, unsigned int max_len);
@@ -329,6 +335,8 @@ extern void UI_ClearStatusLineNotice(ViewContext *ctx);
 
 /* filewin.c / ctrl_file.c / ctrl_file_ops.c */
 extern void FreeFileEntryList(YtreeNovaPanel *panel);
+extern BOOL ReleaseExpandedDirectoryFiles(ViewContext *ctx, YtreeNovaPanel *panel,
+                                          DirEntry *entry);
 extern void InvalidateVolumePanels(ViewContext *ctx, const struct Volume *vol);
 extern void BuildFileEntryList(ViewContext *ctx, YtreeNovaPanel *panel);
 extern void DisplayFileWindow(ViewContext *ctx, YtreeNovaPanel *panel,
@@ -490,6 +498,9 @@ extern void DisplayDiskTagged(ViewContext *ctx, const Statistic *s);
 extern void DisplayFileParameter(ViewContext *ctx, FileEntry *fe);
 extern void DisplayFileStatistic(ViewContext *ctx, const FileEntry *fe,
                                  const Statistic *s);
+extern void DisplayStatsPanel(ViewContext *ctx, const YtreeNovaPanel *panel,
+                              DirEntry *entry, FileEntry *file,
+                              const Statistic *s);
 extern void DisplayPanelStatistics(ViewContext *ctx, YtreeNovaPanel *panel);
 extern void UpdateStatsPanel(ViewContext *ctx, DirEntry *dir_entry,
                              const Statistic *s);

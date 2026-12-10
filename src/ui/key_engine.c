@@ -802,7 +802,7 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
         (ctx && ctx->is_split_screen) ? ACTION_SWITCH_PANEL
                                       : ACTION_MOVE_SIBLING_NEXT);
   case '*':
-    return AppStateValidatedKeyAction(ACTION_ASTERISK);
+    return AppStateValidatedKeyAction(ACTION_TREE_EXPAND_RECURSIVE);
   case 'i':
   case 'I':
     return AppStateValidatedKeyAction(ACTION_INVERT);
@@ -811,7 +811,7 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   case '-':
     return AppStateValidatedKeyAction(ACTION_TREE_COLLAPSE);
   case '+':
-    return AppStateValidatedKeyAction(ACTION_TREE_EXPAND_ALL);
+    return AppStateValidatedKeyAction(ACTION_TREE_EXPAND_LEVEL);
   case '/':
     return AppStateValidatedKeyAction(ACTION_LIST_JUMP);
   case '\\':

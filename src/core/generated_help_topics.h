@@ -32,7 +32,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "index",
         "Help Index",
         NULL,
-        "Choose a topic with `Up` and `Down`.\nPress `Enter` or `Right` to open it.\n`Left` returns to the previous help page.\n`Esc` closes help.\n\n`Navigation` in this list explains movement through YtreeNova. The help strip's `Navigation` command explains movement inside the help popup.\n\n- [Applications](topic:applications-menu)\n- [Archive Directory](topic:archive-dir)\n- [Archive File](topic:archive-file)\n- [Command-line Editing](topic:command-line-editing)\n- [Command-line Parameters](topic:command-line-parameters)\n- [Compare](topic:compare)\n- [Compare Basis](topic:compare-basis)\n- [Compare Result](topic:compare-results)\n- [Compare Scope](topic:compare-scope)\n- [Compare Target](topic:compare-target)\n- [Configuration Files](topic:configuration-files)\n- [Copy/Move Targets](topic:copy-move-targets)\n- [Create Archive](topic:create-archive)\n- [Date Change](topic:change-date)\n- [Directory](topic:directory)\n- [Execute Directory](topic:execute-dir)\n- [Execute File](topic:execute-file)\n- [F10 Config](topic:f10)\n- [F2 Picker](topic:f2-picker)\n- [F7 Preview](topic:f7)\n- [F8 Split](topic:f8)\n- [F8 Split Directory](topic:f8-dir)\n- [F8 Split File](topic:f8-file)\n- [File](topic:file)\n- [Filter](topic:filter)\n- [Global](topic:global)\n- [History](topic:history-dialog)\n- [List Jump](topic:list-jump)\n- [Navigation](topic:ytnova-navigation)\n- [Output](topic:output)\n- [Output Destination](topic:output-destination)\n- [Output Format](topic:output-format)\n- [Output Separator](topic:output-separator)\n- [Search Tagged](topic:search-tagged)\n- [Shared Commands](topic:shared-commands)\n- [Showall](topic:showall)\n- [Tagged](topic:tagged)\n- [Tagged Viewer](topic:tagged-viewer)\n- [Theming](topic:theming)\n- [Vi Keys](topic:vi-keys)\n- [Volume](topic:volume-menu)",
+        "Choose a topic with `Up` and `Down`.\nPress `Enter` or `Right` to open it.\n`Left` returns to the previous help page.\n`Esc` closes help.\n\n`Navigation` in this list explains movement through YtreeNova. The help strip's `Navigation` command explains movement inside the help popup.\n\n- [Applications](topic:applications-menu)\n- [Archive Directory](topic:archive-dir)\n- [Archive File](topic:archive-file)\n- [Command-line Editing](topic:command-line-editing)\n- [Command-line Parameters](topic:command-line-parameters)\n- [Compare](topic:compare)\n- [Compare Basis](topic:compare-basis)\n- [Compare Result](topic:compare-results)\n- [Compare Scope](topic:compare-scope)\n- [Compare Target](topic:compare-target)\n- [Configuration Files](topic:configuration-files)\n- [Copy/Move Targets](topic:copy-move-targets)\n- [Create Archive](topic:create-archive)\n- [Date Change](topic:change-date)\n- [Directory](topic:directory)\n- [Execute Directory](topic:execute-dir)\n- [Execute File](topic:execute-file)\n- [F10 Config](topic:f10)\n- [F2 Picker](topic:f2-picker)\n- [F7 Preview](topic:f7)\n- [F8 Split](topic:f8)\n- [F8 Split Directory](topic:f8-dir)\n- [F8 Split File](topic:f8-file)\n- [File](topic:file)\n- [Filter](topic:filter)\n- [Global](topic:global)\n- [History](topic:history-dialog)\n- [List Jump](topic:list-jump)\n- [Navigation](topic:ytnova-navigation)\n- [Output](topic:output)\n- [Output Destination](topic:output-destination)\n- [Output File](topic:output-file)\n- [Output Format](topic:output-format)\n- [Output Separator](topic:output-separator)\n- [Printer Command](topic:output-command)\n- [Search Tagged](topic:search-tagged)\n- [Shared Commands](topic:shared-commands)\n- [Showall](topic:showall)\n- [Tagged](topic:tagged)\n- [Tagged Viewer](topic:tagged-viewer)\n- [Theming](topic:theming)\n- [Vi Keys](topic:vi-keys)\n- [Volume](topic:volume-menu)",
     },
     {
         "f1-navigation",
@@ -224,7 +224,19 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "output-destination",
         "Output Destination Help",
         "prompt.output-destination",
-        "Choose where the exported text goes.\nSelect file output to enter a path. A bare filename is relative to `CWD`, the current working directory shown by the prompt.\nPress `F3` here to change the [output format](topic:output-format).\nSelect Hardcopy to enter a printer command such as `lpr`, `lp`, or `cat > /dev/lp1`; Hardcopy sends raw output.\n`Up` reuses an earlier destination.\n`F2` opens the [directory picker](topic:f2-picker) for file output.\n`Enter` accepts the destination and `Esc` cancels.",
+        "Choose File with `F` to write to a path or Hardcopy with `H` to send raw output to a printer command.\nPress `Esc` to cancel.",
+    },
+    {
+        "output-file",
+        "Output File Help",
+        "prompt.output-file",
+        "Enter a path such as `report.txt` or `/tmp/report.txt`. A bare filename is relative to the directory shown as `CWD`.\nPress `F3` to change the [output format](topic:output-format) or `Up` to reuse a previous path.\n`Enter` accepts the path and `Esc` cancels.",
+    },
+    {
+        "output-command",
+        "Printer Command Help",
+        "prompt.output-command",
+        "Enter a shell command that accepts raw output, such as `lpr` or `lp`.\n`Up` reuses a previous command. `Enter` runs the command and `Esc` cancels.",
     },
     {
         "output-separator",
@@ -236,7 +248,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "showall",
         "Showall Help",
         "main.showall",
-        "`Showall` displays files from every logged directory in the current volume as one list. It does not include other volumes.\n`Esc` returns to the directory you came from.\n`\\` opens the owning directory of the selected file in the current volume.\n\n[File commands](topic:file) act on the selected row or the tagged set, but filtering, sorting, tagging, and `/` use this aggregated result list as their scope.\n[Filter](topic:filter) changes only this Showall list.\n`G` opens [Global](topic:global) when you need every logged volume.\n`F7` opens preview and `F8` opens split mode.",
+        "`Showall` displays files from every logged directory in the current volume as one list. It does not include other volumes.\n`Esc` returns to the directory you came from.\n`\\` opens the owning directory of the selected file and keeps focus in the file list.\n\n[File commands](topic:file) act on the selected row or the tagged set, but filtering, sorting, tagging, and `/` use this aggregated result list as their scope.\n[Filter](topic:filter) changes only this Showall list.\n`G` opens [Global](topic:global) when you need every logged volume.\n`F7` opens preview and `F8` opens split mode.",
     },
     {
         "global",
@@ -294,14 +306,14 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
     },
 };
 
-static const size_t generated_help_topic_count_en = 44;
+static const size_t generated_help_topic_count_en = 46;
 
 static const GeneratedHelpTopic generated_help_topics_de[] = {
     {
         "index",
         "Hilfeindex",
         NULL,
-        "Wähle mit `Up` und `Down` ein Thema.\nDrücke `Enter` oder `Right`, um es zu öffnen.\n`Left` kehrt zur vorherigen Hilfeseite zurück.\n`Esc` schließt die Hilfe.\n\n`Navigation` in dieser Liste erklärt die Bewegung durch YtreeNova. Der Befehl `Navigation` in der Hilfeleiste erklärt die Bewegung innerhalb des Hilfe-Popups.\n\n- [Anwendungen](topic:applications-menu)\n- [Archiv erstellen](topic:create-archive)\n- [Archivdatei](topic:archive-file)\n- [Archivverzeichnis](topic:archive-dir)\n- [Ausgabe](topic:output)\n- [Ausgabeformat](topic:output-format)\n- [Ausgabetrenner](topic:output-separator)\n- [Ausgabeziel](topic:output-destination)\n- [Datei](topic:file)\n- [Datei ausführen](topic:execute-file)\n- [Datum ändern](topic:change-date)\n- [F10-Konfiguration](topic:f10)\n- [F2-Verzeichnisauswahl](topic:f2-picker)\n- [F7-Vorschau](topic:f7)\n- [F8-Split](topic:f8)\n- [F8-Split-Datei](topic:f8-file)\n- [F8-Split-Verzeichnis](topic:f8-dir)\n- [Filter](topic:filter)\n- [Gemeinsame Befehle](topic:shared-commands)\n- [Global](topic:global)\n- [Kommandozeilenbearbeitung](topic:command-line-editing)\n- [Kommandozeilenparameter](topic:command-line-parameters)\n- [Konfigurationsdateien](topic:configuration-files)\n- [Kopier- und Verschiebeziele](topic:copy-move-targets)\n- [Listensprung](topic:list-jump)\n- [Markierte Dateien](topic:tagged)\n- [Markierte durchsuchen](topic:search-tagged)\n- [Markierungsanzeige](topic:tagged-viewer)\n- [Navigation](topic:ytnova-navigation)\n- [Showall](topic:showall)\n- [Themes](topic:theming)\n- [Vergleich](topic:compare)\n- [Vergleichsbasis](topic:compare-basis)\n- [Vergleichsbereich](topic:compare-scope)\n- [Vergleichsergebnis](topic:compare-results)\n- [Vergleichsziel](topic:compare-target)\n- [Verlauf](topic:history-dialog)\n- [Verzeichnis](topic:directory)\n- [Verzeichnis ausführen](topic:execute-dir)\n- [vi-Tasten](topic:vi-keys)\n- [Volumen](topic:volume-menu)",
+        "Wähle mit `Up` und `Down` ein Thema.\nDrücke `Enter` oder `Right`, um es zu öffnen.\n`Left` kehrt zur vorherigen Hilfeseite zurück.\n`Esc` schließt die Hilfe.\n\n`Navigation` in dieser Liste erklärt die Bewegung durch YtreeNova. Der Befehl `Navigation` in der Hilfeleiste erklärt die Bewegung innerhalb des Hilfe-Popups.\n\n- [Anwendungen](topic:applications-menu)\n- [Archiv erstellen](topic:create-archive)\n- [Archivdatei](topic:archive-file)\n- [Archivverzeichnis](topic:archive-dir)\n- [Ausgabe](topic:output)\n- [Ausgabedatei](topic:output-file)\n- [Ausgabeformat](topic:output-format)\n- [Ausgabetrenner](topic:output-separator)\n- [Ausgabeziel](topic:output-destination)\n- [Datei](topic:file)\n- [Datei ausführen](topic:execute-file)\n- [Datum ändern](topic:change-date)\n- [Druckbefehl](topic:output-command)\n- [F10-Konfiguration](topic:f10)\n- [F2-Verzeichnisauswahl](topic:f2-picker)\n- [F7-Vorschau](topic:f7)\n- [F8-Split](topic:f8)\n- [F8-Split-Datei](topic:f8-file)\n- [F8-Split-Verzeichnis](topic:f8-dir)\n- [Filter](topic:filter)\n- [Gemeinsame Befehle](topic:shared-commands)\n- [Global](topic:global)\n- [Kommandozeilenbearbeitung](topic:command-line-editing)\n- [Kommandozeilenparameter](topic:command-line-parameters)\n- [Konfigurationsdateien](topic:configuration-files)\n- [Kopier- und Verschiebeziele](topic:copy-move-targets)\n- [Listensprung](topic:list-jump)\n- [Markierte Dateien](topic:tagged)\n- [Markierte durchsuchen](topic:search-tagged)\n- [Markierungsanzeige](topic:tagged-viewer)\n- [Navigation](topic:ytnova-navigation)\n- [Showall](topic:showall)\n- [Themes](topic:theming)\n- [Vergleich](topic:compare)\n- [Vergleichsbasis](topic:compare-basis)\n- [Vergleichsbereich](topic:compare-scope)\n- [Vergleichsergebnis](topic:compare-results)\n- [Vergleichsziel](topic:compare-target)\n- [Verlauf](topic:history-dialog)\n- [Verzeichnis](topic:directory)\n- [Verzeichnis ausführen](topic:execute-dir)\n- [vi-Tasten](topic:vi-keys)\n- [Volumen](topic:volume-menu)",
     },
     {
         "f1-navigation",
@@ -493,7 +505,19 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "output-destination",
         "Ausgabeziel",
         "prompt.output-destination",
-        "Wähle, wohin der exportierte Text geschrieben wird.\nWähle Dateiausgabe, um einen Pfad einzugeben. Ein einfacher Dateiname ist relativ zu `CWD`, dem im Prompt gezeigten Arbeitsverzeichnis.\nMit `F3` änderst du hier das [Ausgabeformat](topic:output-format).\nWähle Hardcopy für einen Druckbefehl wie `lpr`, `lp` oder `cat > /dev/lp1`; Hardcopy sendet Rohdaten.\n`Up` verwendet ein früheres Ziel.\n`F2` öffnet bei Dateiausgabe die [Verzeichnisauswahl](topic:f2-picker).\n`Enter` übernimmt das Ziel und `Esc` bricht ab.",
+        "Mit `F` gibst du in eine Datei aus. Mit `H` sendest du Rohdaten an einen Druckbefehl.\n`Esc` bricht ab.",
+    },
+    {
+        "output-file",
+        "Ausgabedatei",
+        "prompt.output-file",
+        "Gib einen Pfad wie `bericht.txt` oder `/tmp/bericht.txt` ein. Relative Pfade beziehen sich auf das als `CWD` angezeigte Verzeichnis.\nMit `F3` wählst du das [Ausgabeformat](topic:output-format) und mit `Up` einen früheren Pfad.\n`Enter` übernimmt den Pfad und `Esc` bricht ab.",
+    },
+    {
+        "output-command",
+        "Druckbefehl",
+        "prompt.output-command",
+        "Gib einen Befehl wie `lpr` oder `lp` ein, der Rohdaten annimmt.\n`Up` wählt einen früheren Befehl. `Enter` führt ihn aus und `Esc` bricht ab.",
     },
     {
         "output-separator",
@@ -563,12 +587,12 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
     },
 };
 
-static const size_t generated_help_topic_count_de = 44;
+static const size_t generated_help_topic_count_de = 46;
 
 static const GeneratedHelpCatalog generated_help_catalogs[] = {
     {
         "en",
-        44,
+        46,
         generated_help_topics_en,
         {
             "Left back",
@@ -584,7 +608,7 @@ static const GeneratedHelpCatalog generated_help_catalogs[] = {
     },
     {
         "de",
-        44,
+        46,
         generated_help_topics_de,
         {
             "Links zurück",

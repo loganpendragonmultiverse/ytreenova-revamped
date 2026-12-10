@@ -1719,7 +1719,7 @@ void DisplayHeaderPath(ViewContext *ctx, const char *path) {
   if (!ctx->ctx_path_window)
     return;
 
-  available_width = getmaxx(ctx->ctx_path_window);
+  available_width = MAXIMUM(0, getmaxx(ctx->ctx_path_window) - 1);
 
   CutPathname(display_buffer, path, available_width);
 
@@ -2212,12 +2212,8 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
   wnoutrefresh(ctx->ctx_border_window);
 
   /* 4. Render Stats (updates ctx_border_window) */
-  if (!ctx->preview_mode) {
-    if (!ctx->is_split_screen) {
-      DisplayDiskStatistic(ctx, s);
-      UpdateStatsPanel(ctx, dir_entry, s);
-    }
-  }
+  if (!ctx->preview_mode && !ctx->is_split_screen)
+    UpdateStatsPanel(ctx, dir_entry, s);
 
   /* 5. Refresh Background/Border Window SECOND (z=0) */
 

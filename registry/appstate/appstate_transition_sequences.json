@@ -752,10 +752,10 @@
           "step_id": "toggle-showall-global-projection",
           "transition_id": "transition.keybinding.navigate-tree",
           "stimulus": {
-            "action_id": "ACTION_ASTERISK"
+            "action_id": "ACTION_TREE_EXPAND_RECURSIVE"
           },
           "action_coverage_refs": [
-            "ACTION_ASTERISK"
+            "ACTION_TREE_EXPAND_RECURSIVE"
           ],
           "event_coverage_refs": [],
           "expected_result": "allowed",

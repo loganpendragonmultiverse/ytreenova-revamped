@@ -357,6 +357,22 @@ DirEntry *DirOps_FindDirEntryByPath(const ViewContext *ctx,
   return FindDirByPath(ctx->active->vol, dir_path);
 }
 
+const char *DirOps_TransferFailure(const char *source, const char *destination,
+                                   DirTransferOperation operation,
+                                   int command_status) {
+  struct stat st;
+  BOOL move_dir = operation == DIR_TRANSFER_MOVE;
+
+  if (command_status != 0)
+    return move_dir ? "Directory move failed" : "Directory copy failed";
+  if (lstat(destination, &st) != 0 || !S_ISDIR(st.st_mode))
+    return move_dir ? "Move did not create the destination directory"
+                    : "Copy did not create the destination directory";
+  if (move_dir && (lstat(source, &st) == 0 || errno != ENOENT))
+    return "Move could not verify that the source was removed";
+  return NULL;
+}
+
 DirEntry *DirOps_ResolveCopyMoveRefreshAnchor(ViewContext *ctx,
                                               const char *src_path,
                                               const char *dest_dir_path,
@@ -777,6 +793,32 @@ static void CaptureInactiveFallback(ViewContext *ctx, YtreeNovaPanel *p,
     *inactive_fallback_out = inactive_fallback;
 }
 
+BOOL ReleaseExpandedDirectoryFiles(ViewContext *ctx, YtreeNovaPanel *panel,
+                                   DirEntry *entry) {
+  if (!entry || !entry->file || entry->not_scanned || !entry->sub_tree)
+    return FALSE;
+
+  FileEntry *file = entry->file;
+  if (!AppStateCommitVolumeGeneration(panel->vol) ||
+      !AppStateResetDirEntryPayloadCache(entry))
+    return FALSE;
+
+  InvalidateVolumePanels(ctx, panel->vol);
+  while (file) {
+    FileEntry *next = file->next;
+    if (ctx->left && ctx->left->vol == panel->vol)
+      PanelTags_RecordFileState(ctx->left, file, FALSE);
+    if (ctx->right && ctx->right->vol == panel->vol)
+      PanelTags_RecordFileState(ctx->right, file, FALSE);
+    free(file);
+    file = next;
+  }
+
+  RecalculateSysStats(ctx, &panel->vol->vol_stats);
+  RefreshView(ctx, entry);
+  return TRUE;
+}
+
 void HandleCollapseSubTree(ViewContext *ctx, DirEntry *dir_entry,
                            BOOL *need_dsp_help, YtreeNovaPanel *p) {
   Statistic *s = &p->vol->vol_stats;
@@ -1138,32 +1180,33 @@ DirEntry *HandleDirRenameDirectory(ViewContext *ctx, DirEntry *dir_entry) {
 void HandleShowAll(ViewContext *ctx, BOOL tagged_only, BOOL all_volumes,
                    DirEntry *dir_entry, BOOL *need_dsp_help, int *ch,
                    YtreeNovaPanel *p) {
-  Statistic *s = &p->vol->vol_stats;
-  long long visible_count = 0;
-  struct Volume *vol_iter;
+  BOOL was_global = dir_entry->global_flag;
+  BOOL was_all_volumes = dir_entry->global_all_volumes;
+  BOOL was_tagged = dir_entry->tagged_flag;
 
-  if (all_volumes) {
-    struct Volume *vol_tmp;
-    HASH_ITER(hh, ctx->volumes_head, vol_iter, vol_tmp) {
-      Statistic *vs = &vol_iter->vol_stats;
-      visible_count +=
-          tagged_only ? vs->disk_tagged_files : vs->disk_matching_files;
-    }
-  } else {
-    visible_count = tagged_only ? s->disk_tagged_files : s->disk_matching_files;
+  if (!dir_entry->log_flag) {
+    if (!AppStateCommitDirEntryGlobalFilter(dir_entry, TRUE, all_volumes) ||
+        !AppStateCommitDirEntryTaggedFilter(dir_entry, tagged_only))
+      return;
+  }
+  BuildFileEntryList(ctx, p);
+  if (p->file_count == 0) {
+    if (!AppStateCommitDirEntryLogFlag(dir_entry, FALSE) ||
+        !AppStateCommitDirEntryGlobalFilter(dir_entry, was_global, was_all_volumes) ||
+        !AppStateCommitDirEntryTaggedFilter(dir_entry, was_tagged))
+      return;
+    BuildFileEntryList(ctx, p);
+    *need_dsp_help = TRUE;
+    return;
   }
 
-  if (visible_count > 0) {
+  {
     int result;
     if (dir_entry->log_flag) {
       if (!AppStateCommitDirEntryLogFlag(dir_entry, FALSE))
         return;
     } else {
       if (!AppStateCommitDirEntryFileShape(dir_entry, TRUE))
-        return;
-      if (!AppStateCommitDirEntryGlobalFilter(dir_entry, TRUE, all_volumes))
-        return;
-      if (!AppStateCommitDirEntryTaggedFilter(dir_entry, tagged_only))
         return;
       if (!AppStateCommitDirEntryFileViewport(dir_entry, 0, 0))
         return;
@@ -1176,8 +1219,7 @@ void HandleShowAll(ViewContext *ctx, BOOL tagged_only, BOOL all_volumes,
      */
     flushinp();
     result = HandleFileWindow(ctx, dir_entry);
-    if (!AppStateCommitPanelFocus(
-            ctx, ctx->active, (result == '\\') ? FOCUS_FILE : FOCUS_TREE))
+    if (!AppStateCommitPanelFocus(ctx, ctx->active, FOCUS_TREE))
       return;
 
     if (result != LOG_ESC) {
@@ -1201,9 +1243,6 @@ void HandleShowAll(ViewContext *ctx, BOOL tagged_only, BOOL all_volumes,
               dir_entry, dir_entry->global_flag, FALSE))
         return;
     }
-  } else {
-    if (!AppStateCommitDirEntryLogFlag(dir_entry, FALSE))
-      return;
   }
   *need_dsp_help = TRUE;
   return;

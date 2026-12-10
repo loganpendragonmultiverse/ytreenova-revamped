@@ -54,6 +54,46 @@ static int append_bounded(char *dst, size_t dst_size, const char *src) {
   return 0;
 }
 
+static BOOL ReadPreviewLine(FILE *file, char *buffer, int size) {
+  if (!fgets(buffer, size, file))
+    return FALSE;
+  size_t len = strlen(buffer);
+  if (len > 0 && buffer[len - 1] == '\n') {
+    buffer[len - 1] = '\0';
+  } else {
+    int byte;
+    do {
+      byte = fgetc(file);
+    } while (byte != '\n' && byte != EOF);
+  }
+  return TRUE;
+}
+
+static long ClampTextPreview(FILE *file, long requested, int page_height) {
+  char line[4096];
+  long skipped = 0;
+  int visible = 0;
+  fpos_t page_start;
+
+  while (skipped < requested && ReadPreviewLine(file, line, sizeof(line)))
+    skipped++;
+  if (fgetpos(file, &page_start) != 0)
+    return skipped;
+
+  while (visible < page_height && ReadPreviewLine(file, line, sizeof(line)))
+    visible++;
+  if (visible == page_height) {
+    (void)fsetpos(file, &page_start);
+    return skipped;
+  }
+
+  long top = MAXIMUM(0, skipped - (page_height - visible));
+  rewind(file);
+  for (long i = 0; i < top && ReadPreviewLine(file, line, sizeof(line)); i++)
+    ;
+  return top;
+}
+
 void RenderFilePreview(ViewContext *ctx, WINDOW *win, char *filename,
                        long *line_offset_ptr, int col_offset) {
   int fd;
@@ -102,12 +142,8 @@ void RenderFilePreview(ViewContext *ctx, WINDOW *win, char *filename,
     /* Check Bounds for Hex Mode */
     struct stat st;
     if (fstat(fd, &st) != -1) {
-      /* If size is 0, line_offset must be 0. If size > 0, calculate pages. */
-      long max_offset = (st.st_size > 0) ? (st.st_size / 16) : 0;
-
-      /* If requested offset is beyond EOF (or start of last partial page),
-       * clamp it. */
-      /* Actually, let's allow scrolling to the very last partial line. */
+      off_t rows = st.st_size / 16 + (st.st_size % 16 != 0);
+      off_t max_offset = rows > max_y ? rows - max_y : 0;
       if (line_offset > max_offset) {
         line_offset = max_offset;
         *line_offset_ptr = line_offset;
@@ -176,77 +212,14 @@ void RenderFilePreview(ViewContext *ctx, WINDOW *win, char *filename,
       return;
     }
 
-    /* Bounds Check Logic for Text Mode */
-    if (line_offset > 0) {
-      char skip_buf[4096];
-      long skipped = 0;
-
-      /* Fast-forward to validate line_offset */
-      while (skipped < line_offset) {
-        if (!fgets(skip_buf, sizeof(skip_buf), fp)) {
-          /* EOF reached before target offset. 'skipped' is total lines. */
-          /* Clamp to valid start position (end - window_height) */
-          long new_start = MAXIMUM(0, skipped - max_y + 1);
-
-          /* Update pointers */
-          *line_offset_ptr = new_start;
-          line_offset = new_start;
-
-          /* Restart file stream for drawing */
-          rewind(fp);
-          break;
-        }
-
-        size_t len = strlen(skip_buf);
-        if (len == 0)
-          break;
-
-        if (skip_buf[len - 1] == '\n') {
-          skipped++;
-        } else {
-          /* Line too long (partial read), consume rest */
-          int c;
-          while ((c = fgetc(fp)) != '\n' && c != EOF)
-            ;
-          skipped++;
-        }
-      }
-
-      /* If loop completed naturally, file pointer is at correct position. */
-      /* If clamped/rewound, loop broke and we are at start, ready to skip to
-       * new offset. */
-    }
+    if (line_offset > 0)
+      *line_offset_ptr = ClampTextPreview(fp, line_offset, max_y);
 
     char line_buf[4096];
-    long skipped = 0;
-
-    /* Skip lines (either original or corrected offset) */
-    /* Only need to skip if we rewound or started from 0 */
-    if (ftell(fp) == 0 && line_offset > 0) {
-      while (skipped < line_offset) {
-        if (!fgets(line_buf, sizeof(line_buf), fp))
-          break;
-        size_t len = strlen(line_buf);
-        if (len == 0)
-          break;
-        if (line_buf[len - 1] == '\n') {
-          skipped++;
-        } else {
-          int c;
-          while ((c = fgetc(fp)) != '\n' && c != EOF)
-            ;
-          skipped++;
-        }
-      }
-    }
 
     /* Render */
     int row = 0;
-    while (row < max_y && fgets(line_buf, sizeof(line_buf), fp)) {
-      /* Remove newline */
-      size_t len = strlen(line_buf);
-      if (len > 0 && line_buf[len - 1] == '\n')
-        line_buf[len - 1] = '\0';
+    while (row < max_y && ReadPreviewLine(fp, line_buf, sizeof(line_buf))) {
 
       /* Handle col_offset */
       char *disp_ptr = line_buf;

@@ -1,6 +1,6 @@
 # YtreeNova Revamped
 
-> First Forge release candidate, version `1.0.0`.
+> Bug-fix release candidate, version `1.3.0`.
 
 YtreeNova Revamped is a keyboard-first file manager for Unix-like systems with fast multi-volume logging and navigation. The initial candidate has been tested on Linux.
 

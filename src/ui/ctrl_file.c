@@ -24,6 +24,7 @@
 #include "../../include/ytnova_split_transition.h"
 #include "../../include/ytnova_ui.h"
 #include <libgen.h>
+#include <limits.h>
 #include <stdlib.h>
 
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
@@ -35,8 +36,6 @@ static int saved_fixed_width = 0;
 /* file_list.c: ReadFileList, ReadGlobalFileList, BuildFileEntryList,
  *              FreeFileEntryList, InvalidateVolumePanels, DisplayFileWindow */
 static void ListJump(ViewContext *ctx, DirEntry *dir_entry, char *str);
-static void DrawFileListJumpPrompt(ViewContext *ctx, WINDOW *win,
-                                   const char *search_buf);
 static void UpdatePreview(ViewContext *ctx, const DirEntry *dir_entry);
 static int FindDirIndexInVolume(const struct Volume *vol,
                                 const DirEntry *target);
@@ -45,7 +44,7 @@ static struct Volume *FindVolumeForDir(ViewContext *ctx, const DirEntry *target,
 static void PositionOwnerFileCursor(ViewContext *ctx, DirEntry *owner_dir,
                                     const FileEntry *target_file);
 static BOOL JumpToOwnerDirectory(ViewContext *ctx,
-                                 const DirEntry *global_dir_entry);
+                                 DirEntry **current_dir);
 
 static YtreeNovaAction FilterPreviewAction(YtreeNovaAction action) {
   switch (action) {
@@ -115,7 +114,6 @@ void UpdateStatsPanel(ViewContext *ctx, DirEntry *dir_entry,
                       const Statistic *s) {
   FileEntry *fe_ptr = NULL;
   ViewFocus active_focus;
-  BOOL show_file_stats = FALSE;
 
   /* Safety checks */
   if (!ctx || !dir_entry || !s || !ctx->active)
@@ -128,31 +126,10 @@ void UpdateStatsPanel(ViewContext *ctx, DirEntry *dir_entry,
     int file_index = dir_entry->start_file + dir_entry->cursor_pos;
     if (file_index >= 0 && (unsigned int)file_index < ctx->active->file_count) {
       fe_ptr = ctx->active->file_entry_list[file_index].file;
-      show_file_stats = (fe_ptr != NULL);
     }
   }
 
-  if (show_file_stats) {
-    /* File Window Mode - show individual file stats */
-    DisplayFileStatistic(ctx, fe_ptr, s);
-
-    /* Also update attributes section */
-    if (dir_entry->global_flag)
-      DisplayGlobalFileParameter(ctx, fe_ptr);
-    else
-      DisplayFileParameter(ctx, fe_ptr);
-  } else {
-    /* Directory Mode - show directory stats */
-    if (dir_entry->global_flag) {
-      DisplayDiskStatistic(ctx, s);
-      DisplayDirStatistic(ctx, dir_entry, "SHOW ALL", s);
-    } else {
-      DisplayDirStatistic(ctx, dir_entry, NULL, s);
-    }
-    /* Show directory attributes section */
-    DisplayDirParameter(ctx, dir_entry);
-  }
-
+  DisplayStatsPanel(ctx, ctx->active, dir_entry, fe_ptr, s);
   /* Stage the stats panel for refresh */
   wnoutrefresh(ctx->ctx_border_window);
 }
@@ -294,7 +271,6 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
   BOOL maybe_change_x_step;
   BOOL volume_changed = FALSE;
   YtreeNovaAction action = ACTION_NONE; /* Initialize action */
-  BOOL jumped_to_owner_dir = FALSE;
   BOOL switched_panel = FALSE;
   BOOL switched_to_tree_panel = FALSE;
   BOOL return_esc = FALSE;
@@ -303,7 +279,6 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
        dir_entry->tagged_flag);
   YtreeNovaPanel *owner_panel = ctx->active;
   DirEntry *tracked_file_dir = ctx->active->file_dir_entry;
-  const DirEntry *last_stats_dir = NULL; /* Track context changes */
   struct Volume *start_vol = ctx->active->vol; /* Safety Check Variable */
   Statistic *s = &ctx->active->vol->vol_stats;
   char watcher_path[PATH_LENGTH + 1];
@@ -455,22 +430,9 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
                 ->file_entry_list[dir_entry->start_file + dir_entry->cursor_pos]
                 .file;
 
-        /* Dynamic Stats Update: Check if context changed */
-        if (fe_ptr && fe_ptr->dir_entry != last_stats_dir) {
-          last_stats_dir = fe_ptr->dir_entry;
-          /* Pass "SHOW ALL" if global flag is set, otherwise NULL for default
-           */
-          DisplayDirStatistic(ctx, last_stats_dir,
-                              (dir_entry->global_flag) ? "SHOW ALL" : NULL, s);
-        }
       } else {
         fe_ptr = NULL;
       }
-
-      if (dir_entry->global_flag)
-        DisplayGlobalFileParameter(ctx, fe_ptr);
-      else
-        DisplayFileParameter(ctx, fe_ptr);
 
       RefreshView(ctx, dir_entry);
       ch = (ctx->resize_request) ? -1 : GetEventOrKey(ctx);
@@ -733,9 +695,10 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
       if (!dir_entry->global_flag) {
         break;
       }
-      if (JumpToOwnerDirectory(ctx, dir_entry)) {
-        jumped_to_owner_dir = TRUE;
-        action = ACTION_ESCAPE;
+      if (JumpToOwnerDirectory(ctx, &dir_entry)) {
+        start_vol = ctx->active->vol;
+        s = &start_vol->vol_stats;
+        RefreshView(ctx, dir_entry);
       } else {
         UI_Beep(ctx, FALSE);
       }
@@ -768,7 +731,6 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
         action = ACTION_ESCAPE;
         goto file_window_done;
       }
-      last_stats_dir = NULL;
       continue;
     }
 
@@ -833,9 +795,7 @@ file_window_done:
 
   DEBUG_LOG("DEBUG: HandleFileWindow EXITING with %s",
             (action == ACTION_ENTER) ? "CR" : "ESC");
-  return ((action == ACTION_ENTER)
-              ? CR
-              : (jumped_to_owner_dir ? '\\' : ESC)); /* Return CR/ESC/ToDir */
+  return (action == ACTION_ENTER) ? CR : ESC;
 }
 
 
@@ -962,9 +922,11 @@ static void PositionOwnerFileCursor(ViewContext *ctx, DirEntry *owner_dir,
 }
 
 static BOOL JumpToOwnerDirectory(ViewContext *ctx,
-                                 const DirEntry *global_dir_entry) {
+                                 DirEntry **current_dir) {
+  DirEntry *global_dir_entry = *current_dir;
   YtreeNovaPanel *panel;
   int selected_idx;
+  BOOL big_file_view;
   FileEntry *selected_file;
   DirEntry *owner_dir;
   int owner_dir_idx;
@@ -990,6 +952,7 @@ static BOOL JumpToOwnerDirectory(ViewContext *ctx,
   owner_dir = selected_file->dir_entry;
 
   panel = ctx->active;
+  big_file_view = panel->saved_big_file_view;
   owner_vol = FindVolumeForDir(ctx, owner_dir, &owner_dir_idx);
   if (!owner_vol || owner_dir_idx < 0)
     return FALSE;
@@ -1037,42 +1000,23 @@ static BOOL JumpToOwnerDirectory(ViewContext *ctx,
     return FALSE;
   if (!AppStateCommitDirEntryTaggedFilter(owner_dir, FALSE))
     return FALSE;
-  if (!AppStateCommitDirEntryFileShape(owner_dir, FALSE))
+  if (global_dir_entry != owner_dir) {
+    if (!AppStateCommitDirEntryGlobalFilter(global_dir_entry, FALSE, FALSE) ||
+        !AppStateCommitDirEntryTaggedFilter(global_dir_entry, FALSE) ||
+        !AppStateCommitDirEntryFileShape(global_dir_entry, FALSE))
+      return FALSE;
+  }
+  if (!AppStateCommitDirEntryFileShape(owner_dir, big_file_view) ||
+      !AppStateCommitPanelFileShape(panel, big_file_view) ||
+      !AppStateCommitPanelFileAnchor(panel, owner_dir))
     return FALSE;
 
   PositionOwnerFileCursor(ctx, owner_dir, selected_file);
+  *current_dir = owner_dir;
 
   return TRUE;
 }
 
-static void DrawFileListJumpPrompt(ViewContext *ctx, WINDOW *win,
-                                   const char *search_buf) {
-  int y = 0;
-
-  if (!ctx || !win || !search_buf)
-    return;
-
-  if (win == stdscr) {
-    if (ctx->layout.prompt_y > 0) {
-      wmove(win, ctx->layout.prompt_y - 1, 0);
-      wclrtoeol(win);
-    }
-    wmove(win, ctx->layout.prompt_y, 0);
-    wclrtoeol(win);
-    wmove(win, ctx->layout.status_y, 0);
-    wclrtoeol(win);
-    y = ctx->layout.prompt_y;
-  } else {
-    werase(win);
-    y = 1; /* Center line in 3-line footer window */
-  }
-
-  mvwaddstr(win, y, 1, "Jump to: ");
-  mvwaddstr(win, y, 10, search_buf);
-  wclrtoeol(win);
-  wnoutrefresh(win);
-  doupdate();
-}
 
 static void ListJump(ViewContext *ctx, DirEntry *dir_entry, char *str) {
   char search_buf[256];
@@ -1085,7 +1029,6 @@ static void ListJump(ViewContext *ctx, DirEntry *dir_entry, char *str) {
   int i;
   int found_idx;
   int start_x = 0;
-  WINDOW *jump_win;
 
   if (!ctx || !ctx->active || !dir_entry)
     return;
@@ -1095,19 +1038,13 @@ static void ListJump(ViewContext *ctx, DirEntry *dir_entry, char *str) {
   original_cursor_pos = dir_entry->cursor_pos;
   start_file = original_start_file;
   cursor_pos = original_cursor_pos;
-  jump_win = ctx->ctx_menu_window ? ctx->ctx_menu_window : stdscr;
 
   (void)str; /* Unused */
 
   memset(search_buf, 0, sizeof(search_buf));
 
-  ClearHelp(ctx);
-  DrawFileListJumpPrompt(ctx, jump_win, search_buf);
-
   while (1) {
     int ch;
-
-    DrawFileListJumpPrompt(ctx, jump_win, search_buf);
 
     ch = Getch(ctx);
 
@@ -1169,7 +1106,7 @@ static void ListJump(ViewContext *ctx, DirEntry *dir_entry, char *str) {
                      ctx->ctx_file_window);
         RefreshWindow(ctx->ctx_file_window);
       }
-    } else if (isprint(ch)) {
+    } else if (ch >= 0 && ch <= UCHAR_MAX && isprint(ch)) {
       if (buf_len < (int)sizeof(search_buf) - 1) {
         search_buf[buf_len] = ch;
         search_buf[buf_len + 1] = '\0';

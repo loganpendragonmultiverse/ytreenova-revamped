@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0
+
+Bug-fix release candidate for YtreeNova Revamped. It includes the fixes from the 1.0.0 initial-launch candidate.
+
+- Release a directory's logged files with the first `-` and collapse its visible children with the second.
+- Keep file focus, selection, and zoom when jumping to a file's owner from Showall or Global. Use the active panel's filter when opening aggregate file lists.
+- Keep command hints visible during `/` jumps and stop recursive scans with one `Esc`.
+- Stop internal text and binary previews at the last page. Clip long tree and file rows at their visible width and preserve both ends of filenames in Attributes.
+- Confirm the result of recursive directory copy and move, and restore the frame after the operation.
+- Show where relative Export paths will be written and provide separate F1 help for file and printer output. Allow tagged archive output and report read or extraction failures.
+- Draw the activity indicator in the header. Render volume, selection, and attributes statistics together during frame refresh.
+- Give one-level and recursive expansion actions distinct names in the code and action registry.
+
 ## 1.0.0
 
 Initial launch candidate for YtreeNova Revamped, based on Rob Kam's YtreeNova beta and Werner Bregulla's Ytree. It carries forward the keyboard-first tree and file views, selective logging of directories and archives, F7 preview, and F8 split mode.

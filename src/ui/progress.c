@@ -73,21 +73,6 @@ static void ProgressCloseWindow(ViewContext *ctx) {
   UI_Dialog_Close(ctx, window);
 }
 
-static void ProgressClearFooterSpinner(ViewContext *ctx) {
-  WINDOW *window;
-  int height;
-  int width;
-
-  if (!ctx)
-    return;
-  window = ctx->ctx_menu_window ? ctx->ctx_menu_window : stdscr;
-  getmaxyx(window, height, width);
-  if (height < 2 || width < 2)
-    return;
-  mvwaddch(window, height - 2, width - 2, ' ');
-  wrefresh(window);
-}
-
 static int ProgressWindowWidth(void) {
   int width = COLS - 4;
 
@@ -278,7 +263,7 @@ void Progress_Finish(ViewContext *ctx) {
   ctx->progress.active = FALSE;
   ctx->progress.promoted = FALSE;
   ProgressCloseWindow(ctx);
-  ProgressClearFooterSpinner(ctx);
+  ClearActivityIndicator(ctx);
   if (ctx->progress.error_message[0])
     UI_ShowStatusLineError(ctx, "%s", ctx->progress.error_message);
 }
