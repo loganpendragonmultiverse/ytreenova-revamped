@@ -338,7 +338,7 @@ int GetMoveParameter(ViewContext *ctx, const char *from_file, char *to_file,
 }
 
 int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
-                     char *to_file, char *to_dir) {
+                     BOOL recursive, char *to_file, char *to_dir) {
   char prompt_header[PATH_LENGTH + 50];
   UIPromptOptions options;
 
@@ -349,13 +349,9 @@ int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
     CopyBoundedString(to_file, PATH_LENGTH + 1, from_file);
   }
 
-  if (path_copy) {
-    (void)snprintf(prompt_header, sizeof(prompt_header), "PATHCOPY: %s AS:",
-                   from_file);
-  } else {
-    (void)snprintf(prompt_header, sizeof(prompt_header), "COPY: %s AS:",
-                   from_file);
-  }
+  (void)snprintf(prompt_header, sizeof(prompt_header), "%s: %s%s AS:",
+                 path_copy ? "PATHCOPY" : "COPY", from_file,
+                 recursive ? " (includes subdirectories)" : "");
 
   ClearHelp(ctx);
 

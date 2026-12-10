@@ -241,7 +241,8 @@ static DirEntry *HandleDirCopyMove(ViewContext *ctx, DirEntry *dir_entry,
       return dir_entry;
     }
   } else {
-    if (GetCopyParameter(ctx, dir_entry->name, path_copy, to_file, to_dir) != 0) {
+    if (GetCopyParameter(ctx, dir_entry->name, path_copy, TRUE, to_file,
+                         to_dir) != 0) {
       if (need_dsp_help)
         *need_dsp_help = TRUE;
       return dir_entry;

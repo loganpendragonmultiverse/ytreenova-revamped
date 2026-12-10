@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import subprocess
 
 
@@ -45,6 +46,8 @@ def test_init_creates_profile_only_if_missing(ytnova_binary, tmp_path):
     assert not legacy_themes.exists()
     assert not legacy_applications.exists()
     created = profile.read_text(encoding="utf-8")
+    shipped_profile = Path(__file__).resolve().parents[1] / "etc" / "ytnova.conf"
+    assert created == shipped_profile.read_text(encoding="utf-8")
     assert "# YtreeNova Defaults" in created
     assert "[GLOBAL]" in created
     assert "THEME=quiet-blue" in created

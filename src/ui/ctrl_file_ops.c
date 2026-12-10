@@ -643,7 +643,7 @@ static void HandleSingleFileCopyAction(ViewContext *ctx, YtreeNovaAction action,
     return;
 
   de_ptr = fe_ptr->dir_entry;
-  if (GetCopyParameter(ctx, fe_ptr->name, path_copy, to_file, to_dir) != 0)
+  if (GetCopyParameter(ctx, fe_ptr->name, path_copy, FALSE, to_file, to_dir) != 0)
     return;
   if (PromptCopyMoveDestination(ctx, de_ptr, to_dir, use_realpath, tree,
                                 to_path, &dest_dir_entry) != 0) {
@@ -1310,7 +1310,7 @@ static BOOL HandleTaggedCopyAction(ViewContext *ctx, int action,
       (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE);
   DirEntry *tree = use_realpath ? NULL : ((s) ? s->tree : NULL);
 
-  if (GetCopyParameter(ctx, NULL, path_copy, to_file, to_dir) != 0)
+  if (GetCopyParameter(ctx, NULL, path_copy, FALSE, to_file, to_dir) != 0)
     return FALSE;
   if (PromptCopyMoveDestination(ctx, dir_entry, to_dir, use_realpath, tree,
                                 to_path, &dest_dir_entry) != 0) {

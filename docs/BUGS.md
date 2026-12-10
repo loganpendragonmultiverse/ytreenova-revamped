@@ -1,7 +1,7 @@
 # **Bugs and Defects Requiring Fixes**
 
 This file tracks fix-required bugs, architectural violations, and naming inconsistencies that require remediation.
-Buglist is forward-looking (`planned`/`in-progress`). Completed items will be removed after fixed.
+Open items are forward-looking. Initial-launch dispositions are retained under their original IDs so reports against upstream remain traceable.
 Continuing obligations belong in [MAINTENANCE.md](MAINTENANCE.md).
 
 Ordering policy (for all editors, including AI editors):
@@ -39,7 +39,7 @@ Ordering policy (for all editors, including AI editors):
     *   On `F8`, `Tab`, and volume-cycle transitions, restore filter from the target panel snapshot only; do not import from the opposite panel.
     *   Remove shared-buffer/aliasing paths that let both panels read/write one filter instance.
     *   Enforce active-only mutation and inactive freeze semantics for filter state.
-*   **Status**: Fix verified in the Forge candidate. The terminal regression covers independent filespecs on a shared volume and restores each panel's filespec after cycling volumes. Trackers remain open until the candidate merges.
+*   **Status**: Fixed in the Forge candidate. A terminal regression covers independent filespecs on a shared volume and restores the right panel's filespec after cycling volumes.
 
 ### **BUG-3: F7 Preview Over-Restricts Command Availability**
 *   **Description**: `F7` mode is currently incomplete for inspect-and-act workflows. Too many common file actions are disabled, so users must leave preview to continue work.
@@ -136,7 +136,7 @@ Ordering policy (for all editors, including AI editors):
 *   **Description**: Directory copy flow prompt text is not explicit enough that directory copy is recursive, so users cannot reliably predict whether descendants are included.
 *   **Impact**: Creates avoidable trust/friction issues in backup-style workflows and increases accidental over-copy concern.
 *   **Remediation**: Make directory-copy prompts/confirmation text explicit about recursive behavior and resulting destination semantics before execution.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the Forge candidate. The directory copy and path-copy prompts say that they include subdirectories.
 
 ### **BUG-12: Directory Copy Can Appear Successful While Producing No Effective Update**
 *   **Description**: In some destination states (for example existing target or edge-case destination handling), directory-copy flow can look like it executed successfully while leaving destination contents unchanged or unclear to the user.
@@ -176,7 +176,7 @@ Ordering policy (for all editors, including AI editors):
 *   **Description**: Archive-copy extraction in `src/cmd/copy.c` hardcodes `/tmp/ytnova_copy_XXXXXX` and calls `mkstemp()` directly instead of using the shared tempfile helper and its `TMPDIR`-aware policy.
 *   **Impact**: One production path can drift from the repository's authoritative tempfile location, cleanup, and guard contracts.
 *   **Remediation**: Route archive-copy extraction through the shared tempfile API, preserve cleanup invariants on every exit path, and extend the tempfile regression and guard coverage to include archive copy.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the Forge candidate. Archive copy uses the shared temporary-file creator.
 
 ### **BUG-18: Configuration Template Drift (`VI_KEYS`)**
 *   **Description**: Discrepancy in default visibility and documentation for `VI_KEYS`.
@@ -186,7 +186,7 @@ Ordering policy (for all editors, including AI editors):
     *   User scratchpad reports `ytnova.conf` had `1`.
 *   **Impact**: Users may experience "magic" behavior changes if the disk-based config diverges from the internal template.
 *   **Remediation**: Ensure the `ytnova --init` generation path strictly matches the `etc/ytnova.conf` provided in the distribution.
-*   **Status**: Confirmed.
+*   **Status**: Closed as unreproduced on a fresh profile. `--init` generates the exact packaged configuration, including `VI_KEYS=0`. Existing user profiles still retain their choices.
 
 ### **BUG-19: VI Mode Key Ambiguity and Collisions**
 *   **Description**: When `VI_KEYS=1` is enabled, lowercase navigation keys (`h/j/k/l`) collide with primary command keys without clear UI signaling.

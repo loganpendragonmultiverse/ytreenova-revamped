@@ -31,7 +31,7 @@ jobs:
     - name: Detect PR file changes
       id: filter
       if: github.event_name == 'pull_request'
-      uses: dorny/paths-filter@v4
+      uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
       with:
         filters: |
           qa_relevant:
@@ -54,7 +54,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       with:
         fetch-depth: 0
 
@@ -64,7 +64,7 @@ jobs:
         sudo apt-get install -y ccache libncurses-dev libtinfo-dev libreadline-dev libarchive-dev libarchive-tools cmark
 
     - name: Restore ccache
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ${{ github.workspace }}/.ccache
         key: ${{ runner.os }}-ccache-${{ github.workflow }}-code-quality-${{ hashFiles('Makefile', '.github/workflows/full-qa.yml') }}
@@ -73,7 +73,7 @@ jobs:
           ${{ runner.os }}-ccache-${{ github.workflow }}-
 
     - name: Set up Python 3
-      uses: actions/setup-python@v7
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
       with:
         python-version: "3.12"
         cache: pip
@@ -115,7 +115,7 @@ jobs:
 
     - name: Upload code-quality log artifact
       if: always() && hashFiles('qa-code-quality.log') != ''
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: qa-code-quality-log
         path: qa-code-quality.log
@@ -136,7 +136,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       with:
         fetch-depth: 0
 
@@ -146,7 +146,7 @@ jobs:
         sudo apt-get install -y ccache libncurses-dev libtinfo-dev libreadline-dev libarchive-dev libarchive-tools cmark clang-tidy cppcheck clang-tools bear
 
     - name: Restore ccache
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ${{ github.workspace }}/.ccache
         key: ${{ runner.os }}-ccache-${{ github.workflow }}-static-analysis-${{ hashFiles('Makefile', '.github/workflows/full-qa.yml') }}
@@ -171,7 +171,7 @@ jobs:
 
     - name: Upload static analyzer log artifact
       if: always() && hashFiles('qa-static-analysis.log') != ''
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: qa-static-analysis-log
         path: qa-static-analysis.log
@@ -192,7 +192,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       with:
         fetch-depth: 0
 
@@ -202,7 +202,7 @@ jobs:
         sudo apt-get install -y ccache gitleaks libncurses-dev libtinfo-dev libreadline-dev libarchive-dev libarchive-tools cmark valgrind clang
 
     - name: Restore ccache
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ${{ github.workspace }}/.ccache
         key: ${{ runner.os }}-ccache-${{ github.workflow }}-runtime-security-${{ hashFiles('Makefile', '.github/workflows/full-qa.yml') }}
@@ -227,14 +227,14 @@ jobs:
 
     - name: Upload runtime and security log artifact
       if: always() && hashFiles('qa-runtime-security.log') != ''
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: qa-runtime-security-log
         path: qa-runtime-security.log
 
     - name: Upload valgrind log artifact
       if: always() && hashFiles('valgrind.log') != ''
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: qa-valgrind-log
         path: valgrind.log
@@ -255,7 +255,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       with:
         fetch-depth: 0
 
@@ -265,7 +265,7 @@ jobs:
         sudo apt-get install -y ccache libncurses-dev libtinfo-dev libreadline-dev libarchive-dev libarchive-tools cmark
 
     - name: Restore ccache
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ${{ github.workspace }}/.ccache
         key: ${{ runner.os }}-ccache-${{ github.workflow }}-pytest-${{ hashFiles('Makefile', '.github/workflows/full-qa.yml') }}
@@ -274,7 +274,7 @@ jobs:
           ${{ runner.os }}-ccache-${{ github.workflow }}-
 
     - name: Set up Python 3
-      uses: actions/setup-python@v7
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
       with:
         python-version: "3.12"
         cache: pip
@@ -298,7 +298,7 @@ jobs:
 
     - name: Upload full pytest log artifact
       if: always() && hashFiles('qa-pytest.log') != ''
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: qa-pytest-log
         path: qa-pytest.log
@@ -319,7 +319,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
     - name: Install System Dependencies
       run: |
@@ -327,7 +327,7 @@ jobs:
         sudo apt-get install -y ccache libncurses-dev libtinfo-dev libreadline-dev libarchive-dev libarchive-tools cmark clang
 
     - name: Restore ccache
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ${{ github.workspace }}/.ccache
         key: ${{ runner.os }}-ccache-${{ github.workflow }}-qa-sanitize-${{ hashFiles('Makefile', '.github/workflows/full-qa.yml') }}
@@ -336,7 +336,7 @@ jobs:
           ${{ runner.os }}-ccache-${{ github.workflow }}-
 
     - name: Set up Python 3
-      uses: actions/setup-python@v7
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
       with:
         python-version: "3.12"
         cache: pip
@@ -358,7 +358,7 @@ jobs:
 
     - name: Upload qa-sanitize log artifact
       if: always() && hashFiles('qa-sanitize.log') != ''
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: qa-sanitize-log
         path: qa-sanitize.log

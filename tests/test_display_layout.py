@@ -465,7 +465,10 @@ def test_dir_copy_prompt_shows_source_and_as_target(ytnova_binary, tmp_path):
 
     tui.send_keystroke(Keys.DOWN, wait=0.3)
     tui.child.send("c")
-    tui.child.expect(r"COPY:\s+src_dir\s+AS:", timeout=2.0)
+    tui.child.expect(
+        r"COPY:\s+src_dir\s+\(includes subdirectories\)\s+AS:",
+        timeout=2.0,
+    )
     tui.child.send(Keys.ESC)
     tui.send_keystroke("", wait=0.2)
     tui.quit()
