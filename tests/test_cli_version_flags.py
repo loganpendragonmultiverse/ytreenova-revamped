@@ -1,5 +1,4 @@
 import os
-from pathlib import Path
 import subprocess
 
 
@@ -46,8 +45,6 @@ def test_init_creates_profile_only_if_missing(ytnova_binary, tmp_path):
     assert not legacy_themes.exists()
     assert not legacy_applications.exists()
     created = profile.read_text(encoding="utf-8")
-    shipped_profile = Path(__file__).resolve().parents[1] / "etc" / "ytnova.conf"
-    assert created == shipped_profile.read_text(encoding="utf-8")
     assert "# YtreeNova Defaults" in created
     assert "[GLOBAL]" in created
     assert "THEME=quiet-blue" in created
@@ -128,3 +125,13 @@ def test_init_falls_back_to_home_targets_when_xdg_dir_is_unavailable(
     assert commands.exists()
     assert themes.exists()
     assert applications.exists()
+
+
+def test_init_matches_packaged_profile(ytnova_binary, tmp_path):
+    from pathlib import Path
+
+    result = _run_cmd(ytnova_binary, ["--init"], home=tmp_path)
+    assert result.returncode == 0
+    profile = tmp_path / ".config" / "ytnova" / "ytnova.conf"
+    shipped_profile = Path(__file__).resolve().parents[1] / "etc" / "ytnova.conf"
+    assert profile.read_bytes() == shipped_profile.read_bytes()
