@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0
+
+- Identify whether Output exports a directory listing, a selected file, or the matching tagged files. Read tagged files from their own disk or archive and keep hardcopy output raw.
+- Show path completion in Compare and Create Archive. Create Archive can browse for a parent directory while keeping archive filename history.
+- Preserve the main frame and command footer when a copy or move prompt is canceled, a transfer finishes, or a modal closes.
+- Render statistics together from one panel projection and stage the entire frame before refreshing the terminal.
+
 ## 1.3.0
 
 Bug-fix release candidate for YtreeNova Revamped. It includes the fixes from the 1.0.0 initial-launch candidate.

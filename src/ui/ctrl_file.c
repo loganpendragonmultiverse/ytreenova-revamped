@@ -240,10 +240,7 @@ DirEntry *RefreshFileView(ViewContext *ctx, DirEntry *dir_entry) {
     return dir_entry;
 
   /* 5. Update Display */
-  if (dir_entry->global_flag)
-    DisplayDiskStatistic(ctx, s);
-  else
-    DisplayDirStatistic(ctx, dir_entry, NULL, s);
+  UpdateStatsPanel(ctx, dir_entry, s);
 
   DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
                dir_entry->start_file + dir_entry->cursor_pos, start_x,

@@ -5,6 +5,7 @@
  *
  ***************************************************************************/
 
+#include "ytnova_appstate_focus.h"
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
 #include "ytnova_ui.h"
@@ -22,6 +23,8 @@ static const char output_separator_help_context[] =
 static const UICommandStripCommand output_file_hint_commands[] = {
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("output-destination.hints", "format"),
      "F3", NULL, "output-destination.hints"},
+    {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("output-destination.hints", "complete"),
+     "Tab", NULL, "output-destination.hints"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("output-destination.hints", "history"),
      "Up", NULL, "output-destination.hints"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("output-destination.hints", "OK"),
@@ -41,6 +44,7 @@ enum { OUTPUT_FORMAT_CYCLE_KEY = 3 };
 typedef struct {
   char prompt[COMMAND_LINE_LENGTH + 1];
   PrintConfig *config;
+  unsigned int file_count;
   char output_dir[PATH_LENGTH + 1];
 } OutputDestinationPromptState;
 
@@ -149,7 +153,8 @@ static BOOL HandleOutputDestinationPromptAction(
   case KEY_F(OUTPUT_FORMAT_CYCLE_KEY):
 #endif
     next_format = NextOutputFormat(state->config->format);
-    if (PromptOutputSeparator(ctx, state->config, next_format) == ESC)
+    if ((next_format != PRINT_FORMAT_PAGEBREAK || state->file_count > 1) &&
+        PromptOutputSeparator(ctx, state->config, next_format) == ESC)
       return TRUE;
     state->config->format = next_format;
     UpdateOutputDestinationPromptLabel(state);
@@ -159,8 +164,8 @@ static BOOL HandleOutputDestinationPromptAction(
   }
 }
 
-static int PromptOutputDestination(ViewContext *ctx, const DirEntry *dir_entry,
-                                   PrintConfig *config) {
+static int PromptOutputDestination(ViewContext *ctx, DirEntry *dir_entry,
+                                   PrintConfig *config, unsigned int file_count) {
   OutputDestinationPromptState state;
   UIPromptOptions options;
   int history_type;
@@ -170,6 +175,7 @@ static int PromptOutputDestination(ViewContext *ctx, const DirEntry *dir_entry,
 
   memset(&state, 0, sizeof(state));
   state.config = config;
+  state.file_count = file_count;
   if (ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE) {
     GetPath(dir_entry, state.output_dir);
   } else if (!getcwd(state.output_dir, sizeof(state.output_dir))) {
@@ -203,6 +209,20 @@ static int PromptOutputDestination(ViewContext *ctx, const DirEntry *dir_entry,
                                         history_type, &options);
 }
 
+static unsigned int CountTaggedOutputFiles(const YtreeNovaPanel *panel) {
+  unsigned int count = 0;
+
+  if (!panel || !panel->file_entry_list)
+    return 0;
+
+  for (unsigned int i = 0; i < panel->file_count; i++) {
+    const FileEntry *file = panel->file_entry_list[i].file;
+    if (file && file->tagged && file->matching)
+      count++;
+  }
+  return count;
+}
+
 void UI_HandlePrintController(ViewContext *ctx, DirEntry *dir_entry,
                               BOOL tagged) {
   PrintConfig config;
@@ -210,23 +230,33 @@ void UI_HandlePrintController(ViewContext *ctx, DirEntry *dir_entry,
   int is_pipe = TRUE;
   char error_target[PATH_LENGTH + 1];
   PrintWriteStatus status;
+  char route_prompt[128];
+
+  if (!ctx || !ctx->active || !dir_entry)
+    return;
 
   memset(&config, 0, sizeof(config));
   error_target[0] = '\0';
 
-  if (tagged && dir_entry->tagged_files == 0) {
+  unsigned int file_count = tagged ? CountTaggedOutputFiles(ctx->active) : 1;
+  if (file_count == 0) {
     UI_Beep(ctx, FALSE);
     return;
   }
 
   ClearHelp(ctx);
 
-  term = InputChoiceWithHelp(ctx,
-                             "Output to: (F)ile, (H)ardcopy  (Esc) cancel  ",
+  const char *scope = tagged ? "Tagged files"
+                            : (AppStateResolveActivePanelFocus(ctx) == FOCUS_FILE
+                                   ? "Selected file"
+                                   : "Directory listing");
+  (void)snprintf(route_prompt, sizeof(route_prompt),
+                 "Output to: (F)ile, (H)ardcopy  [%s]", scope);
+  term = InputChoiceWithHelp(ctx, route_prompt,
                              "FHC\033",
                              UI_ShowGeneratedContextHelpCallback,
                              (void *)output_destination_help_context);
-  if (term == ESC) {
+  if (term != 'F' && term != 'H' && term != 'C') {
     ClearPrintPrompt(ctx);
     return;
   }
@@ -234,7 +264,7 @@ void UI_HandlePrintController(ViewContext *ctx, DirEntry *dir_entry,
                                      : PRINT_DESTINATION_FILE;
 
   config.format = PRINT_FORMAT_RAW;
-  if (PromptOutputDestination(ctx, dir_entry, &config) != CR) {
+  if (PromptOutputDestination(ctx, dir_entry, &config, file_count) != CR) {
     ClearPrintPrompt(ctx);
     return;
   }

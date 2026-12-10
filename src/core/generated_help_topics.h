@@ -158,7 +158,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "compare-target",
         "Compare Target Help",
         "prompt.compare-target",
-        "Enter the file or directory to compare with the current selection, then press `Enter`.\n`Up` reuses an earlier target.\n`F2` opens the [directory picker](topic:f2-picker) where that target can be browsed.\nIn [F8 split](topic:f8) mode, the other panel supplies the initial target.\nThe later [compare scope](topic:compare-scope) decides whether a directory target means one directory or its logged tree.\n`Esc` cancels the comparison.",
+        "Enter the file or directory to compare with the current selection, then press `Enter`.\n`Up` reuses an earlier target. `Tab` completes a path.\n`F2` opens the [directory picker](topic:f2-picker) where that target can be browsed.\nIn [F8 split](topic:f8) mode, the other panel supplies the initial target.\nThe later [compare scope](topic:compare-scope) decides whether a directory target means one directory or its logged tree.\n`Esc` cancels the comparison.",
     },
     {
         "change-date",
@@ -206,13 +206,13 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "create-archive",
         "Create Archive Help",
         "prompt.create-archive",
-        "Enter the new archive path and press `Enter`.\nYtreeNova archives tagged files first. If no files are tagged, it archives the current selection.\nA selected directory is included recursively.\nThe filename suffix chooses the archive format, subject to installed libarchive support.\n`Up` reuses an earlier path.\n`F2` opens the [directory picker](topic:f2-picker).\n`Esc` cancels.",
+        "Enter the new archive path and press `Enter`.\nYtreeNova archives tagged files first. If no files are tagged, it archives the current selection.\nA selected directory is included recursively.\nThe filename suffix chooses the archive format, subject to installed libarchive support.\n`Up` reuses an earlier path.\n`Tab` completes the path. `F2` chooses a parent directory in the [directory picker](topic:f2-picker). Type the archive filename after choosing the directory.\n`Esc` cancels.",
     },
     {
         "output",
         "Output Help",
         NULL,
-        "`Output` exports the selected file, or the tagged set when you use its `C-` form.\nChoose a [destination](topic:output-destination): a file path or Hardcopy.\nFor file output, `F3` cycles [Raw, Framed, and Page break](topic:output-format).\nFramed and Page break output then ask for a [separator](topic:output-separator) before returning to the destination prompt.\nHardcopy asks for a printer command and always sends raw output.\n`Enter` accepts each choice; `Esc` cancels the current prompt.",
+        "`Output` exports the selected file, or the tagged set when you use its `C-` form.\nThe prompt identifies the output scope. Directory output lists matching names, file output reads the selection, and tagged output reads each tagged file from its logged disk or archive.\nChoose File or Hardcopy in [Output Destination](topic:output-destination).\nFor file output, `F3` cycles [Raw, Framed, and Page break](topic:output-format).\nFramed output asks for a [separator](topic:output-separator). Page break asks for a separator when exporting multiple files.\nHardcopy asks for a printer command and always sends raw output.\n`Enter` accepts each choice; `Esc` cancels the current prompt.",
     },
     {
         "output-format",
@@ -230,7 +230,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "output-file",
         "Output File Help",
         "prompt.output-file",
-        "Enter a path such as `report.txt` or `/tmp/report.txt`. A bare filename is relative to the directory shown as `CWD`.\nPress `F3` to change the [output format](topic:output-format) or `Up` to reuse a previous path.\n`Enter` accepts the path and `Esc` cancels.",
+        "Enter a path such as `report.txt` or `/tmp/report.txt`. A bare filename is relative to the directory shown as `CWD`.\nPress `F3` to change the [output format](topic:output-format). `Tab` completes a path and `Up` reuses a previous path.\n`Enter` accepts the path and `Esc` cancels.",
     },
     {
         "output-command",
@@ -439,7 +439,7 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "compare-target",
         "Vergleichsziel",
         "prompt.compare-target",
-        "Gib die Datei oder das Verzeichnis für den Vergleich mit der aktuellen Auswahl ein und drücke `Enter`.\n`Up` verwendet ein früheres Ziel.\n`F2` öffnet die [Verzeichnisauswahl](topic:f2-picker), wenn das Ziel gebrowst werden kann.\nIm [F8-Split](topic:f8) liefert das andere Panel das anfängliche Ziel.\nDer spätere [Vergleichsbereich](topic:compare-scope) entscheidet, ob ein Verzeichnisziel nur dieses Verzeichnis oder den eingelesenen Baum meint.\n`Esc` bricht den Vergleich ab.",
+        "Gib die Datei oder das Verzeichnis für den Vergleich mit der aktuellen Auswahl ein und drücke `Enter`.\n`Up` verwendet ein früheres Ziel. `Tab` vervollständigt den Pfad.\n`F2` öffnet die [Verzeichnisauswahl](topic:f2-picker), wenn das Ziel gebrowst werden kann.\nIm [F8-Split](topic:f8) liefert das andere Panel das anfängliche Ziel.\nDer spätere [Vergleichsbereich](topic:compare-scope) entscheidet, ob ein Verzeichnisziel nur dieses Verzeichnis oder den eingelesenen Baum meint.\n`Esc` bricht den Vergleich ab.",
     },
     {
         "compare-scope",
@@ -487,13 +487,13 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "create-archive",
         "Archiv erstellen",
         "prompt.create-archive",
-        "Gib den Pfad des neuen Archivs ein und drücke `Enter`.\nYtreeNova archiviert zuerst markierte Dateien. Sind keine Dateien markiert, archiviert es die aktuelle Auswahl.\nEin ausgewähltes Verzeichnis wird rekursiv aufgenommen.\nDie Dateiendung wählt das Archivformat, soweit die installierte libarchive es unterstützt.\n`Up` verwendet einen früheren Pfad.\n`F2` öffnet die [Verzeichnisauswahl](topic:f2-picker).\n`Esc` bricht ab.",
+        "Gib den Pfad des neuen Archivs ein und drücke `Enter`.\nYtreeNova archiviert zuerst markierte Dateien. Sind keine Dateien markiert, archiviert es die aktuelle Auswahl.\nEin ausgewähltes Verzeichnis wird rekursiv aufgenommen.\nDie Dateiendung wählt das Archivformat, soweit die installierte libarchive es unterstützt.\n`Up` verwendet einen früheren Pfad.\n`Tab` vervollständigt den Pfad. `F2` wählt das Zielverzeichnis in der [Verzeichnisauswahl](topic:f2-picker). Gib danach den Archivdateinamen ein.\n`Esc` bricht ab.",
     },
     {
         "output",
         "Ausgabehilfe",
         NULL,
-        "`Output` exportiert die ausgewählte Datei oder bei der `C-`-Variante die markierte Menge.\nWähle ein [Ziel](topic:output-destination): einen Dateipfad oder Hardcopy.\nBei Dateiausgabe wechselt `F3` zwischen [Raw, Framed und Page break](topic:output-format).\nFramed und Page break fragen danach nach einem [Trenner](topic:output-separator) und kehren zum Zielprompt zurück.\nHardcopy fragt nach einem Druckbefehl und sendet immer Rohdaten.\n`Enter` übernimmt jede Auswahl; `Esc` bricht den aktuellen Prompt ab.",
+        "`Output` exportiert die ausgewählte Datei oder bei der `C-`-Variante die markierte Menge.\nWähle ein [Ziel](topic:output-destination): einen Dateipfad oder Hardcopy.\nBei Dateiausgabe wechselt `F3` zwischen [Raw, Framed und Page break](topic:output-format).\nFramed fragt nach einem [Trenner](topic:output-separator). Page break fragt bei mehreren Dateien nach einem Trenner.\nHardcopy fragt nach einem Druckbefehl und sendet immer Rohdaten.\n`Enter` übernimmt jede Auswahl; `Esc` bricht den aktuellen Prompt ab.",
     },
     {
         "output-format",
@@ -511,7 +511,7 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "output-file",
         "Ausgabedatei",
         "prompt.output-file",
-        "Gib einen Pfad wie `bericht.txt` oder `/tmp/bericht.txt` ein. Relative Pfade beziehen sich auf das als `CWD` angezeigte Verzeichnis.\nMit `F3` wählst du das [Ausgabeformat](topic:output-format) und mit `Up` einen früheren Pfad.\n`Enter` übernimmt den Pfad und `Esc` bricht ab.",
+        "Gib einen Pfad wie `bericht.txt` oder `/tmp/bericht.txt` ein. Relative Pfade beziehen sich auf das als `CWD` angezeigte Verzeichnis.\nMit `F3` wählst du das [Ausgabeformat](topic:output-format). `Tab` vervollständigt den Pfad und `Up` ruft einen früheren Pfad auf.\n`Enter` übernimmt den Pfad und `Esc` bricht ab.",
     },
     {
         "output-command",

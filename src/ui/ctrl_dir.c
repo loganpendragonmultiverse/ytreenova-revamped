@@ -265,7 +265,9 @@ static DirEntry *HandleDirCopyMove(ViewContext *ctx, DirEntry *dir_entry,
         paths.src_path, paths.dest_dir_path, paths.dest_path);
     if (need_dsp_help)
       *need_dsp_help = TRUE;
-    return RefreshTreeSafe(ctx, ctx->active, dir_entry);
+    dir_entry = RefreshTreeSafe(ctx, ctx->active, dir_entry);
+    RefreshView(ctx, dir_entry);
+    return dir_entry;
   }
 #endif
 
@@ -302,7 +304,6 @@ static DirEntry *HandleDirCopyMove(ViewContext *ctx, DirEntry *dir_entry,
     if (ensure_result == 0)
       break;
     if (ensure_result < 0) {
-      ReCreateWindows(ctx);
       RefreshView(ctx, dir_entry);
       if (need_dsp_help)
         *need_dsp_help = TRUE;
@@ -748,7 +749,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       need_dsp_help = FALSE;
       DisplayDirHelp(ctx, dir_entry);
     }
-    DisplayDirParameter(ctx, dir_entry);
     RefreshWindow(ctx->ctx_dir_window);
 
     if (ctx->is_split_screen) {
@@ -1035,7 +1035,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
                   ctx->active->disp_begin_pos,
                   ctx->active->disp_begin_pos + ctx->active->cursor_pos, TRUE);
       /*RefreshWindow( ctx->ctx_file_window );*/
-      DisplayDiskStatistic(ctx, s);
       UpdateStatsPanel(ctx, dir_entry, s);
       need_dsp_help = TRUE;
       break;
@@ -1083,8 +1082,7 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
         }
       }
       need_dsp_help = TRUE;
-      DisplayAvailBytes(ctx, s);
-      DisplayDiskStatistic(ctx, s);
+
       UpdateStatsPanel(ctx, dir_entry, s);
       break;
     case ACTION_CMD_MKFILE:
@@ -1107,6 +1105,7 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       break;
     case ACTION_REFRESH: /* Rescan */
       dir_entry = RefreshTreeSafe(ctx, ctx->active, dir_entry);
+      RefreshView(ctx, dir_entry);
       need_dsp_help = TRUE;
       break;
     case ACTION_CMD_G:
@@ -1139,7 +1138,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
                     ctx->active->disp_begin_pos,
                     ctx->active->disp_begin_pos + ctx->active->cursor_pos,
                     TRUE);
-        DisplayDiskStatistic(ctx, s);
         UpdateStatsPanel(ctx, dir_entry, s);
         break;
       case 'O':
@@ -1149,7 +1147,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
                     ctx->active->disp_begin_pos,
                     ctx->active->disp_begin_pos + ctx->active->cursor_pos,
                     TRUE);
-        DisplayDiskStatistic(ctx, s);
         UpdateStatsPanel(ctx, dir_entry, s);
         break;
       case 'G':
@@ -1159,7 +1156,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
                     ctx->active->disp_begin_pos,
                     ctx->active->disp_begin_pos + ctx->active->cursor_pos,
                     TRUE);
-        DisplayDiskStatistic(ctx, s);
         UpdateStatsPanel(ctx, dir_entry, s);
         break;
       case 'D':
@@ -1169,7 +1165,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
                     ctx->active->disp_begin_pos,
                     ctx->active->disp_begin_pos + ctx->active->cursor_pos,
                     TRUE);
-        DisplayDiskStatistic(ctx, s);
         UpdateStatsPanel(ctx, dir_entry, s);
         break;
       default:
@@ -1193,6 +1188,7 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
         create_result = UI_CreateArchiveFromPayload(ctx, &payload);
         if (create_result == 0) {
           dir_entry = RefreshTreeSafe(ctx, ctx->active, dir_entry);
+          RefreshView(ctx, dir_entry);
           need_dsp_help = TRUE;
         } else if (create_result < 0) {
           need_dsp_help = FALSE;
@@ -1395,9 +1391,8 @@ static void DirListJump(ViewContext *ctx, DirEntry **dir_entry_ptr,
                 ctx->active->disp_begin_pos,
                 ctx->active->disp_begin_pos + ctx->active->cursor_pos, TRUE);
     DisplayFileWindow(ctx, ctx->active, *dir_entry_ptr);
-    DisplayDiskStatistic(ctx, s);
     UpdateStatsPanel(ctx, *dir_entry_ptr, s);
-    DisplayAvailBytes(ctx, s);
+
     {
       char path[PATH_LENGTH];
       GetPath(*dir_entry_ptr, path);

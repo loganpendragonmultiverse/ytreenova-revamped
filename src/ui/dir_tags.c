@@ -41,7 +41,6 @@ void HandleTagDir(ViewContext *ctx, DirEntry *dir_entry, BOOL value,
   (void)AppStateCommitDirEntryFileViewport(dir_entry, 0, -1);
   DisplayFileWindow(ctx, p, dir_entry);
   RefreshWindow(p->pan_file_window);
-  DisplayDiskStatistic(ctx, s);
   UpdateStatsPanel(ctx, dir_entry, s);
   return;
 }
@@ -81,7 +80,6 @@ void HandleTagAllDirs(ViewContext *ctx, struct Volume *vol, DirEntry *dir_entry,
   (void)AppStateCommitDirEntryFileViewport(dir_entry, 0, -1);
   DisplayFileWindow(ctx, p, dir_entry);
   RefreshWindow(p->pan_file_window);
-  DisplayDiskStatistic(ctx, s);
   UpdateStatsPanel(ctx, dir_entry, s);
   return;
 }
@@ -118,7 +116,6 @@ static void HandleInvertDirTags(ViewContext *ctx, DirEntry *dir_entry,
   (void)AppStateCommitDirEntryFileViewport(dir_entry, 0, -1);
   DisplayFileWindow(ctx, p, dir_entry);
   RefreshWindow(p->pan_file_window);
-  DisplayDiskStatistic(ctx, s);
   UpdateStatsPanel(ctx, dir_entry, s);
 }
 

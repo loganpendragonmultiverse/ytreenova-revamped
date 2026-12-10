@@ -949,7 +949,7 @@ static void DisplayFileStatisticProjected(ViewContext *ctx,
 
 static void DisplayFileParameterProjected(ViewContext *ctx,
                                           const StatsProjection *projection,
-                                          FileEntry *fe) {
+                                          const FileEntry *fe) {
   if (fe) {
     DrawAttributes(ctx, projection, fe->name, &fe->stat_struct, fe);
   }
@@ -957,23 +957,18 @@ static void DisplayFileParameterProjected(ViewContext *ctx,
 
 static void DisplayDirParameterProjected(ViewContext *ctx,
                                          const StatsProjection *projection,
-                                         DirEntry *de) {
+                                         const DirEntry *de) {
   if (de)
     DrawAttributes(ctx, projection, de->name, &de->stat_struct, NULL);
 }
 
-static BOOL ResolveDefaultStatsProjection(const ViewContext *ctx,
-                                          StatsProjection *projection) {
-  return ResolveStatsProjection(ctx,
-                                ctx && ctx->is_split_screen ? ctx->active : NULL,
-                                projection);
-}
-
 void DisplayStatsPanel(ViewContext *ctx, const YtreeNovaPanel *panel,
-                       DirEntry *entry, FileEntry *file, const Statistic *s) {
+                       const DirEntry *entry, const FileEntry *file,
+                       const Statistic *s) {
   StatsProjection projection;
 
-  if (!s || !ResolveStatsProjection(ctx, panel, &projection))
+  if (!ctx || ctx->preview_mode || !s ||
+      !ResolveStatsProjection(ctx, panel, &projection))
     return;
 
   for (int y = Y_TOP + 1; y < ctx->layout.bottom_border_y; y++)
@@ -1013,65 +1008,11 @@ void DisplayPanelStatistics(ViewContext *ctx, YtreeNovaPanel *panel) {
   DisplayStatsPanel(ctx, panel, entry, file, &panel->vol->vol_stats);
 }
 
-void DisplayDiskName(ViewContext *ctx, const Statistic *s) {
-  StatsProjection projection;
-  if (ResolveDefaultStatsProjection(ctx, &projection))
-    DisplayDiskNameProjected(ctx, &projection, s);
-}
-
-void DisplayAvailBytes(ViewContext *ctx, const Statistic *s) {
-  DisplayDiskStatistic(ctx, s);
-}
-
-void DisplayFilter(ViewContext *ctx, const Statistic *s) {
-  DisplayDiskStatistic(ctx, s);
-}
-
 void DisplayDiskStatistic(ViewContext *ctx, const Statistic *s) {
-  StatsProjection projection;
-  if (ResolveDefaultStatsProjection(ctx, &projection))
-    DisplayDiskStatisticProjected(ctx, &projection, s);
-}
-
-void DisplayDirStatistic(ViewContext *ctx, const DirEntry *de,
-                         const char *title, const Statistic *s) {
-  StatsProjection projection;
-  if (ResolveDefaultStatsProjection(ctx, &projection))
-    DisplayDirStatisticProjected(ctx, &projection, de, title, s);
-}
-
-void DisplayFileStatistic(ViewContext *ctx, const FileEntry *fe,
-                          const Statistic *s) {
-  StatsProjection projection;
-  if (ResolveDefaultStatsProjection(ctx, &projection))
-    DisplayFileStatisticProjected(ctx, &projection, fe, s);
-}
-
-void DisplayFileParameter(ViewContext *ctx, FileEntry *fe) {
-  StatsProjection projection;
-  if (ResolveDefaultStatsProjection(ctx, &projection))
-    DisplayFileParameterProjected(ctx, &projection, fe);
-}
-
-/* ************************************************************************* */
-/*                           COMPATIBILITY WRAPPERS                          */
-/* ************************************************************************* */
-
-void DisplayDiskTagged(ViewContext *ctx, const Statistic *s) {
-  DisplayDiskStatistic(ctx, s);
-}
-
-void DisplayDirTagged(ViewContext *ctx, const DirEntry *de,
-                      const Statistic *s) {
-  DisplayDirStatistic(ctx, de, NULL, s);
-}
-
-void DisplayDirParameter(ViewContext *ctx, DirEntry *de) {
-  StatsProjection projection;
-  if (ResolveDefaultStatsProjection(ctx, &projection))
-    DisplayDirParameterProjected(ctx, &projection, de);
-}
-
-void DisplayGlobalFileParameter(ViewContext *ctx, FileEntry *fe) {
-  DisplayFileParameter(ctx, fe);
+  if (!ctx || !ctx->active || !s)
+    return;
+  if (ctx->active->vol && s == &ctx->active->vol->vol_stats)
+    DisplayPanelStatistics(ctx, ctx->active);
+  else
+    DisplayStatsPanel(ctx, ctx->active, s->tree, NULL, s);
 }

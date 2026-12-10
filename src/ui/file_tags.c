@@ -51,10 +51,8 @@ void FileTags_WalkTaggedFiles(ViewContext *ctx, int start_file, int cursor_pos,
         maybe_change_x = FALSE;
       }
 
-      if (fe_ptr->dir_entry->global_flag)
-        DisplayGlobalFileParameter(ctx, fe_ptr);
-      else
-        DisplayFileParameter(ctx, fe_ptr);
+      DisplayStatsPanel(ctx, ctx->active, fe_ptr->dir_entry, fe_ptr,
+                        &ctx->active->vol->vol_stats);
 
       RefreshWindow(ctx->ctx_file_window);
       doupdate();
@@ -199,10 +197,8 @@ int FileTags_UI_DeleteTaggedFiles(ViewContext *ctx, int max_disp_files,
       DisplayFiles(ctx, ctx->active, de_ptr, start_file,
                    start_file + cursor_pos, start_x, ctx->ctx_file_window);
 
-      if (fe_ptr->dir_entry->global_flag)
-        DisplayGlobalFileParameter(ctx, fe_ptr);
-      else
-        DisplayFileParameter(ctx, fe_ptr);
+      DisplayStatsPanel(ctx, ctx->active, fe_ptr->dir_entry, fe_ptr,
+                        &ctx->active->vol->vol_stats);
 
       RefreshWindow(ctx->ctx_file_window);
       doupdate();
@@ -216,12 +212,7 @@ int FileTags_UI_DeleteTaggedFiles(ViewContext *ctx, int max_disp_files,
 
         deleted = TRUE;
 
-        if (de_ptr->global_flag)
-          DisplayDiskStatistic(ctx, s);
-        else
-          DisplayDirStatistic(ctx, de_ptr, NULL, s); /* Updated call */
-
-        DisplayAvailBytes(ctx, s);
+        DisplayStatsPanel(ctx, ctx->active, de_ptr, NULL, s);
 
         FileList_RemoveFileEntry(ctx, start_file + cursor_pos);
         if (!Progress_Update(ctx, 0, ctx->progress.items_done + 1))

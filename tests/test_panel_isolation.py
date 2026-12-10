@@ -543,7 +543,7 @@ def _assert_collapse_action_clears_panel_local_tags(tmp_path, ytnova_binary, key
 
         tui.send_keystroke(Keys.ESC, wait=0.3)
 
-        tui.send_keystroke(key, wait=0.4)
+        tui.send_keystroke(key + ("-" if key == "-" else ""), wait=0.4)
         tui.send_keystroke(Keys.RIGHT, wait=0.4)
         tui.send_keystroke(Keys.ENTER, wait=0.5)
 

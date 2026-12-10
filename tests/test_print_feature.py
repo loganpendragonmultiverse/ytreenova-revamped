@@ -353,12 +353,15 @@ def test_page_break_prompt_still_uses_distinct_separator_prompt():
         source_path = os.path.join(td, "source.txt")
         with open(source_path, "w", encoding="utf-8") as handle:
             handle.write("page-break-prompt\n")
+        with open(os.path.join(td, "second.txt"), "w", encoding="utf-8") as handle:
+            handle.write("second-page\n")
 
         ytnova = _spawn_controller(td)
         try:
             _enter_file_mode(ytnova)
 
-            _open_output_flow(ytnova, "o")
+            ytnova.child.send(Keys.CTRL_T)
+            _open_output_flow(ytnova, Keys.CTRL_O)
             _choose_output_route(ytnova, "F", "Output file [Raw]")
             _cycle_output_format(ytnova, "Frame separator")
             ytnova.child.send(Keys.ENTER)
@@ -366,11 +369,14 @@ def test_page_break_prompt_still_uses_distinct_separator_prompt():
 
             _cycle_output_format(ytnova, "Page break separator")
 
-            ytnova.input_text("---SEP---")
+            separator = "---SEP---"
+            ytnova.input_text(separator)
             _wait_for_screen_text(ytnova, "Output file [Page break]")
 
             output_path = os.path.join(td, "page_break_output.txt")
             ytnova.input_text(output_path)
             _wait_for_output_file(ytnova, output_path)
+            with open(output_path, encoding="utf-8") as exported:
+                assert separator in exported.read()
         finally:
             ytnova.quit()

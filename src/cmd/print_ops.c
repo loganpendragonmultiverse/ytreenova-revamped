@@ -34,6 +34,26 @@ static void ExpandPath(const char *src, char *dest, size_t dest_size) {
   snprintf(dest, dest_size, "%s", src);
 }
 
+static const struct Volume *PrintSourceVolume(const ViewContext *ctx,
+                                               const DirEntry *dir) {
+  struct Volume *volume;
+  struct Volume *next;
+
+  if (!dir)
+    return NULL;
+  while (dir->up_tree)
+    dir = dir->up_tree;
+
+  if (ctx->active->vol && ctx->active->vol->vol_stats.tree == dir)
+    return ctx->active->vol;
+
+  HASH_ITER(hh, ctx->volumes_head, volume, next) {
+    if (volume->vol_stats.tree == dir)
+      return volume;
+  }
+  return NULL;
+}
+
 /* Write a single file to out_fp.
  * is_first / is_last control whether to emit the page-break separator between
  * files: the separator appears AFTER each file except the last.
@@ -52,7 +72,11 @@ static int PrintFileContent(const ViewContext *ctx, FileEntry *file_entry,
 
   (void)is_first; /* Reserved for future use (e.g., per-file preamble) */
 
-  (void)GetRealFileNamePath(file_entry, file_name_path, ctx->view_mode);
+  const struct Volume *source = PrintSourceVolume(ctx, file_entry->dir_entry);
+  if (!source)
+    return -1;
+  int mode = source->vol_stats.log_mode;
+  (void)GetRealFileNamePath(file_entry, file_name_path, mode);
 
   if (config->format == PRINT_FORMAT_FRAMED) {
     fprintf(out_fp, "%s\n%s\n\n", file_entry->name,
@@ -61,7 +85,7 @@ static int PrintFileContent(const ViewContext *ctx, FileEntry *file_entry,
     fprintf(out_fp, "### %s\n\n", file_entry->name);
   }
 
-  if (ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE) {
+  if (mode == DISK_MODE || mode == USER_MODE) {
     in_fd = open(file_name_path, O_RDONLY);
     if (in_fd != -1) {
       while ((bytes_read = read(in_fd, buffer, sizeof(buffer))) > 0) {
@@ -79,7 +103,7 @@ static int PrintFileContent(const ViewContext *ctx, FileEntry *file_entry,
   } else {
     /* ARCHIVE_MODE */
 #ifdef HAVE_LIBARCHIVE
-    const char *archive = ctx->active->vol->vol_stats.log_path;
+    const char *archive = source->vol_stats.log_path;
     if (fflush(out_fp) != 0 ||
         ExtractArchiveEntry(archive, file_name_path, fileno(out_fp), NULL,
                             NULL) != 0)
@@ -151,6 +175,7 @@ PrintWriteStatus Cmd_WritePrintOutput(ViewContext *ctx, DirEntry *dir_entry,
   char *dest_raw;
   char expanded[PATH_LENGTH + 1];
   PrintDestination destination;
+  PrintConfig effective;
   const char *dest;
   char path[PATH_LENGTH + 1];
   int start_dir_fd;
@@ -238,6 +263,10 @@ PrintWriteStatus Cmd_WritePrintOutput(ViewContext *ctx, DirEntry *dir_entry,
     return PRINT_WRITE_OPEN_FAILED;
   }
 
+  effective = *config;
+  if (pipe_output)
+    effective.format = PRINT_FORMAT_RAW;
+
   /* Walk and write files, passing is_first/is_last for separator logic */
   if (tagged) {
     /* Count tagged files first */
@@ -245,14 +274,14 @@ PrintWriteStatus Cmd_WritePrintOutput(ViewContext *ctx, DirEntry *dir_entry,
     int i;
     for (i = 0; i < (int)ctx->active->file_count; i++) {
       const FileEntry *fe = ctx->active->file_entry_list[i].file;
-      if (fe && fe->tagged)
+      if (fe && fe->tagged && fe->matching)
         total_tagged++;
     }
     for (i = 0; i < (int)ctx->active->file_count; i++) {
       FileEntry *fe_ptr = ctx->active->file_entry_list[i].file;
-      if (fe_ptr && fe_ptr->tagged) {
+      if (fe_ptr && fe_ptr->tagged && fe_ptr->matching) {
         written++;
-        if (PrintFileContent(ctx, fe_ptr, out_fp, config, written == 1,
+        if (PrintFileContent(ctx, fe_ptr, out_fp, &effective, written == 1,
                              written == total_tagged) != 0) {
           write_failed = TRUE;
           break;
@@ -270,10 +299,10 @@ PrintWriteStatus Cmd_WritePrintOutput(ViewContext *ctx, DirEntry *dir_entry,
         fe_ptr = ctx->active->file_entry_list[file_index].file;
     }
     if (fe_ptr) {
-      if (PrintFileContent(ctx, fe_ptr, out_fp, config, TRUE, TRUE) != 0) {
+      if (PrintFileContent(ctx, fe_ptr, out_fp, &effective, TRUE, TRUE) != 0) {
         write_failed = TRUE;
       }
-    } else if (PrintDirectoryListing(ctx, dir_entry, out_fp, config) != 0) {
+    } else if (PrintDirectoryListing(ctx, dir_entry, out_fp, &effective) != 0) {
       write_failed = TRUE;
     }
   }
@@ -292,8 +321,8 @@ PrintWriteStatus Cmd_WritePrintOutput(ViewContext *ctx, DirEntry *dir_entry,
     }
   }
 
-  if (fchdir(start_dir_fd) == -1) {
-  }
+  if (fchdir(start_dir_fd) == -1)
+    write_failed = TRUE;
   close(start_dir_fd);
 
   if (is_pipe) {
@@ -304,7 +333,8 @@ PrintWriteStatus Cmd_WritePrintOutput(ViewContext *ctx, DirEntry *dir_entry,
       snprintf(error_target, PATH_LENGTH + 1, "%s",
                pipe_output ? dest : expanded);
     }
-    return PRINT_WRITE_OPEN_FAILED;
+    return pipe_output && close_failed ? PRINT_WRITE_OPEN_FAILED
+                                       : PRINT_WRITE_IO_ERROR;
   }
   return PRINT_WRITE_OK;
 }

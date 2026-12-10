@@ -459,6 +459,8 @@ Available choices depend on the active compare mode.
 
 #### Target rules
 
+Use `Tab` to complete the target path and `F2` to browse directories.
+
 Enter one path.
 The compare scope decides whether that one path is treated as a file target, a directory target, or a logged-tree target.
 
@@ -600,6 +602,8 @@ Archive format support depends on the chosen suffix.
 
 #### Archive creation rules
 
+Use `Tab` to complete the path or `F2` to choose a parent directory. Enter the archive filename after choosing the directory.
+
 Directory selections are archived recursively.
 Archive creation picks the tagged set first because tagging is the normal way to build a custom archive batch.
 
@@ -618,13 +622,13 @@ The related output topics cover format, separator, and destination prompts.
 #### Output model
 
 `Output` is a batch export flow, not a viewer.
-It writes the current file or tagged set as `Raw`, `Framed`, or `Page break` text, or sends the same stream to a printer command.
+Directory output lists the matching names. File output reads the selected file. Tagged output reads each tagged file from its logged disk or archive. File destinations use `Raw`, `Framed`, or `Page break`. Printer commands receive raw output.
 
 #### Output order
 
 Choose the destination class first: file path or Hardcopy.
 When the destination is a file, `F3` cycles `Raw`, `Framed`, and `Page break` before the final path is accepted.
-Framed and page-break output ask for the separator string before returning to the destination prompt.
+Framed output asks for the separator string. Page break asks for a separator when exporting multiple files.
 Hardcopy asks only for the printer command because it always streams raw output.
 
 ## topic:output-format
@@ -656,7 +660,7 @@ contexts: prompt.output-destination
 Output destination chooses file output versus Hardcopy first, then collects the final destination value.
 For file output, `CWD` is the current working directory for bare filenames.
 Press `F3` only on the file destination prompt to cycle `Raw`, `Framed`, and `Page break`.
-Framed and page-break output ask for the separator before returning to the file destination prompt.
+Framed output asks for a separator. Page break asks for a separator when exporting multiple files.
 Hardcopy sends raw output to a shell printer command such as `lpr`, `lp`, or `cat > /dev/lp1`.
 
 #### Destination choices
@@ -673,7 +677,7 @@ contexts: prompt.output-separator
 
 #### Overview
 
-Output separator appears only when `F3` selects framed or page-break output.
+Output separator appears for Framed output and for Page break output with multiple files.
 Raw output bypasses this prompt.
 
 #### Separator rules

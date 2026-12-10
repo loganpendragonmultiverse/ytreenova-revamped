@@ -58,7 +58,7 @@ Ordering policy (for all editors, including AI editors):
 *   **Description**: `Write` format/options/prompt/help are not consistently aligned with context (`dir`/`file`/`archive`/`tagged`) and can imply workflows that are unavailable or misleading in the active mode.
 *   **Impact**: Reduces discoverability and trust, and creates avoidable trial-and-error in critical output/export flows.
 *   **Remediation**: Define and enforce a context-valid option matrix for `Write`, expose only valid options in each mode, and keep prompt/help text explicit and non-jargon (including destination examples such as file output and printer-command output). Keep `SPECIFICATION`, `F1` help, and manpage/USAGE text synchronized with the same destination semantics.
-*   **Status**: The 1.3.0 candidate corrects the relative output directory and gives file and printer prompts dedicated help. The broader mode-by-mode prompt audit is open.
+*   **Status**: Fixed in the 1.5.0 candidate. The Output prompt identifies its scope, file and printer settings match the destination, and a Global tagged export reads each member from its owning disk or archive.
 
 ### **BUG-5: Footer/Help/Prompt Trust Family**
 *   **Description**: BUG-5 is the root footer keybinding/F1/prompt trust family. BUG-5.1 through BUG-5.4 are visible effects of the same underlying discoverability problem.
@@ -73,14 +73,14 @@ Ordering policy (for all editors, including AI editors):
 *   **Impact**: Hides command discoverability immediately after a canceled mutation flow and makes the UI look partially broken.
 *   **Remediation**: On all `Copy`/`Move` cancel/exit paths (`Esc` and equivalent cancel keys), restore footer keybinding/F1 ownership deterministically to the active view context and force a full footer redraw before accepting the next command.
 *   **Related**: `BUG-15` (footer restore consistency during input flows) and the contextual F1/footer parity contract.
-*   **Status**: The 1.3.0 candidate passes the missing-destination decline and successful-create frame regressions. Other cancel paths still need coverage.
+*   **Status**: Fixed in the 1.5.0 candidate. Copy and Move cancellation preserves the displayed frame and restores the active footer. Terminal tests exercise Esc in the name, destination, and create-directory prompts.
 
 #### **BUG-5.2: Prompt Footer/F1 Parity Can Hide Available Prompt Actions**
 *   **Description**: In prompt-driven workflows, footer/F1 coverage can omit active prompt actions and semantics (for example completion/browse controls and compare/archive prompt meanings), leaving available behavior under-discoverable.
 *   **Impact**: Creates hidden-feature workflow confusion and high-friction issue reports during routine operations.
 *   **Remediation**: Enforce a prompt-context parity contract: footer shows currently available prompt actions; F1 may add concise semantics/examples for those same actions, but must not advertise unavailable actions.
 *   **Related**: the contextual F1/footer parity contract, `BUG-5.3` (archive unavailable-action messaging), and `BUG-4` (prompt/help context mismatch).
-*   **Status**: The output destination prompts have dedicated F1 topics. Compare and archive prompt parity still need review.
+*   **Status**: Fixed in the 1.5.0 candidate for the reported Compare and Create Archive prompts. The footer and F1 help explain completion and browsing. Create Archive uses the selected directory as the parent for the typed filename.
 
 #### **BUG-5.3: Archive Unavailable-Action Message Reports Wrong Shortcut**
 *   **Description**: In archive mode, triggering `^W` can show an error message for a different shortcut (`^P is not available in archive mode`).
@@ -221,7 +221,7 @@ Ordering policy (for all editors, including AI editors):
 *   **Impact**: Creates a visibly broken UI state and undermines trust in navigation context during active workflows.
 *   **Remediation**: Unify frame redraw ownership so stats and main panes are rendered from one layout snapshot in one update cycle, and force full-surface invalidation/redraw on resize/recovery/error paths.
 *   **Related**: `ROADMAP` Task 6 (unified frame redraw contract).
-*   **Status**: Open. The candidate unifies full-frame stats rendering. The intermittent divergence still needs a deterministic reproduction.
+*   **Status**: Addressed in the 1.5.0 candidate. Full redraw composes the frame and panes before committing the terminal update. Dialog restoration stages the drawn windows without recomputing the inactive pane. The original intermittent recording remains unavailable for replay.
 
 ### **BUG-23: Directory Copy/Move Can Blank or Partially Drop the Main Frame During In-Session Refresh**
 *   **Description**: After accepting a directory copy or move target, the live view can blank or lose parts of the main frame while the tree updates. The tree content may remain or reappear, but header/path, border lines, stats, or footer can disappear temporarily, making the operation look visually broken even when the filesystem mutation succeeds.
@@ -235,7 +235,7 @@ Ordering policy (for all editors, including AI editors):
 *   **Impact**: High-trust workflow damage in copy/move paths because successful filesystem mutations still look like a rendering failure.
 *   **Remediation**: Treat directory copy/move refresh as a deterministic redraw/invalidation bug, not as prompt-flow work. Rebuild one authoritative frame update path for header/path, tree, file pane, stats, and footer so in-session directory mutations cannot leave partial surfaces behind.
 *   **Related**: `BUG-22` (split-brain redraw), `BUG-24` (stats owner split), `ROADMAP` Task 6 (unified frame redraw contract).
-*   **Status**: The 1.3.0 candidate refreshes the frame after directory transfers and removes a redundant full-screen invalidation. Disk copy and move replay tests cover successful transfers.
+*   **Status**: Fixed in the 1.5.0 candidate. Directory rescans settle the selection before frame composition. Copy and Move terminal regressions check the resulting directory and confirm that the statistics and command footer remain visible.
 
 ### **BUG-24: Stats Panel Lacks a Single Coherent State/Render Owner**
 *   **Description**: The stats area does not behave like one consolidated UI component with one authoritative state/render path. In broken states, one subsection (for example `ATTRIBUTES`) can remain visible while the rest of the stats surface is blank or stale, which makes the panel look like multiple historical fragments glued together instead of one coherent unit.
@@ -244,4 +244,4 @@ Ordering policy (for all editors, including AI editors):
 *   **Impact**: Breaks trust in the appstate architecture, makes redraw bugs harder to reason about, and creates a visibly kludged UI impression because users can see that different stats subsections are not being treated as one unit.
 *   **Remediation**: Define stats as a first-class appstate/render component with one authoritative projection boundary. Consolidate subsection visibility, titles, values, and borders under one render contract so prompt/modal flows cannot partially orphan or preserve only one subsection. Regression coverage should verify that stats either renders as one complete valid unit or is intentionally hidden as one unit.
 *   **Related**: `BUG-22` (split-brain redraw), `BUG-23` (directory copy/move frame drop), `docs/ARCHITECTURE.md` §4.2.3 (`AppState` transition contract), `ROADMAP` Task 6.1 (unified stats + main-pane redraw contract).
-*   **Status**: The 1.3.0 candidate uses one complete statistics renderer for single-pane and split-pane refresh. A terminal test checks that the Output prompt preserves the volume, selection, and attributes sections. Intermediate subsection callers remain.
+*   **Status**: Fixed in the 1.5.0 candidate. The complete panel renderer owns the filter, volume, selection, and attributes sections. Incremental updates use the same renderer, and F6 hides or restores the complete panel.

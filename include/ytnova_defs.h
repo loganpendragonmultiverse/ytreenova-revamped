@@ -1224,7 +1224,6 @@ typedef struct _ViewContext {
   void (*hook_clock_handler)(ViewContext *ctx, int sig);
   void (*hook_draw_animation_step)(ViewContext *ctx, WINDOW *win);
   void (*hook_display_disk_statistic)(ViewContext *ctx, const Statistic *s);
-  void (*hook_display_avail_bytes)(ViewContext *ctx, const Statistic *s);
   void (*hook_display_menu)(ViewContext *ctx);
   void (*hook_build_dir_entry_list)(ViewContext *ctx, struct Volume *vol,
                                     int *index_ptr);

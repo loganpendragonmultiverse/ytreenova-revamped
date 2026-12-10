@@ -448,6 +448,7 @@ typedef struct {
   void *action_data;
   BOOL suppress_final_refresh;
   BOOL cursor_at_start;
+  BOOL browse_file_parent;
 } UIPromptOptions;
 extern int UI_ReadString(ViewContext *ctx, YtreeNovaPanel *panel,
                          const char *prompt, char *buffer, int max_len,
@@ -486,26 +487,13 @@ extern YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch);
 extern int GetEventOrKey(ViewContext *ctx);
 
 /* stats.c */
-extern void DisplayAvailBytes(ViewContext *ctx, const Statistic *s);
-extern void DisplayDirParameter(ViewContext *ctx, DirEntry *de);
-extern void DisplayDirStatistic(ViewContext *ctx, const DirEntry *de,
-                                const char *title, const Statistic *s);
-extern void DisplayDirTagged(ViewContext *ctx, const DirEntry *de,
-                             const Statistic *s);
-extern void DisplayDiskName(ViewContext *ctx, const Statistic *s);
 extern void DisplayDiskStatistic(ViewContext *ctx, const Statistic *s);
-extern void DisplayDiskTagged(ViewContext *ctx, const Statistic *s);
-extern void DisplayFileParameter(ViewContext *ctx, FileEntry *fe);
-extern void DisplayFileStatistic(ViewContext *ctx, const FileEntry *fe,
-                                 const Statistic *s);
 extern void DisplayStatsPanel(ViewContext *ctx, const YtreeNovaPanel *panel,
-                              DirEntry *entry, FileEntry *file,
+                             const DirEntry *entry, const FileEntry *file,
                               const Statistic *s);
 extern void DisplayPanelStatistics(ViewContext *ctx, YtreeNovaPanel *panel);
 extern void UpdateStatsPanel(ViewContext *ctx, DirEntry *dir_entry,
                              const Statistic *s);
-extern void DisplayFilter(ViewContext *ctx, const Statistic *s);
-extern void DisplayGlobalFileParameter(ViewContext *ctx, FileEntry *fe);
 extern void RecalculateSysStats(ViewContext *ctx, Statistic *s);
 
 typedef enum {

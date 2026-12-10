@@ -396,12 +396,12 @@ The related output topics cover format, separator, and destination prompts.
 
 #### Output model
 `Output` is a batch export flow, not a viewer.
-It writes the current file or tagged set as `Raw`, `Framed`, or `Page break` text, or sends the same stream to a printer command.
+Directory output lists the matching names. File output reads the selected file. Tagged output reads each tagged file from its logged disk or archive. File destinations use `Raw`, `Framed`, or `Page break`. Printer commands receive raw output.
 
 #### Output order
 Choose the destination class first: file path or Hardcopy.
 When the destination is a file, `F3` cycles `Raw`, `Framed`, and `Page break` before the final path is accepted.
-Framed and page-break output ask for the separator string before returning to the destination prompt.
+Framed output asks for the separator string. Page break asks for a separator when exporting multiple files.
 Hardcopy asks only for the printer command because it always streams raw output.
 # SUPPORT TOPICS
 

@@ -559,7 +559,7 @@ static void F2RedrawMainWindows(ViewContext *ctx) {
     UpdateStatsPanel(ctx, GetSelectedDirEntry(ctx, ctx->active->vol),
                      &ctx->active->vol->vol_stats);
   }
-  DisplayAvailBytes(ctx, &ctx->active->vol->vol_stats);
+
 }
 
 static BOOL F2CycleVolume(ViewContext *ctx, YtreeNovaPanel *panel, int direction,
@@ -939,7 +939,6 @@ int KeyF2Get(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
       DisplayTree(ctx, ctx->active->vol, ctx->ctx_dir_window,
                   panel->disp_begin_pos,
                   panel->disp_begin_pos + panel->cursor_pos, TRUE);
-      DisplayDiskStatistic(ctx, &ctx->active->vol->vol_stats);
       UpdateStatsPanel(ctx, GetSelectedDirEntry(ctx, ctx->active->vol),
                        &ctx->active->vol->vol_stats);
     }
@@ -947,7 +946,7 @@ int KeyF2Get(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
     DisplayFileWindow(ctx, ctx->active,
                       GetSelectedDirEntry(ctx, ctx->active->vol));
     RefreshWindow(ctx->ctx_file_window);
-    DisplayAvailBytes(ctx, &ctx->active->vol->vol_stats);
+
   }
 
   if (panel->vol == state.target_vol && selected_index >= 0) {
