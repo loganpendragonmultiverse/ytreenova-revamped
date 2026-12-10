@@ -643,7 +643,7 @@ static void HandleSingleFileCopyAction(ViewContext *ctx, YtreeNovaAction action,
     return;
 
   de_ptr = fe_ptr->dir_entry;
-  if (GetCopyParameter(ctx, fe_ptr->name, path_copy, to_file, to_dir) != 0)
+  if (GetCopyParameter(ctx, fe_ptr->name, path_copy, FALSE, to_file, to_dir) != 0)
     return;
   if (PromptCopyMoveDestination(ctx, de_ptr, to_dir, use_realpath, tree,
                                 to_path, &dest_dir_entry) != 0) {
@@ -970,15 +970,11 @@ static BOOL HandleFileWindowPanelDispatchAction(
       if (!AppStateCommitDirEntryFileViewport(dir_entry, 0, 0))
         return FALSE;
       BuildFileEntryList(ctx, ctx->active);
-      DisplayFilter(ctx, s);
       DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
                    dir_entry->start_file + dir_entry->cursor_pos, start_x,
                    ctx->ctx_file_window);
 
-      if (dir_entry->global_flag)
-        DisplayDiskStatistic(ctx, s);
-      else
-        DisplayDirStatistic(ctx, dir_entry, NULL, s);
+      UpdateStatsPanel(ctx, dir_entry, s);
 
       if (ctx->active->file_count == 0)
         unput_char = ESC;
@@ -1310,7 +1306,7 @@ static BOOL HandleTaggedCopyAction(ViewContext *ctx, int action,
       (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE);
   DirEntry *tree = use_realpath ? NULL : ((s) ? s->tree : NULL);
 
-  if (GetCopyParameter(ctx, NULL, path_copy, to_file, to_dir) != 0)
+  if (GetCopyParameter(ctx, NULL, path_copy, FALSE, to_file, to_dir) != 0)
     return FALSE;
   if (PromptCopyMoveDestination(ctx, dir_entry, to_dir, use_realpath, tree,
                                 to_path, &dest_dir_entry) != 0) {
@@ -1519,8 +1515,6 @@ static BOOL HandleTaggedCommandDispatchAction(
 
   case ACTION_CMD_TAGGED_PRINT:
     if (!FileTags_IsMatchingTaggedFiles(ctx)) {
-    } else if (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE) {
-      UI_Message(ctx, "^P is not available in archive mode");
     } else {
       *need_dsp_help_ptr = TRUE;
       UI_HandlePrint(ctx, dir_entry, TRUE);
@@ -1586,11 +1580,7 @@ static BOOL HandleTaggedCommandDispatchAction(
 
       /* Refresh Display */
       UI_RenderFilePanel(ctx, dir_entry, start_x);
-      DisplayDiskStatistic(ctx, s);
-      if (dir_entry->global_flag)
-        DisplayDiskStatistic(ctx, s);
-      else
-        DisplayDirStatistic(ctx, dir_entry, NULL, s);
+      UpdateStatsPanel(ctx, dir_entry, s);
 
       free(command_line);
       free(silent_cmd);
@@ -1793,8 +1783,7 @@ static void UpdateTaggedActionStatistics(ViewContext *ctx,
                                          const DirEntry *dir_entry, int start_x,
                                          const Statistic *s) {
   UI_RenderFilePanel(ctx, dir_entry, start_x);
-  DisplayDiskStatistic(ctx, s);
-  DisplayDirStatistic(ctx, dir_entry, NULL, s);
+  UpdateStatsPanel(ctx, dir_entry, s);
 }
 
 static void SetFileTaggedState(YtreeNovaPanel *panel, FileEntry *fe_ptr,

@@ -29,6 +29,12 @@ def test_archive_preview_cache_uses_shared_tempfile_creator() -> None:
     _assert_invariant("/tmp/ytnova_preview_XXXXXX" not in src)
 
 
+def test_archive_copy_uses_shared_tempfile_creator() -> None:
+    src = _read("src/cmd/copy.c")
+    _assert_invariant("Path_CreateTempFile(extracted_path," in src)
+    _assert_invariant('"/tmp/ytnova_copy_XXXXXX"' not in src)
+
+
 def test_archive_execute_view_hex_use_shared_tempfile_creator() -> None:
     execute_src = _read("src/cmd/execute.c")
     view_src = _read("src/cmd/view.c")

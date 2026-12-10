@@ -35,7 +35,7 @@ No file manager is zero-risk.
 - QA gates: [`Makefile`](../Makefile), [`AUDIT.md`](AUDIT.md)
 
 ## Limits
-- The current release is `1.0.0-beta`. See [CHANGELOG.md](CHANGELOG.md).
+- The Forge launch candidate is `1.0.0`. See the [Forge changelog](../CHANGELOG.md) and the [upstream changelog](CHANGELOG.md).
 - There is no promise of zero risk.
 - `ytnova` does not try to override user intent for destructive operations.
   If you choose to delete, overwrite, or move the wrong target, that is still your risk.

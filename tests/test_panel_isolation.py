@@ -543,7 +543,7 @@ def _assert_collapse_action_clears_panel_local_tags(tmp_path, ytnova_binary, key
 
         tui.send_keystroke(Keys.ESC, wait=0.3)
 
-        tui.send_keystroke(key, wait=0.4)
+        tui.send_keystroke(key + ("-" if key == "-" else ""), wait=0.4)
         tui.send_keystroke(Keys.RIGHT, wait=0.4)
         tui.send_keystroke(Keys.ENTER, wait=0.5)
 
@@ -2702,69 +2702,6 @@ def test_dialog_screen_wiping(dual_panel_sandbox, ytnova_binary):
     # If the screen was wiped, the horizontal line above the menu will be missing.
     assert "qqq" in screen, "Separator lines were wiped from the background!"
 
-def test_split_same_volume_filespec_is_panel_local(tmp_path, ytnova_binary):
-    original = tmp_path / "original-volume"
-    original.mkdir()
-    (original / "report.txt").touch()
-    (original / "report.csv").touch()
-    other = tmp_path / "other-volume"
-    other.mkdir()
-    (other / "alternate.csv").touch()
-    (other / "alternate.log").touch()
-    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(original))
-    try:
-        assert tui.wait_for_content("report.csv", timeout=2.0), _screen_text(tui)
-        _send_and_wait_for_transition(tui, Keys.F8)
-        assert tui.send_and_wait_for_condition(
-            Keys.FILTER + Keys.CTRL_U + "*.txt" + Keys.ENTER,
-            lambda lines: "<*.txt>" in "\n".join(lines)
-            and "\n".join(lines).count("report.csv") == 1,
-            timeout=2.0,
-        ), _screen_text(tui)
-        _send_and_wait_for_transition(tui, Keys.TAB)
-        assert tui.send_and_wait_for_condition(
-            Keys.FILTER,
-            lambda lines: any(
-                "FILTER:" in line and "*" in line and "*.txt" not in line
-                for line in lines
-            ),
-            timeout=2.0,
-        ), _screen_text(tui)
-        assert tui.send_and_wait_for_condition(
-            Keys.CTRL_U + "*.csv" + Keys.ENTER,
-            lambda lines: all(label in "\n".join(lines) for label in ("<*.txt>", "<*.csv>"))
-            and "\n".join(lines).count("report.txt") == 1
-            and "\n".join(lines).count("report.csv") == 1,
-            timeout=2.0,
-        ), _screen_text(tui)
-        _send_and_wait_for_transition(tui, Keys.TAB)
-        assert tui.send_and_wait_for_condition(
-            Keys.FILTER,
-            lambda lines: any("FILTER:" in line and "*.txt" in line for line in lines),
-            timeout=2.0,
-        ), _screen_text(tui)
-        _send_and_wait_for_transition(tui, Keys.ESC)
-        _send_and_wait_for_transition(tui, Keys.TAB)
-        _log_path_and_wait_for_fixture(tui, other, "alternate.csv")
-        assert tui.send_and_wait_for_condition(
-            Keys.FILTER + Keys.CTRL_U + "*.log" + Keys.ENTER,
-            lambda lines: "<*.log>" in "\n".join(lines),
-            timeout=2.0,
-        ), _screen_text(tui)
-        assert tui.send_and_wait_for_condition(
-            "<", lambda lines: lines and "original-volume" in lines[0],
-            timeout=2.0,
-        ), _screen_text(tui)
-        assert tui.send_and_wait_for_condition(
-            Keys.FILTER,
-            lambda lines: any("FILTER:" in line and "*.csv" in line for line in lines),
-            timeout=2.0,
-        ), _screen_text(tui)
-        _send_and_wait_for_transition(tui, Keys.ESC)
-    finally:
-        tui.quit()
-
-
 def test_negative_filter_logic(dual_panel_sandbox, ytnova_binary):
     """inactive-selection stability regression: Negative filter (-*.o) hides everything instead of just .o files."""
     # Create a mixed directory
@@ -4585,5 +4522,72 @@ def test_f8_release_inactive_disk_volume_while_active_archive_keeps_split_stable
             f"{screen}"
         )
         _assert_split_column_continuous(lines, "archive active + inactive release")
+    finally:
+        tui.quit()
+
+
+def test_split_same_volume_filespec_is_panel_local(tmp_path, ytnova_binary):
+    original = tmp_path / "original-volume"
+    original.mkdir()
+    report_text = original / "report.txt"
+    report_csv = original / "report.csv"
+    report_text.touch()
+    report_csv.touch()
+    text_filter = "*" + report_text.suffix
+    csv_filter = "*" + report_csv.suffix
+    other = tmp_path / "other-volume"
+    other.mkdir()
+    (other / "alternate.csv").touch()
+    (other / "alternate.log").touch()
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(original))
+    try:
+        assert tui.wait_for_content(report_csv.name, timeout=2.0), _screen_text(tui)
+        _send_and_wait_for_transition(tui, Keys.F8)
+        assert tui.send_and_wait_for_condition(
+            Keys.FILTER + Keys.CTRL_U + text_filter + Keys.ENTER,
+            lambda lines: f"<{text_filter}>" in "\n".join(lines)
+            and "\n".join(lines).count(report_csv.name) == 1,
+            timeout=2.0,
+        ), _screen_text(tui)
+        _send_and_wait_for_transition(tui, Keys.TAB)
+        assert tui.send_and_wait_for_condition(
+            Keys.FILTER,
+            lambda lines: any(
+                "FILTER:" in line and "*" in line and text_filter not in line
+                for line in lines
+            ),
+            timeout=2.0,
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.CTRL_U + csv_filter + Keys.ENTER,
+            lambda lines: all(label in "\n".join(lines) for label in (f"<{text_filter}>", f"<{csv_filter}>"))
+            and "\n".join(lines).count(report_text.name) == 1
+            and "\n".join(lines).count(report_csv.name) == 1,
+            timeout=2.0,
+        ), _screen_text(tui)
+        _send_and_wait_for_transition(tui, Keys.TAB)
+        assert tui.send_and_wait_for_condition(
+            Keys.FILTER,
+            lambda lines: any("FILTER:" in line and text_filter in line for line in lines),
+            timeout=2.0,
+        ), _screen_text(tui)
+        _send_and_wait_for_transition(tui, Keys.ESC)
+        _send_and_wait_for_transition(tui, Keys.TAB)
+        _log_path_and_wait_for_fixture(tui, other, "alternate.csv")
+        assert tui.send_and_wait_for_condition(
+            Keys.FILTER + Keys.CTRL_U + "*.log" + Keys.ENTER,
+            lambda lines: "<*.log>" in "\n".join(lines),
+            timeout=2.0,
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            "<", lambda lines: lines and _active_volume_name_from_lines(lines, original.name) == original.name,
+            timeout=2.0,
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.FILTER,
+            lambda lines: any("FILTER:" in line and csv_filter in line for line in lines),
+            timeout=2.0,
+        ), _screen_text(tui)
+        _send_and_wait_for_transition(tui, Keys.ESC)
     finally:
         tui.quit()

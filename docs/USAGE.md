@@ -138,7 +138,7 @@ It keeps single-volume scope while flattening directory boundaries.
 
 #### Showall behavior
 * **Scope**: Showall flattens one logged volume into one file list. It never crosses into other logged volume roots.
-* **Return path**: `Esc` returns to the directory you came from, and `\` jumps to the owner directory of the selected file within that same volume.
+* **Return path**: `Esc` returns to the directory you came from, and `\` jumps to the selected file's directory in that volume and keeps file focus.
 * **List control**: `Sort`, `Filter`, `Jump`, and `Dotfiles` apply to the aggregated Showall result set rather than to each directory separately. The filter prompt still provides the tagged-only toggle on `Tab`.
 * **Command family**: Showall reuses the File Mode command surface: `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Pipe`, `Quit`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump`, and `Dotfiles`. The difference is only the flattened single-volume scope.
 ### Global Mode
@@ -149,7 +149,7 @@ It keeps multi-volume scope while flattening directory boundaries.
 
 #### Global behavior
 * **Scope**: Global flattens every logged volume into one file list.
-* **Return path**: `Esc` returns to the prior directory surface, and `\` jumps to the owner directory even when it lives under another logged volume root.
+* **Return path**: `Esc` returns to the prior directory surface, and `\` jumps to the owner directory, including across logged volumes, and keeps file focus.
 * **List control**: `Filter`, `Jump`, `Dotfiles`, and `Sort` operate on the aggregated Global result set. Repeating `G` is a no-op because you are already in Global.
 * **Command family**: Global reuses the File Mode command surface: `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Pipe`, `Quit`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump`, and `Dotfiles`. The difference is the multi-volume scope and the cross-volume owner jump.
 ### File Preview Mode
@@ -396,12 +396,12 @@ The related output topics cover format, separator, and destination prompts.
 
 #### Output model
 `Output` is a batch export flow, not a viewer.
-It writes the current file or tagged set as `Raw`, `Framed`, or `Page break` text, or sends the same stream to a printer command.
+Directory output lists the matching names. File output reads the selected file. Tagged output reads each tagged file from its logged disk or archive. File destinations use `Raw`, `Framed`, or `Page break`. Printer commands receive raw output.
 
 #### Output order
 Choose the destination class first: file path or Hardcopy.
 When the destination is a file, `F3` cycles `Raw`, `Framed`, and `Page break` before the final path is accepted.
-Framed and page-break output ask for the separator string before returning to the destination prompt.
+Framed output asks for the separator string. Page break asks for a separator when exporting multiple files.
 Hardcopy asks only for the printer command because it always streams raw output.
 # SUPPORT TOPICS
 
@@ -452,7 +452,7 @@ Directory copy/move starts after the destination is accepted; there is no extra 
 It remains scoped to the current runtime list.
 
 #### Jump model
-`/` opens an incremental jump prompt for the current visible list only.
+`/` moves the selection as you type in the current visible list. Enter keeps the selection and Esc restores the original selection.
 Tree/directory views jump among visible directory names, while file-oriented views jump among the visible file rows for that surface.
 
 #### Acceptance and cancel

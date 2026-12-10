@@ -7,7 +7,7 @@ from helpers_stats import current_file_from_stats as _current_file_from_stats
 from helpers_stats import detect_stats_split_x as _detect_stats_split_x
 from helpers_ui import footer_lines as _footer_lines
 from helpers_ui import footer_text as _footer_text
-from helpers_ui import drive_action_until
+from helpers_ui import drive_action_until, footer_text_from_lines
 from ytnova_keys import Keys
 from tui_harness import YtreeNovaTUI
 
@@ -247,7 +247,7 @@ def test_backslash_to_dir_in_showall_and_global(ytnova_binary, tmp_path, mode_ke
     """
     REGRESSION:
     In Show All / Global file list modes, '\\' exits the mode and re-anchors
-    the tree/file cursors to the selected file inside its owner directory.
+    the tree/file cursors to the selected file, keeping file focus.
     """
     root = tmp_path / "to_dir_mode"
     owner_dir = root / "owner_dir"
@@ -275,7 +275,7 @@ def test_backslash_to_dir_in_showall_and_global(ytnova_binary, tmp_path, mode_ke
     lines = tui.send_and_wait_for_condition(
         "\\",
         lambda current: current
-        if "DIR" in "\n".join(current)
+        if "file view" in footer_text_from_lines(current).lower()
         and owner_dir.name in "\n".join(current)
         and target_name in "\n".join(current)
         else False,
@@ -285,7 +285,7 @@ def test_backslash_to_dir_in_showall_and_global(ytnova_binary, tmp_path, mode_ke
     screen = "\n".join(lines)
     split_x = _detect_stats_split_x(lines)
     jumped_current = _current_file_from_stats(lines, split_x)
-    assert "DIR" in screen, "Expected to return to tree mode after '\\'"
+    assert lines, "Expected to retain file focus after '\\'"
     assert owner_dir.name in screen, "Expected header/tree context to include owner directory"
     assert target_name in screen, "Expected file cursor to land on selected file in owner directory"
     assert (
@@ -465,7 +465,10 @@ def test_dir_copy_prompt_shows_source_and_as_target(ytnova_binary, tmp_path):
 
     tui.send_keystroke(Keys.DOWN, wait=0.3)
     tui.child.send("c")
-    tui.child.expect(r"COPY:\s+src_dir\s+AS:", timeout=2.0)
+    tui.child.expect(
+        r"COPY:\s+src_dir\s+\(includes subdirectories\)\s+AS:",
+        timeout=2.0,
+    )
     tui.child.send(Keys.ESC)
     tui.send_keystroke("", wait=0.2)
     tui.quit()

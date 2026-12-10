@@ -344,8 +344,6 @@ int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
               panel->disp_begin_pos + panel->cursor_pos, TRUE);
         if (ctx->hook_display_disk_statistic)
           ctx->hook_display_disk_statistic(ctx, s);
-        if (ctx->hook_display_avail_bytes)
-          ctx->hook_display_avail_bytes(ctx, s);
         if (ctx->hook_init_clock)
           ctx->hook_init_clock(ctx);
         return 0;
@@ -431,8 +429,6 @@ int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
         ctx->hook_display_tree(ctx, panel->vol, ctx->ctx_dir_window, 0, 0, TRUE);
       if (ctx->hook_display_disk_statistic)
         ctx->hook_display_disk_statistic(ctx, &panel->vol->vol_stats);
-      if (ctx->hook_display_avail_bytes)
-        ctx->hook_display_avail_bytes(ctx, &panel->vol->vol_stats);
     } else if (old_vol != NULL) {
       /* We tried to create a NEW volume and failed. */
       /* panel->vol is still old_vol (valid). Restore its display. */
@@ -455,8 +451,6 @@ int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
                                panel->disp_begin_pos + panel->cursor_pos, TRUE);
       if (ctx->hook_display_disk_statistic)
         ctx->hook_display_disk_statistic(ctx, s);
-      if (ctx->hook_display_avail_bytes)
-        ctx->hook_display_avail_bytes(ctx, s);
     } else {
       /* Critical: No old volume, failed to load new one (e.g., initial startup
        * fail) */
@@ -510,8 +504,6 @@ int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
                            panel->disp_begin_pos + panel->cursor_pos, TRUE);
   if (ctx->hook_display_disk_statistic)
     ctx->hook_display_disk_statistic(ctx, s);
-  if (ctx->hook_display_avail_bytes)
-    ctx->hook_display_avail_bytes(ctx, s);
 
   if (ctx->hook_init_clock)
     ctx->hook_init_clock(ctx);

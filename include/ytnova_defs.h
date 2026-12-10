@@ -378,7 +378,7 @@ typedef enum {
   ACTION_END,
   ACTION_TREE_EXPAND,
   ACTION_TREE_COLLAPSE,
-  ACTION_TREE_EXPAND_ALL,
+  ACTION_TREE_EXPAND_LEVEL,
   ACTION_ENTER,
   ACTION_ESCAPE,
   ACTION_LOG,
@@ -434,7 +434,7 @@ typedef enum {
   ACTION_TO_DIR,
   ACTION_TOGGLE_TAGGED_MODE,
   ACTION_TOGGLE_STATS,
-  ACTION_ASTERISK,
+  ACTION_TREE_EXPAND_RECURSIVE,
   ACTION_INVERT,
   ACTION_SPLIT_SCREEN,
   ACTION_SWITCH_PANEL,
@@ -1224,7 +1224,6 @@ typedef struct _ViewContext {
   void (*hook_clock_handler)(ViewContext *ctx, int sig);
   void (*hook_draw_animation_step)(ViewContext *ctx, WINDOW *win);
   void (*hook_display_disk_statistic)(ViewContext *ctx, const Statistic *s);
-  void (*hook_display_avail_bytes)(ViewContext *ctx, const Statistic *s);
   void (*hook_display_menu)(ViewContext *ctx);
   void (*hook_build_dir_entry_list)(ViewContext *ctx, struct Volume *vol,
                                     int *index_ptr);

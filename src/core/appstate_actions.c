@@ -1845,7 +1845,7 @@ static const char *const kAppStateTransitionSequenceStepDiffHarnessIds8_1[] = {
 };
 
 static const char *const kAppStateTransitionSequenceStepActionCoverageRefs8_1[] = {
-  "ACTION_ASTERISK",
+  "ACTION_TREE_EXPAND_RECURSIVE",
 };
 
 static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations8_1[] = {
@@ -1877,7 +1877,7 @@ static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceS
   {2,
    "toggle-showall-global-projection",
    "transition.keybinding.navigate-tree",
-   "ACTION_ASTERISK",
+   "ACTION_TREE_EXPAND_RECURSIVE",
    NULL,
    kAppStateTransitionSequenceStepActionCoverageRefs8_1,
    sizeof(kAppStateTransitionSequenceStepActionCoverageRefs8_1) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs8_1[0]),
@@ -3481,7 +3481,7 @@ static const AppStateActionTransitionMetadata
   {ACTION_END, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_TREE_EXPAND, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_TREE_COLLAPSE, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_TREE_EXPAND_ALL, "transition.keybinding.navigate-tree", "keybinding"},
+  {ACTION_TREE_EXPAND_LEVEL, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_ENTER, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_ESCAPE, "transition.modal-action.dismiss", "modal_action"},
   {ACTION_LOG, "transition.refresh-rebuild.manual-refresh", "refresh_rebuild"},
@@ -3599,7 +3599,7 @@ static const AppStateActionTransitionMetadata
   {ACTION_TO_DIR, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_TOGGLE_TAGGED_MODE, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_TOGGLE_STATS, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_ASTERISK, "transition.keybinding.navigate-tree", "keybinding"},
+  {ACTION_TREE_EXPAND_RECURSIVE, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_INVERT, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_SPLIT_SCREEN, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_SWITCH_PANEL, "transition.keybinding.navigate-tree", "keybinding"},
@@ -4656,8 +4656,8 @@ static const AppStateActionCoverageMetadata
    "covered_by_transition_record",
    kAppStateActionCoverageMigrationNotes0,
    sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
-  {ACTION_TREE_EXPAND_ALL,
-   "ACTION_TREE_EXPAND_ALL",
+  {ACTION_TREE_EXPAND_LEVEL,
+   "ACTION_TREE_EXPAND_LEVEL",
    "transition.keybinding.navigate-tree",
    "keybinding",
    "YtreeNovaPanel(active)",
@@ -5888,8 +5888,8 @@ static const AppStateActionCoverageMetadata
    "covered_by_transition_record",
    kAppStateActionCoverageMigrationNotes0,
    sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
-  {ACTION_ASTERISK,
-   "ACTION_ASTERISK",
+  {ACTION_TREE_EXPAND_RECURSIVE,
+   "ACTION_TREE_EXPAND_RECURSIVE",
    "transition.keybinding.navigate-tree",
    "keybinding",
    "YtreeNovaPanel(active)",

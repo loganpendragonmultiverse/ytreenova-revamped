@@ -115,7 +115,6 @@ int GetDestinationDirectoryParameter(ViewContext *ctx, char *to_dir) {
     return 0;
   }
 
-  ClearHelp(ctx);
   return -1;
 }
 
@@ -333,12 +332,11 @@ int GetMoveParameter(ViewContext *ctx, const char *from_file, char *to_file,
     if (GetDestinationDirectoryParameter(ctx, to_dir) == 0)
       return 0;
   }
-  ClearHelp(ctx);
   return (-1);
 }
 
 int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
-                     char *to_file, char *to_dir) {
+                     BOOL recursive, char *to_file, char *to_dir) {
   char prompt_header[PATH_LENGTH + 50];
   UIPromptOptions options;
 
@@ -349,13 +347,9 @@ int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
     CopyBoundedString(to_file, PATH_LENGTH + 1, from_file);
   }
 
-  if (path_copy) {
-    (void)snprintf(prompt_header, sizeof(prompt_header), "PATHCOPY: %s AS:",
-                   from_file);
-  } else {
-    (void)snprintf(prompt_header, sizeof(prompt_header), "COPY: %s AS:",
-                   from_file);
-  }
+  (void)snprintf(prompt_header, sizeof(prompt_header), "%s: %s%s AS:",
+                 path_copy ? "PATHCOPY" : "COPY", from_file,
+                 recursive ? " (includes subdirectories)" : "");
 
   ClearHelp(ctx);
 
@@ -367,7 +361,6 @@ int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
     if (GetDestinationDirectoryParameter(ctx, to_dir) == 0)
       return 0;
   }
-  ClearHelp(ctx);
   return (-1);
 }
 
@@ -587,6 +580,11 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
   const char *filename = NULL;
   int input_result;
   PromptHelpTopic help_topic = PROMPT_HELP_CREATE_ARCHIVE;
+  const UIPromptOptions options = {
+      .help_callback = ShowPromptHelpCallback,
+      .help_data = &help_topic,
+      .browse_file_parent = TRUE,
+  };
   struct stat dest_stat;
   int prompt_written;
   char overwrite_prompt[PATH_LENGTH + 64];
@@ -597,11 +595,10 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
     return -1;
 
   destination_input[0] = '\0';
-  input_result = UI_ReadStringWithHelp(
+  input_result = UI_ReadStringWithPromptOptions(
       ctx, ctx->active,
       "Create archive: (suffix .tar .tar.gz/.tgz .tar.bz2/.tbz2 .tar.xz/.txz .zip) ",
-      destination_input, PATH_LENGTH, HST_FILE, NULL, 0,
-      ShowPromptHelpCallback, &help_topic);
+      destination_input, PATH_LENGTH, HST_FILE, &options);
   if (input_result != CR || destination_input[0] == '\0')
     return 1;
 

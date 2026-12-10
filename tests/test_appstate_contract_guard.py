@@ -5768,13 +5768,13 @@ def test_refresh_view_render_reflow_projection_fails_closed_before_render_work()
         "Layout_Recalculate(",
         "ReCreateWindows(",
         "DisplayMenu(",
-        "DisplayDiskStatistic(",
+        "DisplayPanelStatistics(",
         "UpdateStatsPanel(",
         "DisplayHeaderPath(",
         "DisplayTree(",
         "DisplayFileWindow(",
         "RenderInactivePanel(",
-        "UI_Dialog_RefreshAll(",
+        "UI_Dialog_StageStack(",
         "ClockHandler(",
         "doupdate(",
     ]
@@ -5956,7 +5956,7 @@ def test_refresh_tree_safe_fails_closed_before_tree_refresh_work() -> None:
     assert 'include "ytnova_appstate_actions.h"' in source
 
     start = source.index("DirEntry *RefreshTreeSafe(")
-    end = source.index("\nint RefreshDirWindow(", start)
+    end = source.index("\nint ScanSubTree(", start)
     body = source[start:end]
     boundary_calls = [
         "CapturePanelViewportSnapshot(",
@@ -5964,8 +5964,8 @@ def test_refresh_tree_safe_fails_closed_before_tree_refresh_work() -> None:
         "RescanDir(",
         "BuildDirEntryList(",
         "RestorePanelViewportSnapshot(",
-        "DisplayTree(",
-        "DisplayFileWindow(",
+        "RestoreTreeState(",
+        "GetAvailBytes(",
     ]
 
     assert validation in body
@@ -6246,7 +6246,7 @@ def test_file_window_mode_resets_commit_through_appstate_helpers() -> None:
     find_start = ctrl_file.index("\nstatic int FindDirIndexInVolume(", handle_start)
     handle_body = ctrl_file[handle_start:find_start]
     owner_start = ctrl_file.index("\nstatic BOOL JumpToOwnerDirectory(", find_start)
-    draw_prompt_start = ctrl_file.index("\nstatic void DrawFileListJumpPrompt(", owner_start)
+    draw_prompt_start = ctrl_file.index("\nstatic void ListJump(", owner_start)
     owner_body = ctrl_file[owner_start:draw_prompt_start]
 
     flag_write = re.compile(
@@ -6267,7 +6267,7 @@ def test_file_window_mode_resets_commit_through_appstate_helpers() -> None:
         )
         assert re.search(
             r"AppStateCommitDirEntryFileShape\(\s*"
-            r"(?:dir_entry|owner_dir),\s*FALSE\s*\)",
+            r"(?:dir_entry,\s*FALSE|owner_dir,\s*big_file_view)\s*\)",
             body,
         )
 
@@ -9033,7 +9033,7 @@ def test_panel_tree_viewport_commits_route_through_appstate_helper() -> None:
     assert "AppStateCommitPanelTreeViewport(ctx->active, i, 0)" in handle_dir_body
 
     jump_start = ctrl_dir.index("static void DirListJump(", handle_dir_end)
-    jump_end = ctrl_dir.index("\nstatic void DrawDirListJumpPrompt(", jump_start)
+    jump_end = len(ctrl_dir)
     jump_body = ctrl_dir[jump_start:jump_end]
     assert not re.search(
         r"\bctx->active->(?:disp_begin_pos|cursor_pos)\s*=(?!=)",
@@ -9051,7 +9051,7 @@ def test_panel_tree_viewport_commits_route_through_appstate_helper() -> None:
     )
 
     owner_start = ctrl_file.index("static BOOL JumpToOwnerDirectory(")
-    owner_end = ctrl_file.index("\nstatic void DrawFileListJumpPrompt(", owner_start)
+    owner_end = ctrl_file.index("\nstatic void ListJump(", owner_start)
     owner_body = ctrl_file[owner_start:owner_end]
     assert not re.search(
         r"\bpanel->(?:disp_begin_pos|cursor_pos)\s*=(?!=)",
@@ -9348,7 +9348,7 @@ def test_panel_volume_binding_commits_route_through_appstate_helper() -> None:
 
     owner_jump_start = ctrl_file.index("static BOOL JumpToOwnerDirectory(")
     owner_jump_end = ctrl_file.index(
-        "\nstatic void DrawFileListJumpPrompt(", owner_jump_start
+        "\nstatic void ListJump(", owner_jump_start
     )
     owner_jump_body = ctrl_file[owner_jump_start:owner_jump_end]
     assert not re.search(r"\bpanel->vol\s*=(?!=)", owner_jump_body)
@@ -9429,7 +9429,7 @@ def test_volume_generation_commits_route_through_appstate_helper() -> None:
     assert "AppStateCommitVolumeGeneration(panel->vol)" in visibility
     assert "p->vol->volume_generation++;" not in dir_ops
     assert "ctx->active->vol->volume_generation++;" not in dir_ops
-    assert dir_ops.count("AppStateCommitVolumeGeneration(") == 4
+    assert dir_ops.count("AppStateCommitVolumeGeneration(") == 5
 
 
 def test_volume_helpers_validate_generation_domain_before_writes() -> None:
@@ -9691,7 +9691,7 @@ def test_directory_matching_payload_commits_route_through_appstate_helper() -> N
         assert assignment in helper_body
         assert helper_body.index(validation) < helper_body.index(assignment)
 
-    apply_start = filter_core.index("void FsApplyFilter(")
+    apply_start = filter_core.index("void FsApplyFilespec(")
     apply_body = filter_core[apply_start:]
     direct_matching_write = re.compile(
         r"->(?:matching_files|matching_bytes)\s*(?:[+*/%-]?=|\+\+|--)"
@@ -9829,7 +9829,7 @@ def test_tree_restore_tagged_payload_commits_route_through_appstate_helper() -> 
 
     restore_start = tree_utils.index("void RestoreTreeState(")
     restore_body = tree_utils[
-        restore_start : tree_utils.index("\nvoid ApplyFilterToTree", restore_start)
+        restore_start : tree_utils.index("\nvoid ApplyFilespecToTree", restore_start)
     ]
     direct_tagged_write = re.compile(
         r"->(?:tagged_files|tagged_bytes)\s*(?:[+*/%-]?=|\+\+|--)"

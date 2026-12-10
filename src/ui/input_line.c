@@ -140,6 +140,8 @@ static int normalize_prompt_escape_key(WINDOW *win, int ch) {
 static const UICommandStripCommand read_string_path_hint_commands[] = {
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "browse"), "F2", NULL,
      "prompt.hints"},
+    {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "complete"), "Tab", NULL,
+     "prompt.hints"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "history"), "Up", NULL,
      "prompt.hints"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "OK"), "Enter", NULL,
@@ -179,6 +181,7 @@ typedef struct {
   BOOL saved_insert_flag;
   BOOL insert_flag;
   BOOL accept_special_term;
+  BOOL browse_file_parent;
   BOOL mode_octal_entry;
   char mode_octal_input[5];
   int mode_octal_len;
@@ -220,7 +223,7 @@ static void PromptSessionResolveHints(
   if (hints_override != NULL && hints_override_count > 0) {
     session->hints = hints_override;
     session->hint_count = hints_override_count;
-  } else if (session->history_type == HST_LOG ||
+  } else if (session->browse_file_parent || session->history_type == HST_LOG ||
              session->history_type == HST_PATH) {
     session->hints = read_string_path_hint_commands;
     session->hint_count = sizeof(read_string_path_hint_commands) /
@@ -523,11 +526,18 @@ static BOOL PromptSessionHandleActionKey(PromptSession *session) {
   case KEY_F(2):
 #endif
   case 'F' & 0x1f:
-    if (session->history_type == HST_LOG || session->history_type == HST_PATH) {
+    if (session->browse_file_parent || session->history_type == HST_LOG ||
+        session->history_type == HST_PATH) {
       char path[PATH_LENGTH + 1];
 
       if (KeyF2Get(session->ctx, session->panel, path) == 0) {
         if (*path) {
+          size_t length = strlen(path);
+          if (session->browse_file_parent && length < sizeof(path) - 1 &&
+              path[length - 1] != FILE_SEPARATOR_CHAR) {
+            path[length++] = FILE_SEPARATOR_CHAR;
+            path[length] = '\0';
+          }
           strncpy(session->buffer, path, session->max_len - 1);
           session->buffer[session->max_len - 1] = '\0';
           session->p = StrVisualLength(session->buffer);
@@ -677,6 +687,7 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
     session.help_data = options->help_data;
     session.action_handler = options->action_handler;
     session.action_data = options->action_data;
+    session.browse_file_parent = options->browse_file_parent;
   }
 
   PromptSessionPrepareInitialState(&session);

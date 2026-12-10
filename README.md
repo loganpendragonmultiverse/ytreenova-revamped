@@ -1,14 +1,14 @@
-# **YtreeNova: A File Manager for Unix-like Systems**
+# YtreeNova Revamped
 
-> **Pre-release:** version `1.0.0-beta`
+> Bug-fix release candidate, version `1.5.0`.
 
-**YtreeNova** is a keyboard-first file manager for Linux and BSD with fast multi-volume logging and navigation.
+YtreeNova Revamped is a keyboard-first file manager for Unix-like systems with fast multi-volume logging and navigation. The initial candidate has been tested on Linux.
 
 Before opening an issue or suggesting a feature, please check [BUGS.md](docs/BUGS.md) and [ROADMAP.md](docs/ROADMAP.md) first, so as not to create a duplicate if it is already listed.
 
 ## Quick links
 
-- [CHANGELOG.md](docs/CHANGELOG.md) — release history and notable shipped milestones
+- [CHANGELOG.md](CHANGELOG.md) — Forge release history
 - [USAGE.md](docs/USAGE.md) — user guide and key reference
 - [quickstart.md](docs/quickstart.md) — developer setup
 - [CONTRIBUTING.md](docs/CONTRIBUTING.md) — contribution guidelines
@@ -22,7 +22,7 @@ YtreeNova logs filesystem hierarchies into memory, so you can work across whole 
 
 ## Background
 
-Rob Kam started [YtreeNova](https://github.com/robkam/ytreenova) in October 2025 from Werner Bregulla's [Ytree v2.10](https://www.han.de/~werner/ytree.html). This Logan Pendragon Forge fork continues Rob's work under the YtreeNova name and retains the `ytnova` command, Git history, and [GPL license](LICENSE.md). See [AUTHORS.md](docs/AUTHORS.md) for contributor credits.
+Rob Kam started [YtreeNova](https://github.com/robkam/ytreenova) in October 2025 from Werner Bregulla's [Ytree v2.10](https://www.han.de/~werner/ytree.html). YtreeNova Revamped continues that work as an independently maintained Logan Pendragon Forge project. It retains the `ytnova` command, configuration paths, upstream history, and [GPL license](LICENSE.md). See [AUTHORS.md](docs/AUTHORS.md) and the [upstream changelog](docs/CHANGELOG.md).
 
 It remains in the [XTree](https://www.xtreefanpage.org/lowres/x10dirja.htm)/Ytree family of full-tree logging and tagging file managers: scan a hierarchy first, then navigate, filter, tag, view, and operate across the logged set as a whole. YtreeNova focuses on feature completeness for Unix power users, with split-screen work, integrated preview/autoview, archive-as-directory operations, and contemporary POSIX-oriented internals rather than old-system portability.
 
@@ -69,8 +69,8 @@ Quality claims are backed by repository-visible gates and documentation:
 
 ```bash
 # Clone the repository
-git clone https://github.com/loganpendragonmultiverse/ytreenova.git
-cd ytreenova
+git clone https://github.com/loganpendragonmultiverse/ytreenova-revamped.git
+cd ytreenova-revamped
 
 # Compile (Optimized Release Build)
 make
