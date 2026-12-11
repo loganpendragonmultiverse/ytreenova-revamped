@@ -1706,23 +1706,33 @@ void ClearHelp(ViewContext *ctx) {
   }
 }
 
-static void DisplaySplitHeaderPath(WINDOW *window, int x, int width,
+enum {
+  SPLIT_PATH_LABEL_WIDTH = 3,
+  SPLIT_PATH_MIN_HEADER_WIDTH = 14
+};
+
+static void DisplaySplitHeaderPath(WINDOW *window, int column, int width,
                                    const char *path, const char *label) {
   int color = COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT);
-  int path_width = width - 3;
+  int path_column = column + SPLIT_PATH_LABEL_WIDTH;
+  int path_width = width - SPLIT_PATH_LABEL_WIDTH;
+  const char *ellipsis = "...";
+  int ellipsis_width = (int)strlen(ellipsis);
   size_t length = strlen(path);
 
-  UI_RenderClippedText(window, 0, x, width, label, color);
+  UI_RenderClippedText(window, 0, column, width, label, color);
   if (length <= (size_t)path_width) {
-    UI_RenderClippedText(window, 0, x + 3, path_width, path, color);
+    UI_RenderClippedText(window, 0, path_column, path_width, path, color);
   } else {
-    const char *suffix = path + length - (path_width - 3);
+    int suffix_width = path_width - ellipsis_width;
+    const char *suffix = path + length - suffix_width;
 
     /* Preserve the tail of long paths without starting inside a UTF-8 character. */
     while (((unsigned char)*suffix & 0xc0U) == 0x80U)
       suffix++;
-    UI_RenderClippedText(window, 0, x + 3, 3, "...", color);
-    UI_RenderClippedText(window, 0, x + 6, path_width - 3, suffix, color);
+    UI_RenderClippedText(window, 0, path_column, ellipsis_width, ellipsis, color);
+    UI_RenderClippedText(window, 0, path_column + ellipsis_width, suffix_width,
+                         suffix, color);
   }
 }
 
@@ -1742,7 +1752,8 @@ void DisplayHeaderPath(ViewContext *ctx, const char *path) {
 
   if (ctx->is_split_screen && ctx->left && ctx->right &&
       (ctx->active == ctx->left || ctx->active == ctx->right) &&
-      ctx->left->vol && ctx->right->vol && available_width >= 14 &&
+      ctx->left->vol && ctx->right->vol &&
+      available_width >= SPLIT_PATH_MIN_HEADER_WIDTH &&
       !strcmp(GetProfileValue(ctx, "SPLIT_HEADER_PATHS"), "both")) {
     BOOL left_active = ctx->active == ctx->left;
     YtreeNovaPanel *inactive = left_active ? ctx->right : ctx->left;

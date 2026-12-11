@@ -767,8 +767,13 @@ static void DisplayDiskNameProjected(ViewContext *ctx,
   }
 }
 
+typedef enum {
+  MATCH_STATS_DIRECTORY,
+  MATCH_STATS_VOLUME
+} MatchStatsScope;
+
 static void CountPanelMatches(const DirEntry *dir_entry, const char *filespec,
-                              BOOL include_subdirs, unsigned int *files,
+                              MatchStatsScope scope, unsigned int *files,
                               long long *bytes) {
   for (const FileEntry *file = dir_entry->file; file; file = file->next) {
     if (FsMatchFilespec(file, filespec)) {
@@ -776,15 +781,15 @@ static void CountPanelMatches(const DirEntry *dir_entry, const char *filespec,
       *bytes += file->stat_struct.st_size;
     }
   }
-  if (include_subdirs) {
+  if (scope == MATCH_STATS_VOLUME) {
     for (const DirEntry *child = dir_entry->sub_tree; child; child = child->next)
-      CountPanelMatches(child, filespec, TRUE, files, bytes);
+      CountPanelMatches(child, filespec, scope, files, bytes);
   }
 }
 
 static void PrintMatchingStats(ViewContext *ctx,
                                const StatsProjection *projection, int row,
-                               const DirEntry *entry, BOOL include_subdirs,
+                               const DirEntry *entry, MatchStatsScope scope,
                                const Statistic *stats) {
   unsigned int files = 0;
   long long bytes = 0;
@@ -792,10 +797,12 @@ static void PrintMatchingStats(ViewContext *ctx,
   if (entry && projection->panel) {
     const char *filespec = PanelFilespec(projection->panel, projection->panel->vol);
     if (strcmp(filespec, DEFAULT_FILE_SPEC) == 0) {
-      files = include_subdirs ? stats->disk_total_files : entry->total_files;
-      bytes = include_subdirs ? stats->disk_total_bytes : entry->total_bytes;
+      files = scope == MATCH_STATS_VOLUME ? stats->disk_total_files
+                                          : entry->total_files;
+      bytes = scope == MATCH_STATS_VOLUME ? stats->disk_total_bytes
+                                          : entry->total_bytes;
     } else {
-      CountPanelMatches(entry, filespec, include_subdirs, &files, &bytes);
+      CountPanelMatches(entry, filespec, scope, &files, &bytes);
     }
   }
   PrintStatRow(ctx, projection, row, "Mat:", files, bytes);
@@ -814,7 +821,7 @@ static void DisplayDiskStatisticProjected(ViewContext *ctx,
   PrintStatRow(ctx, projection, ctx->layout.stats_y_vstat_val, "Tot:",
                s->disk_total_files, s->disk_total_bytes);
   PrintMatchingStats(ctx, projection, ctx->layout.stats_y_vstat_val + 1,
-                     s->tree, TRUE, s);
+                     s->tree, MATCH_STATS_VOLUME, s);
   PrintStatRow(ctx, projection, ctx->layout.stats_y_vstat_val + 2, "Tag:",
                s->disk_tagged_files, s->disk_tagged_bytes);
 }
@@ -855,13 +862,13 @@ static void DisplayDirStatisticProjected(ViewContext *ctx,
     PrintStatRow(ctx, projection, ctx->layout.stats_y_dstat_val + 2, "Tot:",
                  s->disk_total_files, s->disk_total_bytes);
     PrintMatchingStats(ctx, projection, ctx->layout.stats_y_dstat_val + 3,
-                       s->tree, TRUE, s);
+                       s->tree, MATCH_STATS_VOLUME, s);
   } else {
     /* In Normal mode, display current directory totals */
     PrintStatRow(ctx, projection, ctx->layout.stats_y_dstat_val + 2, "Tot:",
                  de->total_files, de->total_bytes);
     PrintMatchingStats(ctx, projection, ctx->layout.stats_y_dstat_val + 3,
-                       de, FALSE, s);
+                       de, MATCH_STATS_DIRECTORY, s);
   }
 
   /* Tag count always shows global disk total in Show All mode, but we use the
