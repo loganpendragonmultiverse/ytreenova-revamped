@@ -80,6 +80,10 @@ BOOL Preview_UpdateTarget(ViewContext *ctx, YtreeNovaPanel *panel,
 void Preview_RefreshPeerTarget(ViewContext *ctx, YtreeNovaPanel *peer) {
   char fallback[PATH_LENGTH + 1];
   char path[PATH_LENGTH + 1];
+
+  if (!ctx || !peer)
+    return;
+
   const char *selected = peer->preview.target;
   const char *name = Path_LeafName(selected);
 
@@ -88,7 +92,8 @@ void Preview_RefreshPeerTarget(ViewContext *ctx, YtreeNovaPanel *peer) {
   (void)PreviewResolveTarget(ctx, peer, NULL, fallback);
   if (strcmp(selected, fallback) == 0)
     return;
-  for (unsigned int index = 0; index < peer->file_count; ++index) {
+  for (unsigned int index = 0;
+       peer->file_entry_list && index < peer->file_count; ++index) {
     FileEntry *file = peer->file_entry_list[index].file;
     if (!file || strcmp(file->name, name) != 0)
       continue;
