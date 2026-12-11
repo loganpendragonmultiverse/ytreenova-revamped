@@ -8,8 +8,53 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
+#include <time.h>
+#include <errno.h>
 
 static unsigned long archive_block_count;
+static int progress_clock_active;
+static struct timespec progress_clock_value;
+
+int clock_gettime(clockid_t clock_id, struct timespec *value) {
+  static int (*real_clock_gettime)(clockid_t, struct timespec *);
+  const char *enabled = getenv("YTNOVA_TEST_PROGRESS_CLOCK");
+  const char *arm_path;
+
+  if (!real_clock_gettime)
+    real_clock_gettime = dlsym(RTLD_NEXT, "clock_gettime");
+  if (!real_clock_gettime) {
+    errno = ENOSYS;
+    return -1;
+  }
+  if (clock_id != CLOCK_MONOTONIC || !enabled || strcmp(enabled, "1") != 0)
+    return real_clock_gettime(clock_id, value);
+  if (!progress_clock_active) {
+    arm_path = getenv("YTNOVA_TEST_ARCHIVE_BLOCK_ARM");
+    if (!arm_path || access(arm_path, F_OK) != 0)
+      return real_clock_gettime(clock_id, value);
+    if (real_clock_gettime(clock_id, &progress_clock_value) != 0)
+      return -1;
+    progress_clock_active = 1;
+  }
+  *value = progress_clock_value;
+  return 0;
+}
+
+static void AdvanceProgressClock(char token) {
+  if (!progress_clock_active)
+    return;
+  if (token == 'P') {
+    progress_clock_value.tv_sec++;
+    progress_clock_value.tv_nsec += 100000000L;
+  } else if (token == 'R') {
+    progress_clock_value.tv_nsec += 200000000L;
+  }
+  if (progress_clock_value.tv_nsec >= 1000000000L) {
+    progress_clock_value.tv_sec++;
+    progress_clock_value.tv_nsec -= 1000000000L;
+  }
+}
+
 
 static void GateArchiveRead(void) {
   const char *gate_path;
@@ -38,7 +83,8 @@ static void GateArchiveRead(void) {
 
   gate_fd = open(gate_path, O_RDONLY);
   if (gate_fd >= 0) {
-    (void)read(gate_fd, &token, 1);
+    if (read(gate_fd, &token, 1) == 1)
+      AdvanceProgressClock(token);
     (void)close(gate_fd);
   }
 }

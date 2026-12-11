@@ -1359,8 +1359,6 @@ def test_archive_create_preflight_shows_live_activity(
 def test_filesystem_copy_promotes_to_live_determinate_progress(
     ytnova_binary, tmp_path, archive_data_block_gate
 ):
-    import time
-
     root = tmp_path / "filesystem_live_progress"
     root.mkdir()
     source_path = root / "source.bin"
@@ -1384,6 +1382,7 @@ def test_filesystem_copy_promotes_to_live_determinate_progress(
             "YTNOVA_TEST_ARCHIVE_BLOCK_MARKER": str(marker_path),
             "YTNOVA_TEST_ARCHIVE_BLOCK_ARM": str(arm_path),
             "YTNOVA_TEST_FS_BLOCK_TARGET": str(destination_dir / "copied.bin"),
+            "YTNOVA_TEST_PROGRESS_CLOCK": "1",
         },
     )
 
@@ -1416,17 +1415,10 @@ def test_filesystem_copy_promotes_to_live_determinate_progress(
         assert "Working" not in immediate
         assert "Elapsed:" not in immediate
 
-        promotion_deadline = time.monotonic() + 1.1
-        assert tui.wait_for_condition(
-            lambda _lines: time.monotonic() >= promotion_deadline,
-            timeout=2.0,
-            poll_interval=0.02,
-            description="filesystem progress promotion threshold",
-        )
         marker = 1
         frames = []
-        for expected in (101, 501):
-            os.write(gate_fd, b"x" * (expected - marker))
+        for expected, clock_token in ((101, b"P"), (501, b"R")):
+            os.write(gate_fd, b"x" * (expected - marker - 1) + clock_token)
             assert tui.wait_for_condition(
                 marker_reached(expected),
                 timeout=3.0,
@@ -1982,3 +1974,51 @@ def test_nested_archive_log_displays_its_logical_source_path(ytnova_binary, tmp_
         )
     finally:
         tui.quit()
+
+
+def test_archive_progress_gate_clock_tokens(archive_data_block_gate, tmp_path):
+    """Only explicit gate tokens advance the opt-in child progress clock."""
+    shared_object, gate_path, marker_path, arm_path, gate_fd = archive_data_block_gate
+    target = tmp_path / "clock_target"
+    source = tmp_path / "clock_probe.c"
+    binary = tmp_path / "clock_probe"
+    source.write_text(r'''
+#include <fcntl.h>
+#include <stdio.h>
+#include <time.h>
+#include <unistd.h>
+static long long nanoseconds(struct timespec value) {
+  return (long long)value.tv_sec * 1000000000LL + value.tv_nsec;
+}
+int main(int argc, char **argv) {
+  struct timespec stamps[5];
+  int fd;
+  if (argc != 2 || (fd = open(argv[1], O_WRONLY | O_CREAT, 0600)) < 0)
+    return 1;
+  if (clock_gettime(CLOCK_MONOTONIC, &stamps[0]) ||
+      clock_gettime(CLOCK_MONOTONIC, &stamps[1]))
+    return 2;
+  for (int index = 0; index < 3; ++index) {
+    if (write(fd, "x", 1) != 1 ||
+        clock_gettime(CLOCK_MONOTONIC, &stamps[index + 2]))
+      return 3;
+  }
+  close(fd);
+  for (int index = 1; index < 5; ++index)
+    printf("%lld\n", nanoseconds(stamps[index]) - nanoseconds(stamps[0]));
+  return 0;
+}
+''')
+    subprocess.run(["cc", "-std=c99", "-D_POSIX_C_SOURCE=200809L", str(source),
+                    "-o", str(binary)], check=True)
+    arm_path.touch()
+    os.write(gate_fd, b"xPR")
+    result = subprocess.run([str(binary), str(target)], capture_output=True, text=True,
+        timeout=3, env={**os.environ, "LD_PRELOAD": str(shared_object),
+                       "YTNOVA_TEST_ARCHIVE_BLOCK_GATE": str(gate_path),
+                       "YTNOVA_TEST_ARCHIVE_BLOCK_MARKER": str(marker_path),
+                       "YTNOVA_TEST_ARCHIVE_BLOCK_ARM": str(arm_path),
+                       "YTNOVA_TEST_FS_BLOCK_TARGET": str(target),
+                       "YTNOVA_TEST_PROGRESS_CLOCK": "1"})
+    assert result.returncode == 0, result.stderr
+    assert [int(value) for value in result.stdout.split()] == [0, 0, 1100000000, 1300000000]
