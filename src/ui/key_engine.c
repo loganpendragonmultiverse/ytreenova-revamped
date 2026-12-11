@@ -350,8 +350,8 @@ int InputChoiceWithHelp(ViewContext *ctx, const char *msg, const char *term,
   return (c);
 }
 
-int InputChoiceWithDetail(ViewContext *ctx, const char *msg,
-                                 const char *detail, const char *term) {
+int InputChoiceWithDetail(ViewContext *ctx, const char *message,
+                                 const char *detail, const char *terms) {
   int c;
 
   if (!AppStateValidatedDispatchSurface("surface.menu-modal-completion"))
@@ -367,7 +367,7 @@ int InputChoiceWithDetail(ViewContext *ctx, const char *msg,
   leaveok(ctx->ctx_border_window, FALSE);
   mvwhline(ctx->ctx_border_window, ctx->layout.prompt_y, 1, ' ', COLS - 2);
   mvwhline(ctx->ctx_border_window, ctx->layout.status_y, 1, ' ', COLS - 2);
-  PrintMenuOptions(ctx->ctx_border_window, ctx->layout.prompt_y, 1, (char *)msg,
+  PrintMenuOptions(ctx->ctx_border_window, ctx->layout.prompt_y, 1, (char *)message,
                    UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
   if (detail && detail[0] != '\0')
     Print(ctx->ctx_border_window, ctx->layout.status_y, 1, (char *)detail,
@@ -380,7 +380,7 @@ int InputChoiceWithDetail(ViewContext *ctx, const char *msg,
       break;
     if (c >= 0)
       c = NormalizeChoiceKey(c);
-  } while (c != -1 && !strchr(term, c));
+  } while (c != -1 && !strchr(terms, c));
 
   mvwhline(ctx->ctx_border_window, ctx->layout.prompt_y, 1, ' ', COLS - 2);
   mvwhline(ctx->ctx_border_window, ctx->layout.status_y, 1, ' ', COLS - 2);

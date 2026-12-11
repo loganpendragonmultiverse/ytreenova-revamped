@@ -1238,8 +1238,9 @@ static size_t CommandStripRenderInlineKey(WINDOW *win, int y, int *x, int max_x,
                                           const char *key, char letter,
                                           int attr) {
   size_t key_bytes = CommandStripInlineKeyBytes(key);
-  char single[2] = {letter, '\0'};
   if (key_bytes == 1) {
+    const char single[2] = {letter, '\0'};
+
     CommandStripRenderText(win, y, x, max_x, single, attr);
     return key_bytes;
   }

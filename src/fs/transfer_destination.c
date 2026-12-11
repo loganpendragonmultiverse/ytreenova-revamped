@@ -37,7 +37,7 @@ static TransferDestinationStatus ResolveArchiveCandidate(
                                             sizeof(destination->root_path), root) != 0)
     return TRANSFER_DESTINATION_ERROR;
   destination->capabilities = Archive_ProbeCapabilities(destination->log_path);
-  return destination->capabilities & ARCHIVE_CAP_BROWSE
+  return (destination->capabilities & ARCHIVE_CAP_BROWSE)
              ? TRANSFER_DESTINATION_ARCHIVE : TRANSFER_DESTINATION_ERROR;
 }
 

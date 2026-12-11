@@ -118,7 +118,7 @@ static int MoveLogDestination(ViewContext *ctx, const char *to_path,
 }
 
 static int MoveResolveConflict(ViewContext *ctx, const Statistic *stats,
-                                FileEntry *source, const char *destination,
+                                const FileEntry *source, const char *destination,
                                 int *mode_flags, ConflictCallback callback) {
   TransferConflictRequest request;
 
