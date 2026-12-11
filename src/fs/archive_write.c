@@ -625,8 +625,7 @@ static int setup_rewrite(char *archive_path, char *tmp_path, struct stat *st,
                          struct archive **a_out) {
   if (stat(archive_path, st) != 0)
     return -1;
-  snprintf(tmp_path, PATH_LENGTH, "%s.tmpXXXXXX", archive_path);
-  *fd_tmp = mkstemp(tmp_path);
+  *fd_tmp = create_archive_stage(archive_path, tmp_path, PATH_LENGTH);
   if (*fd_tmp == -1)
     return -1;
 
