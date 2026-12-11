@@ -28,12 +28,12 @@ static BOOL SelectLinkType(ViewContext *ctx, YtreeNovaPanel *panel, int ch,
   (void)ctx;
   (void)panel;
   (void)max_len;
+  (void)cursor;
 
   /* Keep s and h available as filename characters after editing begins. */
   if (ch == KEY_F(LINK_TYPE_F3)) {
     prompt->hard = !prompt->hard;
   } else if ((ch == 's' || ch == 'h') &&
-             *cursor == StrVisualLength(prompt->prefill) &&
              strcmp(buffer, prompt->prefill) == 0) {
     prompt->hard = ch == 'h';
   } else {
