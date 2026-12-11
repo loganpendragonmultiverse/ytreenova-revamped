@@ -532,7 +532,7 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
     case ACTION_CMD_TAGGED_X:
     case ACTION_TOGGLE_TAGGED_MODE:
     case ACTION_INVERT:
-      if (handle_tag_file_action(ctx, action, dir_entry, &unput_char,
+      if (handle_tag_file_action(ctx, action, &dir_entry, &unput_char,
                                  &need_dsp_help, start_x, s,
                                  &maybe_change_x_step)) {
         break;

@@ -1443,9 +1443,10 @@ static BOOL HandleTaggedMutationDispatchAction(
 }
 
 static BOOL HandleTaggedCommandDispatchAction(
-    ViewContext *ctx, int action, DirEntry *dir_entry, int start_x,
+    ViewContext *ctx, int action, DirEntry **dir_entry_ptr, int start_x,
     const Statistic *s, BOOL *need_dsp_help_ptr, BOOL *handled_ptr) {
   WalkingPackage walking_package = {0};
+  DirEntry *dir_entry = *dir_entry_ptr;
 
   if (!handled_ptr || !need_dsp_help_ptr)
     return FALSE;
@@ -1611,13 +1612,9 @@ static BOOL HandleTaggedCommandDispatchAction(
         (void)reset_prog_mode();
         (void)TerminalInputResume(ctx);
         InitClock(ctx);
-        touchwin(stdscr);
-        wnoutrefresh(stdscr);
-        doupdate();
 
         dir_entry = RefreshFileView(ctx, dir_entry);
-
-        /* Insert: Explicit Global Refresh */
+        *dir_entry_ptr = dir_entry;
         RefreshView(ctx, dir_entry);
       }
       free(command_line);
@@ -1631,9 +1628,11 @@ static BOOL HandleTaggedCommandDispatchAction(
 }
 
 static BOOL HandleTaggedFileOpDispatchAction(
-    ViewContext *ctx, int action, DirEntry *dir_entry, int start_x,
+    ViewContext *ctx, int action, DirEntry **dir_entry_ptr, int start_x,
     Statistic *s, BOOL *need_dsp_help_ptr, BOOL *maybe_change_x_step_ptr,
     BOOL *handled_ptr) {
+  DirEntry *dir_entry = *dir_entry_ptr;
+
   if (HandleTaggedMutationDispatchAction(ctx, action, dir_entry, s,
                                          need_dsp_help_ptr,
                                          maybe_change_x_step_ptr,
@@ -1644,11 +1643,12 @@ static BOOL HandleTaggedFileOpDispatchAction(
     return TRUE;
   }
 
-  if (!HandleTaggedCommandDispatchAction(ctx, action, dir_entry, start_x, s,
+  if (!HandleTaggedCommandDispatchAction(ctx, action, dir_entry_ptr, start_x, s,
                                          need_dsp_help_ptr, handled_ptr)) {
     return FALSE;
   }
 
+  dir_entry = *dir_entry_ptr;
   if (!AppStateCommitDirEntryFileViewport(
           dir_entry, dir_entry->start_file, dir_entry->cursor_pos))
     return FALSE;
@@ -1908,13 +1908,14 @@ static BOOL HandleTaggedSelectionDispatchAction(
   }
 }
 
-BOOL handle_tag_file_action(ViewContext *ctx, int action, DirEntry *dir_entry,
+BOOL handle_tag_file_action(ViewContext *ctx, int action, DirEntry **dir_entry_ptr,
                             int *unput_char_ptr, BOOL *need_dsp_help_ptr,
                             int start_x, Statistic *s,
                             BOOL *maybe_change_x_step_ptr) {
   BOOL handled = FALSE;
+  DirEntry *dir_entry = *dir_entry_ptr;
 
-  if (HandleTaggedFileOpDispatchAction(ctx, action, dir_entry, start_x, s,
+  if (HandleTaggedFileOpDispatchAction(ctx, action, dir_entry_ptr, start_x, s,
                                        need_dsp_help_ptr,
                                        maybe_change_x_step_ptr, &handled)) {
     return TRUE;
