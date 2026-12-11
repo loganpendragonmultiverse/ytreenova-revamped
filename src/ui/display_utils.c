@@ -1157,6 +1157,11 @@ static void CommandStripRenderText(WINDOW *win, int y, int *x, int max_x,
   }
 }
 
+void UI_RenderClippedText(WINDOW *win, int y, int x, int width,
+                          const char *text, int attr) {
+  CommandStripRenderText(win, y, &x, x + width, text, attr);
+}
+
 static void CommandStripRenderKeySequence(WINDOW *win, int y, int *x, int max_x,
                                           const char *primary_key,
                                           const char *secondary_key,

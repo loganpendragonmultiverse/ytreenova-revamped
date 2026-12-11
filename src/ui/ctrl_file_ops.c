@@ -1226,19 +1226,15 @@ BOOL handle_file_window_misc_dispatch_action(
                  ctx->ctx_file_window);
   } break;
 
-  case ACTION_CMD_V:
+  case ACTION_CMD_V: {
+    char full_path[PATH_LENGTH + 1];
     fe_ptr =
         ctx->active
             ->file_entry_list[dir_entry->start_file + dir_entry->cursor_pos]
             .file;
-    if (ctx->view_mode == ARCHIVE_MODE) {
-      (void)View(ctx, dir_entry, fe_ptr->name);
-    } else {
-      char full_path[PATH_LENGTH + 1];
-      GetFileNamePath(fe_ptr, full_path);
-      (void)View(ctx, dir_entry, full_path);
-    }
-    break;
+    GetFileNamePath(fe_ptr, full_path);
+    (void)View(ctx, dir_entry, full_path);
+  } break;
 
   case ACTION_CMD_H:
     fe_ptr =

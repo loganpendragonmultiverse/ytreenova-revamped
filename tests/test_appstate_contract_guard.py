@@ -9692,12 +9692,14 @@ def test_directory_matching_payload_commits_route_through_appstate_helper() -> N
         assert helper_body.index(validation) < helper_body.index(assignment)
 
     apply_start = filter_core.index("void FsApplyFilespec(")
-    apply_body = filter_core[apply_start:]
+    wrapper_start = filter_core.index("\nvoid FsApplyFilter(", apply_start)
+    apply_body = filter_core[apply_start:wrapper_start]
     direct_matching_write = re.compile(
         r"->(?:matching_files|matching_bytes)\s*(?:[+*/%-]?=|\+\+|--)"
     )
     assert not direct_matching_write.search(apply_body)
     assert "AppStateCommitDirEntryMatchingPayload(" in apply_body
+    assert "FsApplyFilespec(dir_entry, s->file_spec);" in filter_core[wrapper_start:]
 
 
 def test_directory_tagged_payload_commits_route_through_appstate_helper() -> None:

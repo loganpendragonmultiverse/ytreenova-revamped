@@ -706,7 +706,7 @@ int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
 
   if (!strcmp(op.to_path, op.from_path)) {
     DEBUG_LOG("CopyFile error: to_path == from_path");
-    /* MESSAGE( "Can't copy file into itself" ); */
+    MESSAGE(ctx, "Cannot copy a file onto itself");
     return (result);
   }
 

@@ -259,6 +259,9 @@ extern int InternalView(ViewContext *ctx, char *file_path,
 extern int View(ViewContext *ctx, DirEntry *dir_entry, char *file_path);
 extern int ViewHex(ViewContext *ctx, char *file_path);
 extern int UI_ViewTaggedFiles(ViewContext *ctx, DirEntry *dir_entry);
+extern BOOL UI_ForceInternalViewer(ViewContext *ctx);
+extern int UI_ViewInternalTextFile(ViewContext *ctx, char *path,
+                                  char *display_path);
 
 /* Added for utility decoupling integration */
 extern int DeleteDirectory(ViewContext *ctx, DirEntry *dir_entry,

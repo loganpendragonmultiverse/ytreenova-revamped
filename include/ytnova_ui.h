@@ -207,6 +207,8 @@ extern void SwitchToBigFileWindow(ViewContext *ctx);
 extern void SwitchToSmallFileWindow(ViewContext *ctx);
 extern void UnmapF2Window(ViewContext *ctx);
 extern void DisplayHeaderPath(ViewContext *ctx, const char *path);
+extern void UI_RenderClippedText(WINDOW *win, int y, int x, int width,
+                                 const char *text, int attr);
 extern void RenderInactivePanel(ViewContext *ctx, YtreeNovaPanel *panel);
 extern void RefreshView(ViewContext *ctx, DirEntry *dir_entry);
 extern void DisplayPreviewHelp(ViewContext *ctx);

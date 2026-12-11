@@ -639,6 +639,31 @@ def test_archive_create_unsupported_format_shows_and_clears_status_error(
         tui.quit()
 
 
+def test_archive_directory_accepts_suffix_without_recursive_prompt(ytnova_binary, tmp_path):
+    root = tmp_path / "archive-creation"
+    leaf = root / "leaf-directory"
+    leaf.mkdir(parents=True)
+    (leaf / "source.txt").write_text("payload", encoding="utf-8")
+    destination = leaf / "leaf-directory.zip"
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    try:
+        tui.send_keystroke(Keys.DOWN)
+        tui.send_keystroke("Z")
+        assert tui.wait_for_content("Create archive:", timeout=3.0), "\n".join(
+            tui.get_screen_dump()
+        )
+        tui.child.send(".zip\r")
+        assert tui.wait_for_condition(
+            lambda _lines: any(name.rsplit("/", 1)[-1] == "source.txt"
+                               for name in (_zip_names_if_ready(destination) or [])),
+            timeout=5.0,
+            description="archive named after the selected leaf directory",
+        )
+    finally:
+        tui.quit()
+
+
 def test_archive_create_rejects_suffix_without_basename(ytnova_binary, tmp_path):
     root = tmp_path / "archive_suffix_only"
     root.mkdir()
@@ -1176,6 +1201,7 @@ def test_archive_create_preflight_shows_live_activity(
 
     root = tmp_path / "archive_create_preflight_activity"
     root.mkdir()
+    (root / "nested").mkdir()
     for name in ("first.txt", "second.txt", "third.txt"):
         (root / name).write_text(name, encoding="utf-8")
     (

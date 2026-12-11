@@ -364,6 +364,33 @@ int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
   return (-1);
 }
 
+static BOOL ArchiveDirectoryMayHaveSubdirectories(const char *path) {
+  DIR *directory = opendir(path);
+  struct dirent *child;
+  BOOL found = FALSE;
+
+  if (!directory)
+    return TRUE;
+  while (1) {
+    struct stat info;
+    errno = 0;
+    child = readdir(directory);
+    if (!child) {
+      found = errno != 0;
+      break;
+    }
+    if (!strcmp(child->d_name, ".") || !strcmp(child->d_name, ".."))
+      continue;
+    if (fstatat(dirfd(directory), child->d_name, &info, AT_SYMLINK_NOFOLLOW) != 0 ||
+        S_ISDIR(info.st_mode)) {
+      found = TRUE;
+      break;
+    }
+  }
+  closedir(directory);
+  return found;
+}
+
 int UI_GatherArchivePayload(ViewContext *ctx, DirEntry *selected_dir,
                             FileEntry *selected_file,
                             ArchivePayload *payload) {
@@ -443,7 +470,8 @@ int UI_GatherArchivePayload(ViewContext *ctx, DirEntry *selected_dir,
       UI_ShowStatusLineError(ctx, "Cannot access selected source path");
       goto cleanup;
     }
-    if (S_ISDIR(source_st.st_mode)) {
+    if (S_ISDIR(source_st.st_mode) &&
+        ArchiveDirectoryMayHaveSubdirectories(source_path)) {
       recursive_choice = InputChoiceLiteral(ctx, "Recursive? (Y/n)", "YN\033");
       if (recursive_choice == ESC) {
         rc = 1;
@@ -574,6 +602,36 @@ static const char *UnsupportedArchiveLabel(const char *dest_path) {
   return dot;
 }
 
+static BOOL ArchiveNameIsSuffixOnly(const char *name) {
+  return !strcasecmp(name, ".tar") || !strcasecmp(name, ".tar.gz") ||
+         !strcasecmp(name, ".tgz") || !strcasecmp(name, ".tar.bz2") ||
+         !strcasecmp(name, ".tbz2") || !strcasecmp(name, ".tar.xz") ||
+         !strcasecmp(name, ".txz") || !strcasecmp(name, ".zip");
+}
+
+static int ExpandArchiveDestinationSuffix(char *destination, size_t capacity,
+                                          const PathList *source) {
+  struct stat source_info;
+  char expanded[PATH_LENGTH + 1];
+  const char *source_name;
+  int written;
+
+  if (!ArchiveNameIsSuffixOnly(destination) || !source || source->next ||
+      lstat(source->path, &source_info) != 0 || !S_ISDIR(source_info.st_mode))
+    return 0;
+  source_name = strrchr(source->path, FILE_SEPARATOR_CHAR);
+  source_name = source_name ? source_name + 1 : source->path;
+  if (!*source_name)
+    return 0;
+
+  written = snprintf(expanded, sizeof(expanded), "%s%s", source_name, destination);
+  if (written < 0 || (size_t)written >= sizeof(expanded) ||
+      (size_t)written >= capacity)
+    return -1;
+  CopyBoundedString(destination, capacity, expanded);
+  return 0;
+}
+
 int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload) {
   char destination_input[PATH_LENGTH + 1];
   char destination_path[PATH_LENGTH + 1];
@@ -597,10 +655,16 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
   destination_input[0] = '\0';
   input_result = UI_ReadStringWithPromptOptions(
       ctx, ctx->active,
-      "Create archive: (suffix .tar .tar.gz/.tgz .tar.bz2/.tbz2 .tar.xz/.txz .zip) ",
+      "Create archive: name with suffix (e.g. backup.tar.gz or backup.zip)",
       destination_input, PATH_LENGTH, HST_FILE, &options);
   if (input_result != CR || destination_input[0] == '\0')
     return 1;
+
+  if (ExpandArchiveDestinationSuffix(destination_input, sizeof(destination_input),
+                                     payload->original_source_list) != 0) {
+    UI_ShowStatusLineError(ctx, "Archive name is too long");
+    return -1;
+  }
 
   if (ResolveArchiveDestinationPath(ctx, destination_input, destination_path,
                                     sizeof(destination_path)) != 0) {
@@ -613,11 +677,7 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
     filename++;
   else
     filename = destination_path;
-  if (filename[0] == '\0' ||
-      !strcasecmp(filename, ".tar") || !strcasecmp(filename, ".tar.gz") ||
-      !strcasecmp(filename, ".tgz") || !strcasecmp(filename, ".tar.bz2") ||
-      !strcasecmp(filename, ".tbz2") || !strcasecmp(filename, ".tar.xz") ||
-      !strcasecmp(filename, ".txz") || !strcasecmp(filename, ".zip")) {
+  if (filename[0] == '\0' || ArchiveNameIsSuffixOnly(filename)) {
     UI_ShowStatusLineError(ctx, "Archive name required before suffix");
     return -1;
   }
