@@ -272,7 +272,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "f8",
         "F8 Split Help",
         NULL,
-        "`F8` opens a second panel. The highlighted panel is active and receives the next command.\n`Tab` switches the active panel.\nEach panel keeps its own selection, logged volume, tags, view settings, and return state.\nSet `SPLIT_HEADER_PATHS=both` in the profile to show both directory paths. The asterisk marks the active panel.\n\nCopy, move, and compare prompts use the other panel as their initial destination or target where applicable. You can edit that value before continuing.\nPress `F8` again to return to one panel. See [split directory](topic:f8-dir) or [split file](topic:f8-file) help for local commands.",
+        "`F8` opens a second panel. The highlighted panel is active and receives the next command.\n`Tab` switches the active panel.\nPress `Shift+F8` to swap the panel positions. The active panel stays active as it moves. Each panel keeps its own selection, logged volume, tags, view settings, and return state.\nSet `SPLIT_HEADER_PATHS=both` in the profile to show both directory paths. The asterisk marks the active panel.\n\nCopy, move, and compare prompts use the other panel as their initial destination or target where applicable. You can edit that value before continuing.\nPress `F8` again to return to one panel. See [split directory](topic:f8-dir) or [split file](topic:f8-file) help for local commands.",
     },
     {
         "f8-dir",

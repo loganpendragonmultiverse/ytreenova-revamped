@@ -99,7 +99,6 @@ static void RenderPreviewHex(WINDOW *win, int fd, int max_y, off_t file_size,
   off_t rows = file_size / 16 + (file_size % 16 != 0);
   off_t max_offset = rows > max_y ? rows - max_y : 0;
   long line_offset = *line_offset_ptr;
-  ssize_t nread;
 
   if (line_offset > max_offset) {
     line_offset = max_offset;
@@ -117,7 +116,7 @@ static void RenderPreviewHex(WINDOW *win, int fd, int max_y, off_t file_size,
   }
 
   while (row < max_y) {
-    nread = read(fd, hexbuf, 16);
+    ssize_t nread = read(fd, hexbuf, sizeof(hexbuf));
     if (nread <= 0)
       break;
 

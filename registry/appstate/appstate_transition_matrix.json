@@ -297,6 +297,28 @@
       "render_invalidation": "cleared_after_successful_projection",
       "boundary_status": "covered_by_transition_record",
       "notes_follow_up": "Audit render paths so temporary projections cannot become restore authority."
+    },
+    {
+      "id": "transition.keybinding.swap-panels",
+      "category": "keybinding",
+      "source_state": "AppState.layout=split and AppState.preview=off",
+      "event": "canonical_key:shift_f8",
+      "guard": "Split view has two panels and no active preview.",
+      "allowed_result": "Exchange the panel positions while preserving both panel identities and the active panel.",
+      "blocked_result": "Keep the current positions and panel state outside split view or during preview.",
+      "target_state": "AppState.layout projects the same panel identities in opposite positions.",
+      "owner": "ViewContext.layout_region",
+      "declared_write_set": [
+        "ctx.layout",
+        "ctx.window_handles"
+      ],
+      "generation_effect": "Panel and volume generations do not change when swapping the panel positions.",
+      "side_effects": [
+        "Ncurses window recreation in main loop only."
+      ],
+      "render_invalidation": "full_screen_projection",
+      "boundary_status": "covered_by_transition_record",
+      "notes_follow_up": "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities."
     }
   ]
 }

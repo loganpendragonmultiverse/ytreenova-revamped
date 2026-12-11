@@ -21,7 +21,7 @@ int SetFilter(const char *filter_spec, Statistic *s) {
   return 0;
 }
 
-BOOL Match(FileEntry *fe, const Statistic *s) {
+BOOL Match(const FileEntry *fe, const Statistic *s) {
   return FsMatchFilter(fe, s);
 }
 

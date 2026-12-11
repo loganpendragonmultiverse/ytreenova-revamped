@@ -769,6 +769,7 @@ Use the split page for the live footer command list and this page for the shared
 #### Split controls
 
 * **Panel ownership**: Each panel keeps its own selection, tags, logged volume, view bands, and restore state. Split mode changes only which panel is active for the next command.
+* **Swap positions**: `Shift+F8` exchanges the left and right panels and keeps focus on the same panel.
 * **Target defaults**: Copy, move, and compare prompts seed the inactive panel as the default destination or target, but you can still edit that default before the operation runs.
 * **Leaving split**: `F8` returns to one-panel mode. `Tab` switches the active panel without merging state between them.
 

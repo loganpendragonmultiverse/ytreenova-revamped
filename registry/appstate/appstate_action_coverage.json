@@ -4732,6 +4732,40 @@
         "harness.declared-write-set-diff",
         "harness.blocked-transition-no-unrelated-mutation"
       ]
+    },
+    {
+      "action": "ACTION_SWAP_PANELS",
+      "transition_id": "transition.keybinding.swap-panels",
+      "category": "keybinding",
+      "owner": "ViewContext.layout_region",
+      "declared_write_set": [
+        "ctx.layout",
+        "ctx.window_handles"
+      ],
+      "owner_field_refs": [
+        "ctx.layout",
+        "ctx.window_handles"
+      ],
+      "boundary_status": "covered_by_transition_record",
+      "migration_notes": [
+        "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities."
+      ],
+      "transition_sequence_refs": [
+        "sequence.split-swap-panels"
+      ],
+      "dispatch_surface_refs": [
+        "surface.split-panel-position-swap"
+      ],
+      "invariant_refs": [
+        "invariant.render-projection-read-only"
+      ],
+      "generation_domain_refs": [
+        "reflow.layout.projection",
+        "generation.panel.local-authority"
+      ],
+      "diff_harness_refs": [
+        "harness.generation-mismatch-check"
+      ]
     }
   ]
 }

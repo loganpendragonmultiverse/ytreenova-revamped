@@ -34,6 +34,8 @@
 /* It writes the character 'c' to standard output. */
 static int term_putc(int c) { return fputc(c, stdout); }
 
+enum { SHIFT_F8_TERMINFO_OFFSET = 20 };
+
 #define CONFLICT_SIZE_SCALE_THRESHOLD 999.5
 #define CONFLICT_SIZE_MAX_UNIT_INDEX 5
 #define ESC_SEQUENCE_TIMEOUT_MS 100
@@ -989,6 +991,10 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
     return AppStateValidatedKeyAction(ACTION_HELP);
   case KEY_F(8):
     return AppStateValidatedKeyAction(ACTION_SPLIT_SCREEN);
+  case KEY_F(SHIFT_F8_TERMINFO_OFFSET):
+    return AppStateValidatedKeyAction(
+        (ctx && ctx->is_split_screen && !ctx->preview_mode) ? ACTION_SWAP_PANELS
+                                                           : ACTION_NONE);
   case KEY_F(7):
     return AppStateValidatedKeyAction(ACTION_VIEW_PREVIEW);
   case KEY_F(6):

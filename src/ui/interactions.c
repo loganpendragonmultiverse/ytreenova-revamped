@@ -366,7 +366,6 @@ int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
 
 static BOOL ArchiveDirectoryMayHaveSubdirectories(const char *path) {
   DIR *directory = opendir(path);
-  struct dirent *child;
   BOOL found = FALSE;
 
   if (!directory)
@@ -374,7 +373,7 @@ static BOOL ArchiveDirectoryMayHaveSubdirectories(const char *path) {
   while (1) {
     struct stat info;
     errno = 0;
-    child = readdir(directory);
+    struct dirent *child = readdir(directory);
     if (!child) {
       found = errno != 0;
       break;

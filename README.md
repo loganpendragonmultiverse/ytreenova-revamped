@@ -40,7 +40,7 @@ Quality claims are backed by repository-visible gates and documentation:
 ## Features
 
 *   **Classic XTree Interface:** Directory Tree + File List layout.
-*   **Split Screen Mode (F8):** Manage two independent file panels side-by-side.
+*   **Split Screen Mode (F8):** Manage two independent file panels side-by-side. Press Shift+F8 to swap their positions.
 *   **File Preview (F7):** Instant view of file contents without launching external tools.
 *   **Multi-Volume Support:** Log multiple drives or archives simultaneously and switch instantly.
 *   **Archive Handling:** Read archives and, where supported, write/update archive contents via `libarchive`.

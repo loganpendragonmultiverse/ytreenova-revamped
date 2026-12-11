@@ -495,7 +495,7 @@ extern void DisplayStatsPanel(ViewContext *ctx, const YtreeNovaPanel *panel,
                              const DirEntry *entry, const FileEntry *file,
                               const Statistic *s);
 extern void DisplayPanelStatistics(ViewContext *ctx, YtreeNovaPanel *panel);
-extern void UpdateStatsPanel(ViewContext *ctx, DirEntry *dir_entry,
+extern void UpdateStatsPanel(ViewContext *ctx, const DirEntry *dir_entry,
                              const Statistic *s);
 extern void RecalculateSysStats(ViewContext *ctx, Statistic *s);
 

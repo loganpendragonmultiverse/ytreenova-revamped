@@ -25,7 +25,8 @@ static BOOL SplitTransitionActionBoundaryIsValid(YtreeNovaAction action) {
   const AppStateActionTransitionMetadata *action_metadata;
   const AppStateTransitionMetadata *transition_metadata;
 
-  if (action != ACTION_SPLIT_SCREEN && action != ACTION_SWITCH_PANEL)
+  if (action != ACTION_SPLIT_SCREEN && action != ACTION_SWITCH_PANEL &&
+      action != ACTION_SWAP_PANELS)
     return FALSE;
 
   action_metadata = AppStateActionTransitionLookup(action);
@@ -251,6 +252,20 @@ static BOOL ResetSplitStatsVisibility(ViewContext *ctx) {
 
   return AppStateCommitPanelStatsVisibility(ctx->left, FALSE) &&
          AppStateCommitPanelStatsVisibility(ctx->right, FALSE);
+}
+
+BOOL SplitTransition_SwapPanels(ViewContext *ctx, DirEntry *dir_entry) {
+  if (!ctx || !dir_entry ||
+      !AppStateValidatedDispatchSurface("surface.split-panel-position-swap") ||
+      AppStateValidatedKeyAction(ACTION_SWAP_PANELS) != ACTION_SWAP_PANELS ||
+      !SplitTransitionActionBoundaryIsValid(ACTION_SWAP_PANELS))
+    return FALSE;
+  if (!AppStateCommitSwapPanelPositions(ctx))
+    return FALSE;
+
+  ReCreateWindows(ctx);
+  RefreshView(ctx, dir_entry);
+  return TRUE;
 }
 
 BOOL SplitTransition_HandleFileWindowAction(ViewContext *ctx, YtreeNovaAction action,

@@ -148,6 +148,7 @@ static const struct {
   {"ACTION_FILEINFO_8", ACTION_FILEINFO_8},
   {"ACTION_FILEINFO_9", ACTION_FILEINFO_9},
   {"ACTION_FILEINFO_0", ACTION_FILEINFO_0},
+  {"ACTION_SWAP_PANELS", ACTION_SWAP_PANELS},
   {"ACTION_USER_CMD", ACTION_USER_CMD},
 };
 
@@ -176,6 +177,7 @@ static const char *const kAppStateRequiredEventIds[] = {
 };
 
 static const char *const kAppStateRequiredTransitionIds[] = {
+  "transition.keybinding.swap-panels",
   "transition.keybinding.navigate-tree",
   "transition.menu-action.volume-select",
   "transition.modal-action.dismiss",
@@ -234,6 +236,7 @@ static const char *const kAppStateRequiredGenerationDomainIds[] = {
 };
 
 static const char *const kAppStateRequiredDispatchSurfaceIds[] = {
+  "surface.split-panel-position-swap",
   "surface.key-decode-input-dispatch",
   "surface.directory-window-action-dispatch",
   "surface.file-window-action-dispatch",
@@ -270,6 +273,7 @@ static const char *const kAppStateRequiredDiffHarnessIds[] = {
 };
 
 static const char *const kAppStateRequiredTransitionSequenceScenarioIds[] = {
+  "sequence.split-swap-panels",
   "sequence.split-toggle-f8",
   "sequence.tab-panel-switch",
   "sequence.enter-directory-file-transition",

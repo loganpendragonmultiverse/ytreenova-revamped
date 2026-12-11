@@ -986,8 +986,8 @@ void DisplayStatsPanel(ViewContext *ctx, const YtreeNovaPanel *panel,
 }
 
 void DisplayPanelStatistics(ViewContext *ctx, YtreeNovaPanel *panel) {
-  DirEntry *entry;
-  FileEntry *file = NULL;
+  const DirEntry *entry;
+  const FileEntry *file = NULL;
 
   if (!ctx || !panel || !panel->vol)
     return;

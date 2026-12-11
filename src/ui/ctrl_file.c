@@ -111,9 +111,9 @@ static YtreeNovaAction FilterPreviewAction(YtreeNovaAction action) {
  * - In file window mode: Shows stats for currently selected file
  * - In directory mode: Shows stats for current directory
  */
-void UpdateStatsPanel(ViewContext *ctx, DirEntry *dir_entry,
+void UpdateStatsPanel(ViewContext *ctx, const DirEntry *dir_entry,
                       const Statistic *s) {
-  FileEntry *fe_ptr = NULL;
+  const FileEntry *fe_ptr = NULL;
   ViewFocus active_focus;
 
   /* Safety checks */
@@ -552,6 +552,11 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
       (void)handle_file_window_preview_action(
           ctx, action, &dir_entry, &action, &s, &start_vol, &need_dsp_help,
           &preview_line_offset, &saved_fixed_width, UpdatePreview);
+      break;
+
+    case ACTION_SWAP_PANELS:
+      if (SplitTransition_SwapPanels(ctx, dir_entry))
+        need_dsp_help = TRUE;
       break;
 
     case ACTION_SPLIT_SCREEN:

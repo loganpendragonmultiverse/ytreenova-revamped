@@ -833,6 +833,11 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       break;
     }
 
+    case ACTION_SWAP_PANELS:
+      if (SplitTransition_SwapPanels(ctx, dir_entry))
+        need_dsp_help = TRUE;
+      break;
+
     case ACTION_SPLIT_SCREEN:
     case ACTION_SWITCH_PANEL:
       if (SplitTransition_HandleDirWindowAction(

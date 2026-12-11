@@ -10,6 +10,8 @@
 
 #include "ytnova_ui.h"
 
+BOOL SplitTransition_SwapPanels(ViewContext *ctx, DirEntry *dir_entry);
+
 BOOL SplitTransition_HandleFileWindowAction(
     ViewContext *ctx, YtreeNovaAction action, DirEntry *dir_entry,
     YtreeNovaPanel *owner_panel, BOOL *switched_panel_ptr,

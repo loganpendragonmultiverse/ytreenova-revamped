@@ -176,7 +176,8 @@
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
         "transition.rebuild-rebind-callback.panel-anchor",
-        "transition.terminal-signal-resize"
+        "transition.terminal-signal-resize",
+        "transition.keybinding.swap-panels"
       ],
       "owner_field_refs": [
         "ctx.layout",

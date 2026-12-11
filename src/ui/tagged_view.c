@@ -422,7 +422,7 @@ static int RunTextViewLoop(ViewContext *ctx, char *const *view_paths,
   return 0;
 }
 
-BOOL UI_ForceInternalViewer(ViewContext *ctx) {
+BOOL UI_ForceInternalViewer(const ViewContext *ctx) {
   return strcmp(GetProfileValue(ctx, "FORCE_INTERNAL_VIEWER"), "1") == 0;
 }
 

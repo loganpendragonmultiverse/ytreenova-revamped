@@ -244,6 +244,7 @@ When a text prompt is active, specialized conventions ensure a refined editing e
 Split mode is a two-panel session entered/exited by `F8`.
 *   **Activation:** `F8` toggles split mode on/off.
 *   **Focus Switch:** `Tab` switches the active panel.
+*   **Position Swap:** `Shift+F8` exchanges the left and right positions in split mode. Focus, selections, filters, and view settings follow their panel. The shortcut is inactive outside split mode and during preview.
 *   **Active Panel:** Owns keyboard focus and receives command/navigation input.
 *   **Inactive Panel:** Does not process direct input while inactive; its own cursor/selection context is retained until focus is switched back.
 *   **Freeze/Resume Rule:** When a panel loses focus, its panel-local state is frozen; when it becomes active again (via `Tab`), it must resume exactly where it left off.
