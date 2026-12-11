@@ -320,7 +320,7 @@ static int GetWrappedChunk(const char *segment, int segment_len, int line_start,
   }
 
   fitted_bytes = VisualPositionToBytePosition(segment + line_start, body_width);
-  visual_end = line_start + MINIMUM(fitted_bytes, segment_len - line_start);
+  visual_end = line_start + MAXIMUM(0, MINIMUM(fitted_bytes, segment_len - line_start));
   wrap_end = visual_end;
   while (wrap_end > line_start && !isspace((unsigned char)segment[wrap_end]))
     wrap_end--;
