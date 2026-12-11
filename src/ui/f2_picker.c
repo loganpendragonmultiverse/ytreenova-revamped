@@ -723,6 +723,7 @@ static BOOL F2HandleLog(ViewContext *ctx, YtreeNovaPanel *panel,
                         F2PickerLoopState *state, YtreeNovaAction *action) {
   char new_log_path[PATH_LENGTH + 1];
   int dummy;
+  LogScanMethod method;
 
   if (ctx == NULL || panel == NULL || state == NULL || state->target_vol == NULL ||
       action == NULL)
@@ -748,7 +749,8 @@ static BOOL F2HandleLog(ViewContext *ctx, YtreeNovaPanel *panel,
     (void)snprintf(new_log_path, sizeof(new_log_path), "%s", ".");
   }
 
-  if (!GetNewLogPath(ctx, panel, new_log_path) && LogDisk(ctx, panel, new_log_path) == 0) {
+  if (GetNewLogPath(ctx, panel, new_log_path, &method) == 0 &&
+      LogDiskWithMethod(ctx, panel, new_log_path, method) == 0) {
     ClearHelp(ctx);
     state->target_vol = ctx->active->vol;
     state->disp_begin_pos = panel->disp_begin_pos;

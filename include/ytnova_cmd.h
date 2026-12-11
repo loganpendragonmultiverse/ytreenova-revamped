@@ -110,11 +110,14 @@ extern BOOL Match(const FileEntry *fe, const Statistic *s);
 extern int Log(DirEntry *dir_entry, Statistic *s);
 extern int SetLogFile(char *filename);
 extern int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, const char *path);
+extern int LogDiskWithMethod(ViewContext *ctx, YtreeNovaPanel *panel,
+                              const char *path, LogScanMethod method);
 extern int LogArchiveFile(ViewContext *ctx, YtreeNovaPanel *panel,
                           const FileEntry *file_entry);
 extern int CycleLoadedVolume(ViewContext *ctx, YtreeNovaPanel *panel,
                              int direction);
-extern int GetNewLogPath(ViewContext *ctx, YtreeNovaPanel *panel, char *path);
+extern int GetNewLogPath(ViewContext *ctx, YtreeNovaPanel *panel, char *path,
+                          LogScanMethod *method);
 
 /* mkdir.c */
 extern int MakeDirectory(const ViewContext *ctx, YtreeNovaPanel *panel,
@@ -226,9 +229,9 @@ extern int SaveHistory(ViewContext *ctx, const char *filename);
 extern void InsHistory(ViewContext *ctx, const char *new_hst, int type);
 extern void BuildHistoryViewList(ViewContext *ctx, int type);
 extern char *PrepareCompletionMatches(ViewContext *ctx, char *base,
-                                      int *show_dialog);
+                                       BOOL ignore_case, int *show_dialog);
 extern char *GetHistory(ViewContext *ctx, int type);
-extern char *GetMatches(ViewContext *ctx, char *base);
+extern char *GetMatches(ViewContext *ctx, char *base, BOOL ignore_case);
 
 /* passwd.c */
 extern char *GetPasswdName(unsigned int uid);

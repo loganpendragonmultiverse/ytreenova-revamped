@@ -496,7 +496,8 @@ static BOOL PromptSessionHandleHistoryKey(PromptSession *session) {
       return TRUE;
     }
     {
-      char *match = GetMatches(session->ctx, session->buffer);
+      char *match = GetMatches(session->ctx, session->buffer,
+                               session->history_type == HST_LOG);
 
       if (match) {
         strncpy(session->buffer, match, session->max_len - 1);
@@ -525,6 +526,10 @@ static BOOL PromptSessionHandleActionKey(PromptSession *session) {
     return TRUE;
 
   case KEY_F(2):
+  case KEY_F(3):
+    if ((session->ch == KEY_F(3)) != (session->history_type == HST_LOG))
+      return FALSE;
+    /* fall through to browse */
 #endif
   case 'F' & 0x1f:
     if (session->browse_file_parent || session->history_type == HST_LOG ||
@@ -841,6 +846,72 @@ int UI_ReadString(ViewContext *ctx, YtreeNovaPanel *panel, const char *prompt,
                   char *buffer, int max_len, int history_type) {
   return UI_ReadStringInternal(ctx, panel, prompt, buffer, max_len,
                                history_type, NULL);
+}
+
+typedef struct {
+  char label[64];
+  LogScanMethod method;
+} LogPathPrompt;
+
+static void UpdateLogPathLabel(LogPathPrompt *state) {
+  const char *method = state->method == LOG_SCAN_ROOT_ONLY ? _("Root only")
+                                                           : _("Profile");
+  (void)snprintf(state->label, sizeof(state->label), _("Log Path: [%s]"), method);
+}
+
+static BOOL HandleLogPathMethodKey(ViewContext *ctx, YtreeNovaPanel *panel,
+                                    int ch, const char *buffer, int max_len,
+                                    int *cursor_pos, void *action_data) {
+  LogPathPrompt *state = action_data;
+
+  (void)ctx;
+  (void)panel;
+  (void)buffer;
+  (void)max_len;
+  (void)cursor_pos;
+  if (ch != KEY_F(2))
+    return FALSE;
+  state->method = state->method == LOG_SCAN_PROFILE ? LOG_SCAN_ROOT_ONLY
+                                                   : LOG_SCAN_PROFILE;
+  UpdateLogPathLabel(state);
+  return TRUE;
+}
+
+int UI_ReadLogPath(ViewContext *ctx, YtreeNovaPanel *panel, char *buffer,
+                   int max_len, LogScanMethod *method) {
+  static const UICommandStripCommand hints[] = {
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "method"), "F2", NULL,
+       "prompt.hints"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "browse"), "F3", NULL,
+       "prompt.hints"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "complete"), "Tab", NULL,
+       "prompt.hints"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "history"), "Up", NULL,
+       "prompt.hints"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "OK"), "Enter", NULL,
+       "prompt.hints"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "cancel"), "Esc", NULL,
+       "prompt.hints"}};
+  static const char help_context[] = "prompt.log-path";
+  LogPathPrompt state = {.method = LOG_SCAN_PROFILE};
+  const UIPromptOptions options = {
+      .hints_override = hints,
+      .hints_override_count = sizeof(hints) / sizeof(hints[0]),
+      .help_callback = UI_ShowGeneratedContextHelpCallback,
+      .help_data = (void *)help_context,
+      .action_handler = HandleLogPathMethodKey,
+      .action_data = &state,
+  };
+  int term;
+
+  if (!method)
+    return ESC;
+  UpdateLogPathLabel(&state);
+  term = UI_ReadStringWithPromptOptions(ctx, panel, state.label, buffer, max_len,
+                                        HST_LOG, &options);
+  if (term == CR)
+    *method = state.method;
+  return term;
 }
 
 int UI_ReadStringWithPromptOptions(

@@ -434,7 +434,7 @@ Prompt-specific syntax and scope rules belong to the relevant command topic.
 
 #### Shared helpers
 * **Up**: Open or cycle prompt history when that prompt keeps history.
-* **F2**: Open a browser or picker when the current prompt supports browsing.
+* **F2**: Open a browser or picker when the current prompt supports browsing. In `Log Path:`, `F2` switches between configured tree depth and Root only. Use `F3` to browse and `Tab` to complete the current path component without matching case.
 * **F1**: Show syntax or scope rules that matter only to the current prompt.
 ### Copy/Move Targets
 

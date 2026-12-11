@@ -145,7 +145,7 @@ static void CoreInit_BindRuntimeHooks(ViewContext *ctx) {
   ctx->hook_switch_to_small_file_window = SwitchToSmallFileWindow;
   ctx->hook_clear_help = ClearHelp;
   ctx->hook_mv_add_str = MvAddStr;
-  ctx->hook_read_string = UI_ReadString;
+  ctx->hook_read_log_path = UI_ReadLogPath;
   ctx->hook_recreate_windows = ReCreateWindows;
   ctx->hook_hit_return_to_continue = HitReturnToContinue;
   ctx->hook_recalculate_sys_stats = RecalculateSysStats;

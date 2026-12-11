@@ -466,6 +466,8 @@ typedef struct {
 extern int UI_ReadString(ViewContext *ctx, YtreeNovaPanel *panel,
                          const char *prompt, char *buffer, int max_len,
                          int history_type);
+extern int UI_ReadLogPath(ViewContext *ctx, YtreeNovaPanel *panel,
+                          char *buffer, int max_len, LogScanMethod *method);
 extern int UI_ReadStringWithPromptOptions(
     ViewContext *ctx, YtreeNovaPanel *panel, const char *prompt, char *buffer,
     int max_len, int history_type, const UIPromptOptions *options);

@@ -304,7 +304,7 @@ static BOOL RestoreFailedLogUI(ViewContext *ctx, YtreeNovaPanel *panel,
 }
 
 static int LoadLogPath(ViewContext *ctx, YtreeNovaPanel *panel, const char *path,
-                        const RelogSnapshot *prepared);
+                        const RelogSnapshot *prepared, LogScanMethod method);
 
 static int SelectExistingLogVolume(ViewContext *ctx, YtreeNovaPanel *panel,
                                      struct Volume *found_vol,
@@ -312,7 +312,12 @@ static int SelectExistingLogVolume(ViewContext *ctx, YtreeNovaPanel *panel,
                                      BOOL *reload_requested);
 
 int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, const char *path) {
-  return LoadLogPath(ctx, panel, path, NULL);
+  return LogDiskWithMethod(ctx, panel, path, LOG_SCAN_PROFILE);
+}
+
+int LogDiskWithMethod(ViewContext *ctx, YtreeNovaPanel *panel, const char *path,
+                      LogScanMethod method) {
+  return LoadLogPath(ctx, panel, path, NULL, method);
 }
 
 static int SelectExistingLogVolume(ViewContext *ctx, YtreeNovaPanel *panel,
@@ -414,7 +419,7 @@ static int SelectExistingLogVolume(ViewContext *ctx, YtreeNovaPanel *panel,
 }
 
 static int LoadLogPath(ViewContext *ctx, YtreeNovaPanel *panel, const char *path,
-                        const RelogSnapshot *prepared) {
+                        const RelogSnapshot *prepared, LogScanMethod method) {
   char saved_filter[FILE_SPEC_LENGTH + 1];
   char resolved_path[PATH_LENGTH + 1];
   struct Volume *s_vol, *tmp;
@@ -491,8 +496,9 @@ static int LoadLogPath(ViewContext *ctx, YtreeNovaPanel *panel, const char *path
   PrepareLogScanUI(ctx, panel);
 
   /* Call Logic Core */
-  loaded_vol = Volume_Load(ctx, resolved_path, reuse_vol,
-                           (ScanProgressCallback)Log_Progress, NULL);
+  loaded_vol = Volume_LoadWithMethod(ctx, resolved_path, reuse_vol,
+                                     (ScanProgressCallback)Log_Progress, NULL,
+                                     method);
 
   DEBUG_LOG("LogDisk: Volume_Load returned %p", (void *)loaded_vol);
 
@@ -573,6 +579,7 @@ LogPathOutcome LogDiskFromPrompt(ViewContext *ctx, YtreeNovaPanel *panel,
                                   char *path) {
   RelogSnapshot *snapshot;
   BOOL same_path;
+  LogScanMethod method;
   int result;
   if (!ctx || !panel || panel != ctx->active || !panel->vol ||
       !AppStateValidatedDispatchSurface("surface.explicit-log-transaction"))
@@ -580,7 +587,7 @@ LogPathOutcome LogDiskFromPrompt(ViewContext *ctx, YtreeNovaPanel *panel,
   snapshot = Relog_Capture(ctx, panel->vol);
   if (!snapshot)
     return LOG_PATH_FAILED;
-  if (GetNewLogPath(ctx, panel, path) != 0) {
+  if (GetNewLogPath(ctx, panel, path, &method) != 0) {
     BOOL restored = Relog_Restore(ctx, snapshot, panel->vol, FALSE);
     Relog_Free(snapshot);
     return restored ? LOG_PATH_CANCELLED : LOG_PATH_FAILED;
@@ -591,7 +598,7 @@ LogPathOutcome LogDiskFromPrompt(ViewContext *ctx, YtreeNovaPanel *panel,
     return LOG_PATH_FAILED;
   }
   same_path = Relog_IsCurrentPath(panel, path);
-  result = LoadLogPath(ctx, panel, path, same_path ? snapshot : NULL);
+  result = LoadLogPath(ctx, panel, path, same_path ? snapshot : NULL, method);
   Relog_Free(snapshot);
   if (result != 0)
     return LOG_PATH_FAILED;
@@ -672,7 +679,8 @@ int LogArchiveFile(ViewContext *ctx, YtreeNovaPanel *panel,
   return 0;
 }
 
-int GetNewLogPath(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
+int GetNewLogPath(ViewContext *ctx, YtreeNovaPanel *panel, char *path,
+                  LogScanMethod *method) {
   int result;
   int copied_len;
   char user_input[PATH_LENGTH * 2 + 1] = "";
@@ -705,9 +713,9 @@ int GetNewLogPath(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
       user_input[strlen(user_input) - 1] = '\0';
   }
 
-  if (ctx->hook_read_string &&
-      (ctx->hook_read_string)(ctx, panel, "Log Path:", user_input,
-                              PATH_LENGTH - 1, HST_LOG) == CR) {
+  if (ctx->hook_read_log_path &&
+      ctx->hook_read_log_path(ctx, panel, user_input, PATH_LENGTH - 1, method) ==
+          CR) {
     char temp_path[PATH_LENGTH * 3 + 2];
     char resolved_path[PATH_LENGTH + 1];
 

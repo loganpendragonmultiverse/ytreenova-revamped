@@ -26,66 +26,59 @@ static void FreeTabMatches(ViewContext *ctx) {
   }
 }
 
-char *PrepareCompletionMatches(ViewContext *ctx, char *base, int *show_dialog) {
-#ifdef READLINE_SUPPORT
-  char *RetVal = NULL;
-  char *TMP;
-  char *expanded_base = NULL;
-#endif
-
+char *PrepareCompletionMatches(ViewContext *ctx, char *base, BOOL ignore_case,
+                               int *show_dialog) {
   if (show_dialog != NULL)
     *show_dialog = 0;
 
   FreeTabMatches(ctx);
 
 #ifdef READLINE_SUPPORT
-  expanded_base = tilde_expand(base);
-  if (expanded_base == NULL) {
+  char *expanded_base = tilde_expand(base);
+  BOOL restore_case = FALSE;
+
+  if (expanded_base == NULL)
     return NULL;
+
+  if (ignore_case) {
+    const char *setting = rl_variable_value("completion-ignore-case");
+    restore_case = !setting || strcmp(setting, "on") != 0;
+    if (restore_case)
+      (void)rl_variable_bind("completion-ignore-case", "on");
   }
 
-  if ((ctx->tab_mtchs =
-           rl_completion_matches(expanded_base, rl_filename_completion_function)) ==
-      NULL) {
+  ctx->tab_mtchs = rl_completion_matches(expanded_base,
+                                        rl_filename_completion_function);
+  if (restore_case)
+    (void)rl_variable_bind("completion-ignore-case", "off");
+
+  if (!ctx->tab_mtchs || !ctx->tab_mtchs[0]) {
     free(expanded_base);
     return NULL;
-  }
-
-  if (ctx->tab_mtchs[0] != NULL && strcmp(expanded_base, ctx->tab_mtchs[0]) == 0) {
-    free(expanded_base);
-    return NULL;
-  }
-
-  if (ctx->tab_mtchs[0] != NULL) {
-    size_t match_len = strlen(ctx->tab_mtchs[0]);
-    TMP = xmalloc(match_len + 1);
-    memcpy(TMP, ctx->tab_mtchs[0], match_len + 1);
-    RetVal = TMP;
-    free(expanded_base);
-    return RetVal;
   }
 
   for (ctx->tab_total_matches = 0; ctx->tab_mtchs[ctx->tab_total_matches];
        ctx->tab_total_matches++)
     ;
 
-  if (ctx->tab_total_matches == 1) {
+  const char *prefix = ctx->tab_mtchs[0];
+  if (strcmp(expanded_base, prefix) != 0 &&
+      (ctx->tab_total_matches == 1 || strlen(prefix) > strlen(expanded_base))) {
+    char *match = xstrdup(prefix);
     free(expanded_base);
-    return NULL;
+    return match;
   }
-
-  if (!AppStateCommitCompletionViewport(ctx, 1, 0)) {
-    free(expanded_base);
-    return NULL;
-  }
-  if (show_dialog != NULL)
-    *show_dialog = 1;
 
   free(expanded_base);
+  if (ctx->tab_total_matches > 1 &&
+      AppStateCommitCompletionViewport(ctx, 1, 0) && show_dialog != NULL)
+    *show_dialog = 1;
+
   return NULL;
 #else
   (void)ctx;
   (void)base;
+  (void)ignore_case;
   return NULL;
 #endif
 }

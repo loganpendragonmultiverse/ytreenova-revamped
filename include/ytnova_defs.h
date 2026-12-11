@@ -349,6 +349,11 @@ typedef enum ConfigSurface ConfigSurface;
 #define UI_HELP_KEYBIND_BASE_PAIR (UI_KEYBIND_BASE_PAIR + (NUM_UI_COLOR_PAIRS - 1))
 #define F_COLOR_PAIR_BASE (UI_HELP_KEYBIND_BASE_PAIR + (NUM_UI_COLOR_PAIRS - 1))
 
+typedef enum {
+  LOG_SCAN_PROFILE,
+  LOG_SCAN_ROOT_ONLY
+} LogScanMethod;
+
 enum HistoryType {
   HST_GENERAL = 0,
   HST_LOG,
@@ -1265,9 +1270,8 @@ typedef struct _ViewContext {
   void (*hook_switch_to_small_file_window)(ViewContext *ctx);
   void (*hook_clear_help)(ViewContext *ctx);
   int (*hook_mv_add_str)(int y, int x, char *str);
-  int (*hook_read_string)(ViewContext *ctx, YtreeNovaPanel *panel,
-                          const char *prompt, char *buffer, int max_len,
-                          int history_type);
+  int (*hook_read_log_path)(ViewContext *ctx, YtreeNovaPanel *panel,
+                            char *buffer, int max_len, LogScanMethod *method);
   void (*hook_recreate_windows)(ViewContext *ctx);
   void (*hook_hit_return_to_continue)(void);
   void (*hook_recalculate_sys_stats)(ViewContext *ctx, Statistic *s);

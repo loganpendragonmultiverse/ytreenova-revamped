@@ -178,7 +178,7 @@ Prompt-spezifische Syntax und Bereichsregeln gehören zum jeweiligen Befehlsthem
 #### Gemeinsame Helfer
 
 * **Up**: Prompt-Historie öffnen oder durchlaufen, wenn die Oberfläche eine Historie führt.
-* **F2**: Browser oder Picker öffnen, wenn der aktuelle Prompt ihn unterstützt.
+* **F2**: Browser oder Picker öffnen, wenn der aktuelle Prompt ihn unterstützt. In `Log Path:` wechselt `F2` zwischen der eingestellten Tiefe und Nur Wurzel. `F3` öffnet die Verzeichnisauswahl. `Tab` vervollständigt den aktuellen Pfadbestandteil unabhängig von Groß- und Kleinschreibung.
 * **F1**: Syntax- oder Bereichsregeln für genau diesen Prompt anzeigen.
 
 ## topic:copy-move-targets

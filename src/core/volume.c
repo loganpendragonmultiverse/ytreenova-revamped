@@ -258,9 +258,9 @@ struct Volume *Volume_GetByPath(ViewContext *ctx, const char *path) {
  *   In case of failure, an error message is written to the global 'message'
  * buffer.
  */
-struct Volume *Volume_Load(ViewContext *ctx, const char *path,
-                           struct Volume *reuse_vol, ScanProgressCallback cb,
-                           void *cb_user_data) {
+struct Volume *Volume_LoadWithMethod(
+    ViewContext *ctx, const char *path, struct Volume *reuse_vol,
+    ScanProgressCallback cb, void *cb_user_data, LogScanMethod method) {
   char resolved_path[PATH_LENGTH + 1];
   struct stat stat_struct;
   struct Volume *vol = NULL;
@@ -403,7 +403,7 @@ struct Volume *Volume_Load(ViewContext *ctx, const char *path,
 #endif
   } else {
     s->tree->next = s->tree->prev = NULL;
-    depth = Volume_ReadTreeDepth(ctx);
+    depth = method == LOG_SCAN_ROOT_ONLY ? 0 : Volume_ReadTreeDepth(ctx);
     res = Volume_ReadTreePort(ctx, s->tree, resolved_path, depth, s, cb,
                               cb_user_data);
     if (res != 0) {
@@ -427,6 +427,13 @@ struct Volume *Volume_Load(ViewContext *ctx, const char *path,
 
   return vol;
 }
+struct Volume *Volume_Load(ViewContext *ctx, const char *path,
+                           struct Volume *reuse_vol, ScanProgressCallback cb,
+                           void *cb_user_data) {
+  return Volume_LoadWithMethod(ctx, path, reuse_vol, cb, cb_user_data,
+                               LOG_SCAN_PROFILE);
+}
+
 void SetKindOfSort(int kind_of_sort, Statistic *s) {
   if (s) {
     s->kind_of_sort = kind_of_sort;

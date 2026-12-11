@@ -29,6 +29,9 @@ extern struct Volume *Volume_GetByPath(ViewContext *ctx, const char *path);
 extern struct Volume *Volume_Load(ViewContext *ctx, const char *path,
                                   struct Volume *reuse_vol,
                                   ScanProgressCallback cb, void *cb_user_data);
+extern struct Volume *Volume_LoadWithMethod(
+    ViewContext *ctx, const char *path, struct Volume *reuse_vol,
+    ScanProgressCallback cb, void *cb_user_data, LogScanMethod method);
 extern void SetKindOfSort(int kind_of_sort, Statistic *s);
 
 /* path_utils.c */

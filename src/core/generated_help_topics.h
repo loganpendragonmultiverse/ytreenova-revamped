@@ -32,7 +32,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "index",
         "Help Index",
         NULL,
-        "Choose a topic with `Up` and `Down`.\nPress `Enter` or `Right` to open it.\n`Left` returns to the previous help page.\n`Esc` closes help.\n\n`Navigation` in this list explains movement through YtreeNova. The help strip's `Navigation` command explains movement inside the help popup.\n\n- [Applications](topic:applications-menu)\n- [Archive Directory](topic:archive-dir)\n- [Archive File](topic:archive-file)\n- [Built-in Text Viewer](topic:single-viewer)\n- [Command-line Editing](topic:command-line-editing)\n- [Command-line Parameters](topic:command-line-parameters)\n- [Compare](topic:compare)\n- [Compare Basis](topic:compare-basis)\n- [Compare Result](topic:compare-results)\n- [Compare Scope](topic:compare-scope)\n- [Compare Target](topic:compare-target)\n- [Configuration Files](topic:configuration-files)\n- [Copy/Move Targets](topic:copy-move-targets)\n- [Create Archive](topic:create-archive)\n- [Date Change](topic:change-date)\n- [Directory](topic:directory)\n- [Execute Directory](topic:execute-dir)\n- [Execute File](topic:execute-file)\n- [F10 Config](topic:f10)\n- [F2 Picker](topic:f2-picker)\n- [F7 Preview](topic:f7)\n- [F8 Split](topic:f8)\n- [F8 Split Directory](topic:f8-dir)\n- [F8 Split File](topic:f8-file)\n- [File](topic:file)\n- [Filter](topic:filter)\n- [Global](topic:global)\n- [History](topic:history-dialog)\n- [List Jump](topic:list-jump)\n- [Navigation](topic:ytnova-navigation)\n- [Output](topic:output)\n- [Output Destination](topic:output-destination)\n- [Output File](topic:output-file)\n- [Output Format](topic:output-format)\n- [Output Separator](topic:output-separator)\n- [Printer Command](topic:output-command)\n- [Search Tagged](topic:search-tagged)\n- [Shared Commands](topic:shared-commands)\n- [Showall](topic:showall)\n- [Tagged](topic:tagged)\n- [Tagged Viewer](topic:tagged-viewer)\n- [Theming](topic:theming)\n- [Vi Keys](topic:vi-keys)\n- [Volume](topic:volume-menu)",
+        "Choose a topic with `Up` and `Down`.\nPress `Enter` or `Right` to open it.\n`Left` returns to the previous help page.\n`Esc` closes help.\n\n`Navigation` in this list explains movement through YtreeNova. The help strip's `Navigation` command explains movement inside the help popup.\n\n- [Applications](topic:applications-menu)\n- [Archive Directory](topic:archive-dir)\n- [Archive File](topic:archive-file)\n- [Built-in Text Viewer](topic:single-viewer)\n- [Command-line Editing](topic:command-line-editing)\n- [Command-line Parameters](topic:command-line-parameters)\n- [Compare](topic:compare)\n- [Compare Basis](topic:compare-basis)\n- [Compare Result](topic:compare-results)\n- [Compare Scope](topic:compare-scope)\n- [Compare Target](topic:compare-target)\n- [Configuration Files](topic:configuration-files)\n- [Copy/Move Targets](topic:copy-move-targets)\n- [Create Archive](topic:create-archive)\n- [Date Change](topic:change-date)\n- [Directory](topic:directory)\n- [Execute Directory](topic:execute-dir)\n- [Execute File](topic:execute-file)\n- [F10 Config](topic:f10)\n- [F2 Picker](topic:f2-picker)\n- [F7 Preview](topic:f7)\n- [F8 Split](topic:f8)\n- [F8 Split Directory](topic:f8-dir)\n- [F8 Split File](topic:f8-file)\n- [File](topic:file)\n- [Filter](topic:filter)\n- [Global](topic:global)\n- [History](topic:history-dialog)\n- [List Jump](topic:list-jump)\n- [Log Path](topic:log-path)\n- [Navigation](topic:ytnova-navigation)\n- [Output](topic:output)\n- [Output Destination](topic:output-destination)\n- [Output File](topic:output-file)\n- [Output Format](topic:output-format)\n- [Output Separator](topic:output-separator)\n- [Printer Command](topic:output-command)\n- [Search Tagged](topic:search-tagged)\n- [Shared Commands](topic:shared-commands)\n- [Showall](topic:showall)\n- [Tagged](topic:tagged)\n- [Tagged Viewer](topic:tagged-viewer)\n- [Theming](topic:theming)\n- [Vi Keys](topic:vi-keys)\n- [Volume](topic:volume-menu)",
     },
     {
         "f1-navigation",
@@ -293,6 +293,12 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "Use `Up` and `Down` to select an earlier prompt value.\nUse `Left` and `Right` to scroll a long value horizontally.\n`P` pins or unpins the selected value.\n`D` deletes it.\n`Enter` puts it back into the prompt.\n`Esc` closes history without choosing a value.",
     },
     {
+        "log-path",
+        "Log Path Help",
+        "prompt.log-path",
+        "`F2` switches between Profile (your configured `TREEDEPTH`) and Root only. Root only reads the selected directory and leaves its subdirectories available to open when needed. For example, choose Root only for a slow Windows drive such as `/mnt/c`. The method applies to this scan and does not change your profile.\n`F3` opens the [directory picker](topic:f2-picker). `Tab` completes the current path component without matching case and fills in the name as stored on disk.\n`Enter` accepts a directory or supported archive. Archive contents are read regardless of the method. `Esc` cancels.",
+    },
+    {
         "volume-menu",
         "Volume Help",
         "dialog.volume-menu",
@@ -312,14 +318,14 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
     },
 };
 
-static const size_t generated_help_topic_count_en = 47;
+static const size_t generated_help_topic_count_en = 48;
 
 static const GeneratedHelpTopic generated_help_topics_de[] = {
     {
         "index",
         "Hilfeindex",
         NULL,
-        "Wähle mit `Up` und `Down` ein Thema.\nDrücke `Enter` oder `Right`, um es zu öffnen.\n`Left` kehrt zur vorherigen Hilfeseite zurück.\n`Esc` schließt die Hilfe.\n\n`Navigation` in dieser Liste erklärt die Bewegung durch YtreeNova. Der Befehl `Navigation` in der Hilfeleiste erklärt die Bewegung innerhalb des Hilfe-Popups.\n\n- [Anwendungen](topic:applications-menu)\n- [Archiv erstellen](topic:create-archive)\n- [Archivdatei](topic:archive-file)\n- [Archivverzeichnis](topic:archive-dir)\n- [Ausgabe](topic:output)\n- [Ausgabedatei](topic:output-file)\n- [Ausgabeformat](topic:output-format)\n- [Ausgabetrenner](topic:output-separator)\n- [Ausgabeziel](topic:output-destination)\n- [Datei](topic:file)\n- [Datei ausführen](topic:execute-file)\n- [Datum ändern](topic:change-date)\n- [Druckbefehl](topic:output-command)\n- [F10-Konfiguration](topic:f10)\n- [F2-Verzeichnisauswahl](topic:f2-picker)\n- [F7-Vorschau](topic:f7)\n- [F8-Split](topic:f8)\n- [F8-Split-Datei](topic:f8-file)\n- [F8-Split-Verzeichnis](topic:f8-dir)\n- [Filter](topic:filter)\n- [Gemeinsame Befehle](topic:shared-commands)\n- [Global](topic:global)\n- [Integrierte Textanzeige](topic:single-viewer)\n- [Kommandozeilenbearbeitung](topic:command-line-editing)\n- [Kommandozeilenparameter](topic:command-line-parameters)\n- [Konfigurationsdateien](topic:configuration-files)\n- [Kopier- und Verschiebeziele](topic:copy-move-targets)\n- [Listensprung](topic:list-jump)\n- [Markierte Dateien](topic:tagged)\n- [Markierte durchsuchen](topic:search-tagged)\n- [Markierungsanzeige](topic:tagged-viewer)\n- [Navigation](topic:ytnova-navigation)\n- [Showall](topic:showall)\n- [Themes](topic:theming)\n- [Vergleich](topic:compare)\n- [Vergleichsbasis](topic:compare-basis)\n- [Vergleichsbereich](topic:compare-scope)\n- [Vergleichsergebnis](topic:compare-results)\n- [Vergleichsziel](topic:compare-target)\n- [Verlauf](topic:history-dialog)\n- [Verzeichnis](topic:directory)\n- [Verzeichnis ausführen](topic:execute-dir)\n- [vi-Tasten](topic:vi-keys)\n- [Volumen](topic:volume-menu)",
+        "Wähle mit `Up` und `Down` ein Thema.\nDrücke `Enter` oder `Right`, um es zu öffnen.\n`Left` kehrt zur vorherigen Hilfeseite zurück.\n`Esc` schließt die Hilfe.\n\n`Navigation` in dieser Liste erklärt die Bewegung durch YtreeNova. Der Befehl `Navigation` in der Hilfeleiste erklärt die Bewegung innerhalb des Hilfe-Popups.\n\n- [Anwendungen](topic:applications-menu)\n- [Archiv erstellen](topic:create-archive)\n- [Archivdatei](topic:archive-file)\n- [Archivverzeichnis](topic:archive-dir)\n- [Ausgabe](topic:output)\n- [Ausgabedatei](topic:output-file)\n- [Ausgabeformat](topic:output-format)\n- [Ausgabetrenner](topic:output-separator)\n- [Ausgabeziel](topic:output-destination)\n- [Datei](topic:file)\n- [Datei ausführen](topic:execute-file)\n- [Datum ändern](topic:change-date)\n- [Druckbefehl](topic:output-command)\n- [F10-Konfiguration](topic:f10)\n- [F2-Verzeichnisauswahl](topic:f2-picker)\n- [F7-Vorschau](topic:f7)\n- [F8-Split](topic:f8)\n- [F8-Split-Datei](topic:f8-file)\n- [F8-Split-Verzeichnis](topic:f8-dir)\n- [Filter](topic:filter)\n- [Gemeinsame Befehle](topic:shared-commands)\n- [Global](topic:global)\n- [Integrierte Textanzeige](topic:single-viewer)\n- [Kommandozeilenbearbeitung](topic:command-line-editing)\n- [Kommandozeilenparameter](topic:command-line-parameters)\n- [Konfigurationsdateien](topic:configuration-files)\n- [Kopier- und Verschiebeziele](topic:copy-move-targets)\n- [Listensprung](topic:list-jump)\n- [Markierte Dateien](topic:tagged)\n- [Markierte durchsuchen](topic:search-tagged)\n- [Markierungsanzeige](topic:tagged-viewer)\n- [Navigation](topic:ytnova-navigation)\n- [Pfad einlesen](topic:log-path)\n- [Showall](topic:showall)\n- [Themes](topic:theming)\n- [Vergleich](topic:compare)\n- [Vergleichsbasis](topic:compare-basis)\n- [Vergleichsbereich](topic:compare-scope)\n- [Vergleichsergebnis](topic:compare-results)\n- [Vergleichsziel](topic:compare-target)\n- [Verlauf](topic:history-dialog)\n- [Verzeichnis](topic:directory)\n- [Verzeichnis ausführen](topic:execute-dir)\n- [vi-Tasten](topic:vi-keys)\n- [Volumen](topic:volume-menu)",
     },
     {
         "f1-navigation",
@@ -580,6 +586,12 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "Mit `Up` und `Down` wählst du einen früheren Prompt-Wert.\nMit `Left` und `Right` scrollst du einen langen Wert waagerecht.\n`P` heftet den gewählten Wert an oder löst ihn.\n`D` löscht ihn.\n`Enter` setzt ihn wieder in den Prompt ein.\n`Esc` schließt den Verlauf ohne Auswahl.",
     },
     {
+        "log-path",
+        "Pfad einlesen",
+        "prompt.log-path",
+        "`F2` schaltet zwischen Profil (der Einstellung `TREEDEPTH`) und Nur Wurzel um. Nur Wurzel liest das gewählte Verzeichnis ein. Unterverzeichnisse lassen sich bei Bedarf öffnen. Wähle Nur Wurzel zum Beispiel für ein langsames Windows-Laufwerk wie `/mnt/c`. Die Methode gilt für diesen Vorgang und ändert das Profil nicht.\n`F3` öffnet die [Verzeichnisauswahl](topic:f2-picker). `Tab` vervollständigt den aktuellen Pfadbestandteil unabhängig von Groß- und Kleinschreibung und übernimmt den gespeicherten Namen.\n`Enter` bestätigt ein Verzeichnis oder ein unterstütztes Archiv. Die Methode beeinflusst Archive nicht. `Esc` bricht ab.",
+    },
+    {
         "volume-menu",
         "Volumen",
         "dialog.volume-menu",
@@ -599,12 +611,12 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
     },
 };
 
-static const size_t generated_help_topic_count_de = 47;
+static const size_t generated_help_topic_count_de = 48;
 
 static const GeneratedHelpCatalog generated_help_catalogs[] = {
     {
         "en",
-        47,
+        48,
         generated_help_topics_en,
         {
             "Left back",
@@ -620,7 +632,7 @@ static const GeneratedHelpCatalog generated_help_catalogs[] = {
     },
     {
         "de",
-        47,
+        48,
         generated_help_topics_de,
         {
             "Links zurück",

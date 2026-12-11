@@ -22,6 +22,7 @@ RUNTIME_HELP_CONTEXT_SOURCES = (
     Path("src/ui/compare_request.c"),
     Path("src/ui/display.c"),
     Path("src/ui/f2_picker.c"),
+    Path("src/ui/input_line.c"),
     Path("src/ui/interactions.c"),
     Path("src/ui/print_controller.c"),
     Path("src/ui/tagged_view.c"),
@@ -174,6 +175,7 @@ def _runtime_help_contexts():
     pattern = re.compile(r'"((?:main|overlay|prompt|dialog|viewer)\.[a-z0-9.-]+)"')
     for path in RUNTIME_HELP_CONTEXT_SOURCES:
         contexts.update(pattern.findall(path.read_text(encoding="utf-8")))
+    contexts.discard("prompt.hints")  # Gettext namespace for command strip labels.
     return contexts
 
 

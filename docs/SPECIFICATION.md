@@ -173,6 +173,7 @@ The `ytnova` input system follows a layered model designed for high-speed intera
 *   **The Volume Menu Rule (`K` menu):** Selecting the already-active volume preserves its current in-memory state (no implicit relog/reload).
 *   **The Explicit Relog Rule (`L` on current path):** Logging an already logged volume/path performs a fresh reload while preserving each bound pane’s selected directory/file, viewport, focus, filters and tags by stable identity. Rebind against fresh generations; apply a deterministic visible fallback only when an identity no longer exists.
 *   **The Log Target Rule (`L`):** The filesystem file-window `Log Path:` prompt accepts a directory or a path recognized by a registered virtual-filesystem loader; it rejects ordinary unsupported files without changing the logged volume. Archive-file `Log` loads the selected member only when that member is recognized by a registered loader. Archive recognition is content-based, not extension-based. Nested archive statistics display the logical source chain (`outer-archive/member-archive`), never the temporary extraction path.
+*   **Log Method:** In `Log Path:`, `F2` switches between profile depth and reading only the root directory. Child directories remain available for on-demand logging. The setting applies to the requested scan, and does not alter the profile or archive scanning. `F3` opens the directory picker. `Tab` matches the current path component without case and uses the spelling on disk.
 *   **The Invert Rule (`i`/`I`):** In both tree and file windows, invert tags applies to the active panel's current file-list scope (filesystem and archive contexts).
 *   **The Only-Tagged Rule (`F`, then `Tab`):** In both tree and file windows, the filter prompt can toggle tagged-only file-list view for the active panel's current scope. In that prompt, text before the colon names the filter scope (`all files` or `tagged only`) and text after the colon is the filespec/filter expression; `Tab` toggles only the scope and never changes the current expression or tag state.
 *   **The Archive/Global Jump (`\`):** In Archive Mode, jumps to the archive root. in Global/Showall views, jumps to the highlighted file's directory.
@@ -208,7 +209,7 @@ The `ytnova` input system follows a layered model designed for high-speed intera
 When a text prompt is active, specialized conventions ensure a refined editing experience:
 *   **Line Editing**: `^a` / `^e` (start/end), `^k` / `^u` (kill to end/start), `^w` (kill word).
 *   **History**: `^p` or `Up` arrow recalls contextual history (e.g., previous filters).
-*   **Browsing**: `F2` or `^f` opens the directory selection browser.
+*   **Browsing**: `F2` or `^f` opens the directory selection browser. `Log Path:` uses `F3` or `^f` for browsing.
 *   **Prompt Guidance Layout Rule**: Prompt-owned command rows use structured command-strip rendering with adaptive truncation; if a prompt row cannot fit every visible action, runtime truncates the final visible entry with an ellipsis instead of clipping a key token or label mid-word.
 
 ### 4.6 Primary Action Depth Contract
