@@ -3,6 +3,7 @@ import shlex
 import tarfile
 import time
 import re
+import uuid
 from pathlib import Path
 from helpers_files import wait_for_file as _wait_for_file
 from helpers_stats import detect_stats_split_x as _detect_stats_split_x
@@ -3170,7 +3171,7 @@ def test_bug_f_eight_dotfiles_toggle_keeps_inactive_selection_identity(
 
 
 def test_bug_f_eight_dotfiles_toggle_is_panel_local_visibility(
-    tmp_path, ytnova_binary
+    tmp_path, ytnova_binary, frame_tracer
 ):
     """
     Regression:
@@ -3200,17 +3201,33 @@ def test_bug_f_eight_dotfiles_toggle_is_panel_local_visibility(
     def _select_dir_by_marker(tui, marker):
         return _select_tree_dir_by_marker(tui, marker)
 
-    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    tui = YtreeNovaTUI(
+        executable=ytnova_binary, cwd=str(root),
+        env_extra={"LD_PRELOAD": str(frame_tracer)}, frame_token=uuid.uuid4().hex,
+    )
     assert tui.wait_for_content("active_dir", timeout=2.0), _screen_text(tui)
 
-    def switch_surface(key, surface):
+    def committed_action(key, predicate):
+        tui.get_screen_dump()
+        tui.clear_committed_frames()
         lines = tui.send_and_wait_for_condition(
-            key, lambda snapshot: snapshot
-            if _footer_text_from_lines(snapshot).startswith(surface + " ") else False,
+            key, lambda _snapshot: tui.committed_frames[-1]
+            if tui.committed_frames and predicate(tui.committed_frames[-1]) else False,
             timeout=2.0,
         )
         assert lines, _screen_text(tui)
         return lines
+
+    def switch_surface(key, surface):
+        return committed_action(key, lambda lines:
+            _footer_text_from_lines(lines).startswith(surface + " "))
+
+    def toggle_hidden(expected_visible):
+        return committed_action("`", lambda lines:
+            _footer_text_from_lines(lines).startswith("dir ")
+            and _tree_row_visible(lines, "active_dir")
+            and _tree_row_visible(lines, ".split_hidden_dir") == expected_visible
+            and (expected_visible or "visible_child" not in "\n".join(lines)))
 
     def assert_tree_surface(message):
         assert tui.wait_for_condition(
@@ -3246,7 +3263,7 @@ def test_bug_f_eight_dotfiles_toggle_is_panel_local_visibility(
         assert ".split_hidden_dir" not in left_tree_screen, left_tree_screen
         assert "visible_child" not in left_tree_screen, left_tree_screen
 
-        tui.send_keystroke("`", wait=0.5)
+        toggle_hidden(True)
         switch_surface(Keys.ENTER, "file")
         toggled_screen = _screen_text(tui)
         assert ".active_hidden.txt" in toggled_screen, toggled_screen
@@ -3276,7 +3293,7 @@ def test_bug_f_eight_dotfiles_toggle_is_panel_local_visibility(
         assert_tree_surface(
             "Expected left panel tree mode before hiding expanded subtree."
         )
-        tui.send_keystroke("`", wait=0.5)
+        toggle_hidden(False)
         hidden_again_screen = _screen_text(tui)
         assert ".split_hidden_dir" not in hidden_again_screen, hidden_again_screen
         assert "visible_child" not in hidden_again_screen, hidden_again_screen

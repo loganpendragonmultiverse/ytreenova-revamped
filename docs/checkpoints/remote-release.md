@@ -124,3 +124,23 @@ A fresh complete **1449-case** pytest run is active on the clock-fixed source sn
 - Full structural gate passed. Resilience regeneration retained all **1359** records with identical non-location metadata. The complete suite must run again after the next archive/relog integration; no clean full-suite claim yet.
 - Later committed isolated waves awaiting root integration: tagged archive Move **bc960c2**, GNU AR member type normalization **d9581ef**, archive replacement decision/self-member guard **70c6495**. Their durable ledgers include focused and independent reviews. Accepted-replacement cache/count upsert remains a separate active wave.
 - Publisher discovery found an authorized separate executor with authenticated repository push permission. This resolves the earlier transport/app access dependency through a verified owner route; no push, PR, tag, release or catalog write has occurred. Protected checks/review remain required. The Forge project record still truthfully identifies v2.0.0. Native BSD/illumos hosts are still unavailable here and have been requested.
+
+## Committed-frame dotfile synchronization
+
+After integrating the archive waves, the combined focused run reported **824
+passed, one failed in 92.77s**. The same dotfile case reached its later hide
+assertion before the toggle's completed repaint; the original visibility
+assertions were still testing the previous frame.
+
+The critical mode and toggle waits now use the existing successful-curses-flush
+observer. They check the latest committed frame, and require an unrelated
+visible tree identity plus the requested hidden-parent visibility; hide also
+requires the descendant to disappear. Blank, stale and partial PTY reads cannot
+satisfy this completion predicate. Every original pane/visibility assertion is
+retained. The unchanged function-scoped tracer fixture moved into shared
+conftest; only this requesting case enables capture.
+
+Root **56 passed in 6.58s**; independent **56 passed in 6.22s** with the staged
+header/library environment. Complete code quality passed. All **1359** inventory
+records retain identical non-location metadata. This is a test-only correction,
+not a complete full-suite or all-transient-frame closure claim.
