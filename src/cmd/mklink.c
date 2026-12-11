@@ -15,7 +15,8 @@ static void CacheNewLink(DirEntry *dir, const char *name, const char *path) {
   size_t target_size = 0;
   FileEntry *entry;
 
-  if (GetFileEntry(dir, name, &existing) == 0 || lstat(path, &metadata) != 0)
+  if (GetFileEntry(dir, name, &existing) == 0 || lstat(path, &metadata) != 0 ||
+      S_ISDIR(metadata.st_mode))
     return;
 
   if (S_ISLNK(metadata.st_mode)) {

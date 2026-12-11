@@ -587,11 +587,11 @@ def test_f8_tree_compare_uses_inactive_panel_logged_root_default(ytnova_binary, 
     assert tui.wait_for_content("basis size+date", timeout=1.0), _screen_text(tui)
     assert not tui.wait_for_content("Logged-tree compare complete.", timeout=0.3)
 
-    # Tree compare reports differences but does not auto-apply file tags.
+    # The active pane owns tags for differences found in its logged tree.
     tui.send_keystroke(Keys.DOWN, wait=0.2)  # main_dir
     _assert_no_footer_artifacts(tui)
     tui.send_keystroke(Keys.ENTER, wait=0.35)
-    _assert_file_tag_state(tui, "tree_diff.txt", False)
+    _assert_file_tag_state(tui, "tree_diff.txt", True)
 
     # Inactive/target side must not be tagged by compare.
     tui.send_keystroke(Keys.TAB, wait=0.35)
@@ -643,7 +643,7 @@ def test_tree_compare_logged_only_relative_path_and_skipped_unlogged_reporting(
     tui.send_keystroke(Keys.DOWN, wait=0.2)  # top
     _assert_no_footer_artifacts(tui)
     tui.send_keystroke(Keys.ENTER, wait=0.35)
-    _assert_file_tag_state(tui, "visible_diff.txt", False)
+    _assert_file_tag_state(tui, "visible_diff.txt", True)
     tui.quit()
 
 

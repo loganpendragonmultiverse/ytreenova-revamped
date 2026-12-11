@@ -28,7 +28,7 @@ There are **15 work packages across three releases**. The historical reports in 
 
 Start from `v4.0.0` at `254bb5801365f4d8b7f9c5982bf9c418fab99dd4` and work in release order. The [upstream roadmap](ROADMAP.md) includes a future wishlist. A new terminal backend, Windows support, a database VFS, and keyboard macros remain outside this completion plan unless the maintainer adds them.
 
-### 4.1.0 â€” Reliability and terminal usability
+### 4.1.0 — Reliability and terminal usability
 
 | ID | Work | Completion check |
 | --- | --- | --- |
@@ -49,13 +49,14 @@ Start from `v4.0.0` at `254bb5801365f4d8b7f9c5982bf9c418fab99dd4` and work in re
 - R41-02 in progress. Shared-volume refresh restores a surviving inactive F7
   file by path and falls back to the selected file when the target disappears.
   Changing the active F7 pane moves the filesystem watch to its directory.
-  Other cross-volume, exit, and lazy-scan scenarios remain in scope.
+  The strict Linux build passed 33 focused tests. Other cross-volume, exit,
+  and lazy-scan scenarios remain in scope.
 - R41-03 in progress. Compact file columns and the single F7 file list can be
   resized and reset. Two Linux PTY tests, five existing Compact tests and
   the code-quality gate passed. Viewer geometry and modal shadows remain open.
 - R41-04 and R41-05 remain open.
 
-### 4.3.0 â€” File and directory workflows
+### 4.3.0 — File and directory workflows
 
 | ID | Work | Completion check |
 | --- | --- | --- |
@@ -67,9 +68,10 @@ Start from `v4.0.0` at `254bb5801365f4d8b7f9c5982bf9c418fab99dd4` and work in re
 
 #### Implementation checkpoint
 
-- R43-01 implemented. Shift+N creates symbolic or hard links in the tree
+- R43-01 implemented and tested. Shift+N creates symbolic or hard links in the tree
   or file view and uses the highlighted file's owning directory in aggregate
-  file views. The destination must be a new name in that directory.
+  file views. The destination must be a new name in that directory. Twenty-one
+  focused Linux link, dispatch and help tests passed.
 - R43-02 implemented and tested. Catalog works across filesystem and archive
   trees and writes to a file or a printer command. Twelve focused Linux Output
   tests passed, including existing content export.
@@ -78,11 +80,13 @@ Start from `v4.0.0` at `254bb5801365f4d8b7f9c5982bf9c418fab99dd4` and work in re
   unprivileged Linux transfer tests passed. Archive-to-disk Move, broader path
   options, and portable rename remain open.
 - R43-03 remains open. Existing two-panel archive selection remains available.
-- R43-05 in progress. The existing nested archive scenarios passed. Execute and
+- R43-05 implemented and tested. Execute and
   Pipe preserve already typed shell syntax on Tab. Directory comparison now
   records recursive tags in the active pane and repaints its file rows at once.
+  Twenty-two focused Linux tests passed for comparison, completion and nested
+  archives.
 
-### 4.5.0 â€” Recoverable sync, extensions and final verification
+### 4.5.0 — Recoverable sync, extensions and final verification
 
 | ID | Work | Completion check |
 | --- | --- | --- |
@@ -116,11 +120,11 @@ after partial failure and native verification depends on available platforms.
 
 | Upstream task numbers | Disposition in this plan |
 | --- | --- |
-| 1, 5â€“6, 11, 16â€“20, 23, 37â€“40 | AppState, progress, redraw, input and modal behavior already exist in part. Verify them in 4.1 and R45-04. Broad rewrites require a demonstrated problem. |
-| 2â€“4, 7 | Link creation, both sizing controls and Catalog output remain open. See R41-03 and R43-01 through R43-02. |
-| 8â€“10, 12â€“13, 21â€“22, 24, 27â€“29, 33â€“35 | 4.0 includes compare presets and recursive compare, composed previews, basic command argument completion, case-aware sorting, viewer bypass, nested traversal, fuzz gates, rename rules, tracked F9 jobs, bounded F7 rendering and helper theming. The packages above address gaps in coverage and parity. |
-| 14â€“15 | Recursive source discovery and the module layout exist. Preserve deterministic builds and module boundaries in R45-04. |
-| 25â€“26, 30â€“32, 36 | Resolve command termination, viewer layout, copy and sync, shared providers, and remaining modal bindings in their corresponding packages. |
+| 1, 5–6, 11, 16–20, 23, 37–40 | AppState, progress, redraw, input and modal behavior already exist in part. Verify them in 4.1 and R45-04. Broad rewrites require a demonstrated problem. |
+| 2–4, 7 | The 4.3 candidate includes link creation, both sizing controls and Catalog output. See R41-03 and R43-01 through R43-02 for verification and remaining geometry work. |
+| 8–10, 12–13, 21–22, 24, 27–29, 33–35 | 4.0 includes compare presets and recursive compare, composed previews, basic command argument completion, case-aware sorting, viewer bypass, nested traversal, fuzz gates, rename rules, tracked F9 jobs, bounded F7 rendering and helper theming. The packages above address gaps in coverage and parity. |
+| 14–15 | Recursive source discovery and the module layout exist. Preserve deterministic builds and module boundaries in R45-04. |
+| 25–26, 30–32, 36 | Resolve command termination, viewer layout, copy and sync, shared providers, and remaining modal bindings in their corresponding packages. |
 
 ### AI handoff
 
@@ -160,9 +164,10 @@ BSD systems. OmniOS remains unverified. GitHub release assets are limited to the
 
 The maintainer authorizes publication. Open a release PR into `main`, verify
 branch freshness and the project's required GitHub checks, and use squash
-merge, as in Tabitha Workspaces. GitHub requires zero approving reviews and
-resolved review conversations. Run the source build, installed-command
-checks, and applicable test gates against the release candidate.
+merge, as in Tabitha Workspaces. GitHub requires zero approving reviews,
+resolved review conversations, and linear history. Run the source build,
+installed-command checks, and applicable test gates against the release
+candidate.
 
 Tag the resulting protected-main commit. Verify the downloaded source
 archive and checksum, then reconcile the GitHub release with the Forge

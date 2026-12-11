@@ -1093,6 +1093,56 @@ msgstr ""
 msgid "Catalog"
 msgstr ""
 
+#: src/ui/link_prompt.c:18
+msgid "hard link"
+msgstr ""
+
+#: src/ui/link_prompt.c:18
+msgid "symbolic link"
+msgstr ""
+
+#: src/ui/link_prompt.c:19
+#, c-format
+msgid "LINK TARGET [%s]:"
+msgstr ""
+
+#: src/ui/link_prompt.c:59
+msgctxt "prompt.hints"
+msgid "symbolic"
+msgstr ""
+
+#: src/ui/link_prompt.c:61
+msgctxt "prompt.hints"
+msgid "hard"
+msgstr ""
+
+#: src/ui/link_prompt.c:63
+msgctxt "prompt.hints"
+msgid "type"
+msgstr ""
+
+#: src/ui/link_prompt.c:65
+msgctxt "prompt.hints"
+msgid "clear"
+msgstr ""
+
+#: src/ui/link_prompt.c:102
+msgid "LINK NAME:"
+msgstr ""
+
+#: src/ui/link_prompt.c:108
+msgid "Link destination already exists"
+msgstr ""
+
+#: src/ui/link_prompt.c:110
+msgid "Enter a name within the selected directory"
+msgstr ""
+
+#: src/ui/link_prompt.c:112
+#, c-format
+msgid "Cannot create link*%s"
+msgstr ""
+
 #: src/ui/print_controller.c:88
 msgid "Raw"
 msgstr ""
