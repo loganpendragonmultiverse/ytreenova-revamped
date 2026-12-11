@@ -9,6 +9,7 @@
 #include "../core/default_command_presets_catalog.h"
 #include "../core/default_commands_catalog.h"
 #include <ctype.h>
+#include <curses.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,87 +21,97 @@ typedef struct {
   const char *context;
   const char *action_id;
   int default_key;
+  YtreeNovaAction action;
 } CommandActionSpec;
 
+#define COMMAND_ACTION(context, action, default_key) \
+  {context, #action, default_key, action}
+
+#define COMMAND_MAPPED_KEY_BASE (-0x120000)
+#define CUSTOM_F11 11
+#define CUSTOM_F12 12
+
 static const CommandActionSpec kCommandActions[] = {
-    {"dir", "ACTION_CMD_A", 'a'},
-    {"dir", "ACTION_CMD_C", 'c'},
-    {"dir", "ACTION_CMD_D", 'd'},
-    {"dir", "ACTION_FILTER", 'f'},
-    {"dir", "ACTION_CMD_G", 'g'},
-    {"dir", "ACTION_INVERT", 'i'},
-    {"dir", "ACTION_COMPARE_DIR", 'j'},
-    {"dir", "ACTION_LOG", 'l'},
-    {"dir", "ACTION_CMD_M", 'm'},
-    {"dir", "ACTION_CMD_MKFILE", 'n'},
-    {"dir", "ACTION_CMD_P", 'p'},
-    {"dir", "ACTION_QUIT", 'q'},
-    {"dir", "ACTION_CMD_R", 'r'},
-    {"dir", "ACTION_CMD_S", 's'},
-    {"dir", "ACTION_TAG", 't'},
-    {"dir", "ACTION_UNTAG", 'u'},
-    {"dir", "ACTION_CMD_V", 'v'},
-    {"dir", "ACTION_CMD_PRINT", 'o'},
-    {"dir", "ACTION_CMD_X", 'x'},
-    {"dir", "ACTION_CMD_I", 'z'},
-    {"dir", "ACTION_LIST_JUMP", '/'},
-    {"dir", "ACTION_TOGGLE_HIDDEN", '`'},
-    {"archive_dir", "ACTION_CMD_C", 'c'},
-    {"archive_dir", "ACTION_CMD_D", 'd'},
-    {"archive_dir", "ACTION_FILTER", 'f'},
-    {"archive_dir", "ACTION_CMD_G", 'g'},
-    {"archive_dir", "ACTION_COMPARE_DIR", 'j'},
-    {"archive_dir", "ACTION_LOG", 'l'},
-    {"archive_dir", "ACTION_CMD_M", 'm'},
-    {"archive_dir", "ACTION_CMD_P", 'p'},
-    {"archive_dir", "ACTION_CMD_PRINT", 'o'},
-    {"archive_dir", "ACTION_CMD_R", 'r'},
-    {"archive_dir", "ACTION_CMD_S", 's'},
-    {"archive_dir", "ACTION_TAG", 't'},
-    {"archive_dir", "ACTION_UNTAG", 'u'},
-    {"archive_dir", "ACTION_CMD_V", 'v'},
-    {"archive_dir", "ACTION_QUIT", 'q'},
-    {"archive_dir", "ACTION_LIST_JUMP", '/'},
-    {"archive_dir", "ACTION_TOGGLE_HIDDEN", '`'},
-    {"file", "ACTION_CMD_A", 'a'},
-    {"file", "ACTION_CMD_C", 'c'},
-    {"file", "ACTION_CMD_TAGGED_C", 0x03},
-    {"file", "ACTION_CMD_D", 'd'},
-    {"file", "ACTION_CMD_E", 'e'},
-    {"file", "ACTION_FILTER", 'f'},
-    {"file", "ACTION_CMD_H", 'h'},
-    {"file", "ACTION_INVERT", 'i'},
-    {"file", "ACTION_COMPARE_FILE", 'j'},
-    {"file", "ACTION_LOG", 'l'},
-    {"file", "ACTION_CMD_M", 'm'},
-    {"file", "ACTION_CMD_TAGGED_M", 0x0E},
-    {"file", "ACTION_CMD_MKFILE", 'n'},
-    {"file", "ACTION_CMD_P", 'p'},
-    {"file", "ACTION_QUIT", 'q'},
-    {"file", "ACTION_CMD_R", 'r'},
-    {"file", "ACTION_CMD_S", 's'},
-    {"file", "ACTION_CMD_PRINT", 'o'},
-    {"file", "ACTION_CMD_X", 'x'},
-    {"file", "ACTION_CMD_Y", 'y'},
-    {"file", "ACTION_CMD_I", 'z'},
-    {"file", "ACTION_LIST_JUMP", '/'},
-    {"file", "ACTION_TOGGLE_HIDDEN", '`'},
-    {"archive_file", "ACTION_CMD_C", 'c'},
-    {"archive_file", "ACTION_CMD_D", 'd'},
-    {"archive_file", "ACTION_FILTER", 'f'},
-    {"archive_file", "ACTION_CMD_H", 'h'},
-    {"archive_file", "ACTION_INVERT", 'i'},
-    {"archive_file", "ACTION_COMPARE_FILE", 'j'},
-    {"archive_file", "ACTION_CMD_M", 'm'},
-    {"archive_file", "ACTION_CMD_P", 'p'},
-    {"archive_file", "ACTION_CMD_PRINT", 'o'},
-    {"archive_file", "ACTION_CMD_R", 'r'},
-    {"archive_file", "ACTION_CMD_S", 's'},
-    {"archive_file", "ACTION_TAG", 't'},
-    {"archive_file", "ACTION_UNTAG", 'u'},
-    {"archive_file", "ACTION_CMD_Y", 'y'},
-    {"archive_file", "ACTION_LIST_JUMP", '/'},
-    {"archive_file", "ACTION_TOGGLE_HIDDEN", '`'},
+    COMMAND_ACTION("dir", ACTION_CMD_A, 'a'),
+    COMMAND_ACTION("dir", ACTION_CMD_C, 'c'),
+    COMMAND_ACTION("dir", ACTION_CMD_D, 'd'),
+    COMMAND_ACTION("dir", ACTION_FILTER, 'f'),
+    COMMAND_ACTION("dir", ACTION_CMD_G, 'g'),
+    COMMAND_ACTION("dir", ACTION_INVERT, 'i'),
+    COMMAND_ACTION("dir", ACTION_COMPARE_DIR, 'j'),
+    COMMAND_ACTION("dir", ACTION_LOG, 'l'),
+    COMMAND_ACTION("dir", ACTION_CMD_M, 'm'),
+    COMMAND_ACTION("dir", ACTION_CMD_MKFILE, 'n'),
+    COMMAND_ACTION("dir", ACTION_CMD_P, 'p'),
+    COMMAND_ACTION("dir", ACTION_QUIT, 'q'),
+    COMMAND_ACTION("dir", ACTION_CMD_R, 'r'),
+    COMMAND_ACTION("dir", ACTION_CMD_S, 's'),
+    COMMAND_ACTION("dir", ACTION_TAG, 't'),
+    COMMAND_ACTION("dir", ACTION_UNTAG, 'u'),
+    COMMAND_ACTION("dir", ACTION_CMD_V, 'v'),
+    COMMAND_ACTION("dir", ACTION_CMD_PRINT, 'o'),
+    COMMAND_ACTION("dir", ACTION_CMD_X, 'x'),
+    COMMAND_ACTION("dir", ACTION_CMD_Y, 'y'),
+    COMMAND_ACTION("dir", ACTION_CMD_TAGGED_Y, 0x19),
+    COMMAND_ACTION("dir", ACTION_CMD_I, 'z'),
+    COMMAND_ACTION("dir", ACTION_LIST_JUMP, '/'),
+    COMMAND_ACTION("dir", ACTION_TOGGLE_HIDDEN, '`'),
+    COMMAND_ACTION("archive_dir", ACTION_CMD_C, 'c'),
+    COMMAND_ACTION("archive_dir", ACTION_CMD_D, 'd'),
+    COMMAND_ACTION("archive_dir", ACTION_FILTER, 'f'),
+    COMMAND_ACTION("archive_dir", ACTION_CMD_G, 'g'),
+    COMMAND_ACTION("archive_dir", ACTION_COMPARE_DIR, 'j'),
+    COMMAND_ACTION("archive_dir", ACTION_LOG, 'l'),
+    COMMAND_ACTION("archive_dir", ACTION_CMD_M, 'm'),
+    COMMAND_ACTION("archive_dir", ACTION_CMD_P, 'p'),
+    COMMAND_ACTION("archive_dir", ACTION_CMD_PRINT, 'o'),
+    COMMAND_ACTION("archive_dir", ACTION_CMD_R, 'r'),
+    COMMAND_ACTION("archive_dir", ACTION_CMD_S, 's'),
+    COMMAND_ACTION("archive_dir", ACTION_TAG, 't'),
+    COMMAND_ACTION("archive_dir", ACTION_UNTAG, 'u'),
+    COMMAND_ACTION("archive_dir", ACTION_CMD_V, 'v'),
+    COMMAND_ACTION("archive_dir", ACTION_QUIT, 'q'),
+    COMMAND_ACTION("archive_dir", ACTION_LIST_JUMP, '/'),
+    COMMAND_ACTION("archive_dir", ACTION_TOGGLE_HIDDEN, '`'),
+    COMMAND_ACTION("file", ACTION_CMD_A, 'a'),
+    COMMAND_ACTION("file", ACTION_CMD_C, 'c'),
+    COMMAND_ACTION("file", ACTION_CMD_TAGGED_C, 0x03),
+    COMMAND_ACTION("file", ACTION_CMD_D, 'd'),
+    COMMAND_ACTION("file", ACTION_CMD_E, 'e'),
+    COMMAND_ACTION("file", ACTION_FILTER, 'f'),
+    COMMAND_ACTION("file", ACTION_CMD_H, 'h'),
+    COMMAND_ACTION("file", ACTION_INVERT, 'i'),
+    COMMAND_ACTION("file", ACTION_COMPARE_FILE, 'j'),
+    COMMAND_ACTION("file", ACTION_LOG, 'l'),
+    COMMAND_ACTION("file", ACTION_CMD_M, 'm'),
+    COMMAND_ACTION("file", ACTION_CMD_TAGGED_M, 0x0E),
+    COMMAND_ACTION("file", ACTION_CMD_MKFILE, 'n'),
+    COMMAND_ACTION("file", ACTION_CMD_P, 'p'),
+    COMMAND_ACTION("file", ACTION_QUIT, 'q'),
+    COMMAND_ACTION("file", ACTION_CMD_R, 'r'),
+    COMMAND_ACTION("file", ACTION_CMD_S, 's'),
+    COMMAND_ACTION("file", ACTION_CMD_PRINT, 'o'),
+    COMMAND_ACTION("file", ACTION_CMD_X, 'x'),
+    COMMAND_ACTION("file", ACTION_CMD_Y, 'y'),
+    COMMAND_ACTION("file", ACTION_CMD_I, 'z'),
+    COMMAND_ACTION("file", ACTION_LIST_JUMP, '/'),
+    COMMAND_ACTION("file", ACTION_TOGGLE_HIDDEN, '`'),
+    COMMAND_ACTION("archive_file", ACTION_CMD_C, 'c'),
+    COMMAND_ACTION("archive_file", ACTION_CMD_D, 'd'),
+    COMMAND_ACTION("archive_file", ACTION_FILTER, 'f'),
+    COMMAND_ACTION("archive_file", ACTION_CMD_H, 'h'),
+    COMMAND_ACTION("archive_file", ACTION_INVERT, 'i'),
+    COMMAND_ACTION("archive_file", ACTION_COMPARE_FILE, 'j'),
+    COMMAND_ACTION("archive_file", ACTION_CMD_M, 'm'),
+    COMMAND_ACTION("archive_file", ACTION_CMD_P, 'p'),
+    COMMAND_ACTION("archive_file", ACTION_CMD_PRINT, 'o'),
+    COMMAND_ACTION("archive_file", ACTION_CMD_R, 'r'),
+    COMMAND_ACTION("archive_file", ACTION_CMD_S, 's'),
+    COMMAND_ACTION("archive_file", ACTION_TAG, 't'),
+    COMMAND_ACTION("archive_file", ACTION_UNTAG, 'u'),
+    COMMAND_ACTION("archive_file", ACTION_CMD_Y, 'y'),
+    COMMAND_ACTION("archive_file", ACTION_LIST_JUMP, '/'),
+    COMMAND_ACTION("archive_file", ACTION_TOGGLE_HIDDEN, '`'),
 };
 
 static char *TrimInPlace(char *text) {
@@ -127,6 +138,13 @@ static int BindingTokenToKeyCode(const char *token) {
   if (*text == '\0')
     return -1;
 
+#ifdef KEY_F
+  if (strcasecmp((const char *)text, "F11") == 0)
+    return KEY_F(CUSTOM_F11);
+  if (strcasecmp((const char *)text, "F12") == 0)
+    return KEY_F(CUSTOM_F12);
+#endif
+
   if (text[0] != '\0' && text[1] == '\0')
     return (int)text[0];
 
@@ -152,6 +170,12 @@ int CommandKeyCodeToToken(int key_code, char *token, size_t token_size) {
   token[0] = '\0';
   if (key_code <= 0)
     return -1;
+#ifdef KEY_F
+  if (key_code == KEY_F(CUSTOM_F11) || key_code == KEY_F(CUSTOM_F12))
+    return snprintf(token, token_size, "F%d", key_code - KEY_F(0)) >=
+                   (int)token_size
+               ? -1 : 0;
+#endif
 
   if (key_code < 0x20 && isalpha((unsigned char)(key_code | 0x40)))
     return snprintf(token, token_size, "^%c",
@@ -169,19 +193,47 @@ int CommandKeyCodeToToken(int key_code, char *token, size_t token_size) {
   return -1;
 }
 
-int CommandActionDefaultKeyCode(const char *context, const char *action_id) {
+static const CommandActionSpec *FindCommandAction(const char *context,
+                                                   const char *action_id) {
   size_t index;
 
   if (context == NULL || action_id == NULL)
-    return -1;
+    return NULL;
 
   for (index = 0; index < sizeof(kCommandActions) / sizeof(kCommandActions[0]);
        ++index) {
     if (strcmp(kCommandActions[index].context, context) == 0 &&
         strcmp(kCommandActions[index].action_id, action_id) == 0)
-      return kCommandActions[index].default_key;
+      return &kCommandActions[index];
   }
-  return -1;
+  return NULL;
+}
+
+int CommandActionDefaultKeyCode(const char *context, const char *action_id) {
+  const CommandActionSpec *spec = FindCommandAction(context, action_id);
+  return spec ? spec->default_key : -1;
+}
+
+int CommandActionMappedKey(const char *context, int default_key) {
+  for (size_t index = 0; index < sizeof(kCommandActions) / sizeof(kCommandActions[0]);
+       ++index) {
+    const CommandActionSpec *spec = &kCommandActions[index];
+    if (spec->default_key == default_key && strcmp(spec->context, context) == 0)
+      return COMMAND_MAPPED_KEY_BASE - spec->action;
+  }
+  return default_key;
+}
+
+YtreeNovaAction CommandActionFromMappedKey(int key) {
+  if (key >= COMMAND_MAPPED_KEY_BASE || key < COMMAND_MAPPED_KEY_BASE - ACTION_USER_CMD)
+    return ACTION_NONE;
+  return (YtreeNovaAction)(COMMAND_MAPPED_KEY_BASE - key);
+}
+
+static BOOL KeySpellsDefault(int key, int default_key) {
+  if (key == default_key)
+    return TRUE;
+  return key >= 'A' && key <= 'Z' && tolower(key) == default_key;
 }
 
 static int IsLegacyStarterCommandRow(const char *action_id, int binding_key,
@@ -205,18 +257,23 @@ static int IsLegacyStarterCommandRow(const char *action_id, int binding_key,
 static int ApplyContextBinding(ViewContext *ctx, const char *context,
                                int binding_key, const char *action_id,
                                const char *command) {
-  int default_key;
+  const CommandActionSpec *spec;
+  int mapped;
 
   if (strcmp(action_id, "user-command") == 0)
     return Profile_SetCommandSurfaceUserAction(ctx, context, binding_key, -1,
                                                command);
 
-  default_key = CommandActionDefaultKeyCode(context, action_id);
-  if (default_key < 0)
+  spec = FindCommandAction(context, action_id);
+  if (!spec)
     return -1;
 
+  /* Identity rows preserve mode-specific behavior of the stock key. Custom
+   * action rows are terminal mappings, even when their default key is rebound. */
+  mapped = KeySpellsDefault(binding_key, spec->default_key)
+               ? spec->default_key : COMMAND_MAPPED_KEY_BASE - spec->action;
   return Profile_SetCommandSurfaceUserAction(ctx, context, binding_key,
-                                             default_key, NULL);
+                                             mapped, NULL);
 }
 
 static int IsSupportedContextName(const char *context_name) {
@@ -259,8 +316,8 @@ static int CommandPresentationEntriesForContext(
 }
 
 static int StoreCommandPresentation(ViewContext *ctx, const char *context_name,
-                                    const char *action_id, const char *shown,
-                                    const char *label) {
+                                    const char *action_id, int binding_key,
+                                    const char *shown, const char *label) {
   CommandPresentationOverride *entries;
   size_t *entry_count;
   size_t index;
@@ -279,6 +336,7 @@ static int StoreCommandPresentation(ViewContext *ctx, const char *context_name,
           snprintf(entries[index].label, sizeof(entries[index].label), "%s",
                    label) >= (int)sizeof(entries[index].label))
         return -1;
+      entries[index].binding_key = binding_key;
       return 0;
     }
   }
@@ -294,6 +352,7 @@ static int StoreCommandPresentation(ViewContext *ctx, const char *context_name,
       snprintf(entries[*entry_count].label, sizeof(entries[*entry_count].label),
                "%s", label) >= (int)sizeof(entries[*entry_count].label))
     return -1;
+  entries[*entry_count].binding_key = binding_key;
   ++*entry_count;
   return 0;
 }
@@ -518,8 +577,8 @@ static int ProcessCommandsColumns(ViewContext *ctx, char *context_column,
         return -1;
       }
       if (ctx != NULL &&
-          StoreCommandPresentation(ctx, context_name, action_id, shown_column,
-                                   label_column) != 0) {
+          StoreCommandPresentation(ctx, context_name, action_id, binding_key,
+                                   shown_column, label_column) != 0) {
         *line_error = 1;
         return -1;
       }
@@ -727,17 +786,32 @@ static int ResolveExistingCommandsPath(char *path, size_t path_size) {
   return 1;
 }
 
-static int ValidateResolvedCommands(const ViewContext *ctx) {
+static int ValidateResolvedCommands(ViewContext *ctx) {
   int resolved_keys[sizeof(kCommandActions) / sizeof(kCommandActions[0])];
   size_t index;
   size_t prior;
 
   for (index = 0; index < sizeof(kCommandActions) / sizeof(kCommandActions[0]);
        ++index) {
+    const CommandActionSpec *spec = &kCommandActions[index];
+    CommandPresentationOverride *entries;
+    size_t *entry_count;
+
     resolved_keys[index] = ResolveCommandBindingKeyForContext(
-        ctx, kCommandActions[index].context, kCommandActions[index].default_key);
+        ctx, spec->context, spec->default_key);
     if (resolved_keys[index] < 0)
       return -1;
+
+    if (CommandPresentationEntriesForContext(ctx, spec->context, &entries,
+                                             &entry_count) != 0)
+      return -1;
+    for (size_t entry = 0; entry < *entry_count; ++entry) {
+      if (strcmp(entries[entry].action_id, spec->action_id) == 0 &&
+          !KeySpellsDefault(entries[entry].binding_key, spec->default_key) &&
+          !ProfileHasCommandBinding(ctx, spec->context, entries[entry].binding_key,
+                                    spec->default_key))
+        return -1;
+    }
 
     for (prior = 0; prior < index; ++prior) {
       if (strcmp(kCommandActions[prior].context, kCommandActions[index].context) ==

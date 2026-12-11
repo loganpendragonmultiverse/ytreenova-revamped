@@ -217,6 +217,7 @@ Archive-backed copy/move keeps the same destination model even when extraction o
 Only real safety prompts may follow the name and destination prompts, such as overwrite/replace conflicts or creating a missing destination directory.
 Overwrite/replace conflicts show source and destination size/time facts when available so you can see whether the destination is newer/older or bigger/smaller before answering.
 These facts describe the original files or archive members. `Y` replaces one file, `N` skips it, `A` replaces all conflicts in the current batch, and `Q` or `Esc` aborts. `J` compares the exact pending pair and returns to the same unresolved decision, preserving names and tagged selection.
+For regular filesystem Copy and Move conflicts, `G` suggests an editable alternate name such as `name.1.ext`. The existing file keeps its name. Esc returns to the conflict. This action needs hard-link support in the destination filesystem.
 Directory copy/move starts after the destination is accepted; there is no extra copy-now or move-now confirmation.
 
 ## topic:vi-keys
@@ -261,7 +262,7 @@ Profile settings, command labels, themes, and reload all live here.
 #### Related files
 
 `ytnova.conf` owns profile settings.
-`commands.conf` owns user command labels and bindings.
+`commands.conf` owns user command labels and bindings. For example, add `F11 | F11 | Compare | ACTION_COMPARE_FILE |` under `[FILE]` to bind F11 to Compare.
 `themes.conf` owns theme selection and theme-role overrides.
 
 ## topic:theming
@@ -312,6 +313,7 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 * **Filesystem changes**: `Attributes`, `Rename`, `Delete`, `Makedir`, and `New File` change metadata or create/remove entries. `Log` adds or reloads a logged root.
 * **Working-set control**: `Tag`, `Untag`, and `I` / `Invert Tags` define the set that later bulk commands consume. `I` flips tags only on filter-matching visible files in the selected directory.
 * **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command. For a single directory, `Archive` suggests an editable `directory.tar` filename.
+* **Sync and Pathcopy**. `Y` previews a one-way directory update to an existing local destination using optional rsync. Review the plan and press Enter to apply or Esc to cancel. The directories must be distinct and neither can contain the other. Destination-only files stay in place. `Ctrl+Y` copies the directory with its path relative to the logged root.
 * **Cross-surface actions**: `Compare` hands off to the compare flow, `Execute` runs a shell command with the current path, `Volume` switches logged volumes, `Dotfiles` toggles hidden entries, and `Quit` leaves ytnova.
 
 ## topic:file
@@ -339,6 +341,7 @@ It owns file navigation, file-scoped commands, tagged actions, and export entry 
   for both `V` (View) and `Ctrl+V` (View tagged). This setting takes precedence
   over `PAGER` and `TAGGEDVIEWER` for those commands.
 * **Transfer**: `Copy`, `Move`, and `Pathcopy` operate on the selected file. `Copy tagged` and `Move tagged` apply the same target rules to the tagged set.
+* **Tagged rename**. `Ctrl+R` previews changes to regular files on Linux when atomic no-replace is available. Use the usual wildcard pattern, `@number:item-#.*` for numbering, or `@lower:*` and `@upper:*` for ASCII case changes. Press Y to apply, N to skip, A to apply the remaining changes, or Esc to stop.
 * **Working-set control**: `Tag`, `Untag`, `Tag all`, `Untag all`, and `I` / `Invert Tags` build or clear the set that later bulk commands consume. `I` flips tags only on matching visible files in the active list; Showall and Global limit it to their current result sets.
 * **List control**: `Filter`, `Sort`, `Jump`, and `Dotfiles` change how the current file list is projected. The filter prompt still owns the tagged-only scope toggle on `Tab`.
 * **Metadata and creation**: `Attributes`, `Rename`, `Delete`, and `New File` edit file state. `Log` opens `Log Path:` prefilled with the selected path; it accepts directories and recognized archive files only.
@@ -798,7 +801,7 @@ The split-directory page combines split-only rules with the active directory-foo
 
 #### Split directory commands
 
-The active split-directory panel uses the same command families as Directory Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Filter`, `Global`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Makedir`, `New File`, `Pipe`, `Quit`, `Rename`, `Showall`, `Tag`, `Untag`, `MoveDir`, `Output`, `Execute`, `Archive`, `Jump`, and `Dotfiles`.
+The active split-directory panel uses the same command families as Directory Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Filter`, `Global`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Makedir`, `New File`, `Pipe`, `Quit`, `Rename`, `Showall`, `Tag`, `Untag`, `MoveDir`, `Output`, `Execute`, `Archive`, `Sync`, `Pathcopy`, `Jump`, and `Dotfiles`.
 The difference from one-panel Directory Mode is only panel targeting: prompt defaults point at the inactive panel where that makes sense, and `Filter` still owns the tagged-only toggle on `Tab`.
 
 ## topic:f8-file

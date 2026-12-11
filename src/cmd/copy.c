@@ -51,9 +51,11 @@ typedef struct CopyOperation {
   char from_dir[PATH_LENGTH + 1];
   char to_path[PATH_LENGTH + 1];
   char abs_path[PATH_LENGTH + 1];
+  char alternate_name[PATH_LENGTH + 1];
 } CopyOperation;
 
 #define COPY_ARCHIVE_SKIPPED 2
+#define COPY_GENERATED 3
 static int CopyHandleConflict(CopyOperation *op, const TransferEndpoint *destination);
 
 static int CopyAssignPath(char *dest, size_t dest_size, const char *src) {
@@ -509,6 +511,7 @@ static int CopyHandleConflict(CopyOperation *op, const TransferEndpoint *destina
       return -1;
     }
     request.destination = *destination;
+    request.alternate_name = NULL;
     conflict_res = op->conflict_cb(op->ctx, &request, op->overwrite_mode);
 
     if (conflict_res == CONFLICT_ABORT) {
@@ -522,11 +525,29 @@ static int CopyHandleConflict(CopyOperation *op, const TransferEndpoint *destina
   return 0;
 }
 
-static int CopyReplaceExistingDestination(CopyOperation *op) {
-  TransferEndpoint destination;
+static int CopyResolveFilesystemConflict(CopyOperation *op) {
+  int decision;
+  DiskConflictOptions options = {op->to_path, op->alternate_name,
+                                 op->overwrite_mode, op->conflict_cb,
+                                 GENERATED_COPY};
 
-  if (TransferEndpoint_FromDisk(&destination, op->to_path) != 0)
-    return -1;
+  if ((op->overwrite_mode && *op->overwrite_mode == CONFLICT_ALL) ||
+      !op->conflict_cb)
+    return 0;
+  decision = ResolveDiskTransferConflict(op->ctx, op->source_stats,
+                                         op->source_file, &options);
+  if (decision == CONFLICT_ABORT)
+    return COPY_CONFLICT_ABORTED;
+  if (decision == CONFLICT_SKIP)
+    return 1;
+  if (decision == CONFLICT_GENERATED) {
+    op->to_file = op->alternate_name;
+    return COPY_GENERATED;
+  }
+  return 0;
+}
+
+static int CopyReplaceExistingDestination(CopyOperation *op) {
   if (op->target.dest_dir_entry) {
     FileEntry *dest_file_entry;
     int conflict_res;
@@ -537,7 +558,7 @@ static int CopyReplaceExistingDestination(CopyOperation *op) {
       return 0;
     }
 
-    conflict_res = CopyHandleConflict(op, &destination);
+    conflict_res = CopyResolveFilesystemConflict(op);
     if (conflict_res != 0) {
       return conflict_res;
     }
@@ -561,7 +582,7 @@ static int CopyReplaceExistingDestination(CopyOperation *op) {
     }
     close(existing_fd);
 
-    conflict_res = CopyHandleConflict(op, &destination);
+    conflict_res = CopyResolveFilesystemConflict(op);
     if (conflict_res != 0) {
       return conflict_res;
     }
@@ -701,17 +722,19 @@ CopyOutcome CopyFileDetailed(ViewContext *ctx, Statistic *statistic_ptr,
       result = COPY_ABORTED;
     ESCAPE;
   }
-  if (replace_result > 0) {
+  if (replace_result > 0 && replace_result != COPY_GENERATED) {
     result = COPY_SKIPPED;
     ESCAPE;
   }
 
-  if (!CopyFileContent(ctx, op.to_path, op.from_path, statistic_ptr)) {
+  if (replace_result == COPY_GENERATED ||
+      !CopyFileContent(ctx, op.to_path, op.from_path, statistic_ptr)) {
     /* File copied */
     /*-------------*/
 
     /* Suppress chmod for symbolic links as it targets the link destination */
-    if (!S_ISLNK(fe_ptr->stat_struct.st_mode)) {
+    if (replace_result != COPY_GENERATED &&
+        !S_ISLNK(fe_ptr->stat_struct.st_mode)) {
       if (chmod(op.to_path, fe_ptr->stat_struct.st_mode) == -1) {
         /* WARNING( "Can't chmod file*\"%s\"*to mode %s*IGNORED", to_path,
          * GetAttributes(fe_ptr->stat_struct.st_mode, buffer) ); */

@@ -792,6 +792,7 @@ typedef union {
   struct {
     char *new_name;
     BOOL confirm;
+    void *batch_state;
   } rename;
   struct {
     DirEntry *dest_dir_entry;
@@ -1050,6 +1051,7 @@ typedef struct {
   char action_id[COMMAND_PRESENTATION_ACTION_ID_LENGTH];
   char shown[COMMAND_PRESENTATION_SHOWN_LENGTH];
   char label[COMMAND_PRESENTATION_LABEL_LENGTH];
+  int binding_key;
 } CommandPresentationOverride;
 
 typedef struct {
@@ -1102,6 +1104,8 @@ extern int ConfigPaths_ResolveLoadedOrBootstrapPath(const ViewContext *ctx,
                                                     size_t path_size,
                                                     BOOL allow_cwd_fallback);
 typedef int (*AtomicFileWriteCallback)(FILE *fp, void *user_data);
+extern int AtomicFileWriteNew(const char *path, AtomicFileWriteCallback writer,
+                                void *user_data);
 extern int AtomicFileWrite(const char *path, AtomicFileWriteCallback writer,
                            void *user_data);
 

@@ -117,19 +117,6 @@ static int MoveLogDestination(ViewContext *ctx, const char *to_path,
   return 0;
 }
 
-static int MoveResolveConflict(ViewContext *ctx, const Statistic *stats,
-                                const FileEntry *source, const char *destination,
-                                int *mode_flags, ConflictCallback callback) {
-  TransferConflictRequest request;
-
-  if (TransferEndpoint_FromFile(&request.source, stats, source) != 0 ||
-      TransferEndpoint_FromDisk(&request.destination, destination) != 0) {
-    MESSAGE(ctx, "Cannot resolve transfer conflict endpoints");
-    return CONFLICT_ABORT;
-  }
-  return callback(ctx, &request, mode_flags);
-}
-
 static Statistic *MoveResolveTargetStats(ViewContext *ctx, const char *path,
                                           Statistic *source_stats) {
   struct Volume *volume = Volume_GetByPath(ctx, path);
@@ -160,8 +147,11 @@ static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
   char abs_path[PATH_LENGTH + 1];
   char from_dir[PATH_LENGTH + 1];
   int force = 1; /* Force delete for overwrite */
-  int conflict_res;
+  int conflict_res = CONFLICT_OVERWRITE;
   int written;
+  char alternate_name[PATH_LENGTH + 1];
+  DiskConflictOptions conflict_options = {to_path, alternate_name,
+                                          overwrite_mode, cb, GENERATED_MOVE};
 
   /* Context-Aware Variables */
   DirEntry *target_tree = NULL;
@@ -263,8 +253,7 @@ static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
       /* file exists */
       /*-------------*/
       if (!(overwrite_mode && *overwrite_mode == CONFLICT_ALL) && cb) {
-        conflict_res = MoveResolveConflict(ctx, s, fe_ptr, to_path,
-                                            overwrite_mode, cb);
+        conflict_res = ResolveDiskTransferConflict(ctx, s, fe_ptr, &conflict_options);
         if (conflict_res == CONFLICT_ABORT) {
           result = -1;
           ESCAPE;
@@ -275,7 +264,8 @@ static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
         }
       }
 
-      (void)DeleteFile(
+      if (conflict_res != CONFLICT_GENERATED)
+        (void)DeleteFile(
           ctx, dest_file_entry,
           (overwrite_mode && (*overwrite_mode == 1 || *overwrite_mode == 2))
               ? &force
@@ -288,8 +278,7 @@ static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
       close(existing_fd);
 
       if (!(overwrite_mode && *overwrite_mode == CONFLICT_ALL) && cb) {
-        conflict_res = MoveResolveConflict(ctx, s, fe_ptr, to_path,
-                                            overwrite_mode, cb);
+        conflict_res = ResolveDiskTransferConflict(ctx, s, fe_ptr, &conflict_options);
         if (conflict_res == CONFLICT_ABORT) {
           result = -1;
           ESCAPE;
@@ -300,7 +289,7 @@ static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
         }
       }
 
-      if (unlink(to_path)) {
+      if (conflict_res != CONFLICT_GENERATED && unlink(to_path)) {
         /* MESSAGE( "Can't unlink*\"%s\"*%s", to_path, strerror(errno) ); */
         ESCAPE;
       }
@@ -309,7 +298,7 @@ static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
     }
   }
 
-  if (!Move(ctx, to_path, from_path)) {
+  if (conflict_res == CONFLICT_GENERATED || !Move(ctx, to_path, from_path)) {
     /* File moved */
     /*-----------*/
 
@@ -321,7 +310,9 @@ static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
     *source_removed = TRUE;
 
     if (dest_dir_entry &&
-        MoveLogDestination(ctx, to_path, to_file, dest_dir_entry,
+        MoveLogDestination(ctx, to_path,
+                            conflict_res == CONFLICT_GENERATED ? alternate_name : to_file,
+                            dest_dir_entry,
                             target_stats_ptr, s, new_fe_ptr) != 0)
       ESCAPE;
 

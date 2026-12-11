@@ -39,6 +39,8 @@ TransferDestinationStatus TransferResolveArchiveDestination(
 typedef struct {
   TransferEndpoint source;
   TransferEndpoint destination;
+  /* Optional PATH_LENGTH + 1 byte output for an alternate basename. */
+  char *alternate_name;
 } TransferConflictRequest;
 
 int TransferEndpoint_FromDisk(TransferEndpoint *endpoint, const char *path);

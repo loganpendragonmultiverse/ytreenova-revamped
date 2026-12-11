@@ -14,6 +14,7 @@
 #define CONFLICT_SKIP 0
 #define CONFLICT_OVERWRITE 1
 #define CONFLICT_ALL 2
+#define CONFLICT_GENERATED 3
 #define CONFLICT_ABORT -1
 
 /* Callback Type Definition */
@@ -22,6 +23,23 @@ typedef int (*ConflictCallback)(ViewContext *ctx,
                                 int *mode_flags);
 typedef int (*ChoiceCallback)(ViewContext *ctx, const char *prompt,
                               const char *choices);
+
+typedef enum {
+  GENERATED_COPY,
+  GENERATED_MOVE
+} GeneratedTransferMode;
+
+typedef struct {
+  char *destination;
+  char *alternate_name;
+  int *mode_flags;
+  ConflictCallback callback;
+  GeneratedTransferMode operation;
+} DiskConflictOptions;
+
+int ResolveDiskTransferConflict(ViewContext *ctx, const Statistic *stats,
+                               const FileEntry *source,
+                               const DiskConflictOptions *options);
 
 /* attributes.c */
 extern int ChangeOwnership(const char *path, uid_t new_uid, gid_t new_gid,
@@ -205,6 +223,8 @@ extern void Profile_ClearCommandRuntime(ViewContext *ctx);
 extern int ResolveCommandBindingKeyForContext(const ViewContext *ctx,
                                               const char *context,
                                               int default_key);
+extern BOOL ProfileHasCommandBinding(const ViewContext *ctx, const char *context,
+                                      int binding_key, int default_key);
 extern int ResolveUserActionBindingKey(const ViewContext *ctx, BOOL is_dir,
                                        int default_key);
 extern int ValidateCommandsFile(const char *filename);
@@ -212,6 +232,8 @@ extern int ReadCommandsFile(ViewContext *ctx, const char *filename);
 extern int LoadConfiguredCommands(ViewContext *ctx);
 extern int CommandActionDefaultKeyCode(const char *context,
                                        const char *action_id);
+extern int CommandActionMappedKey(const char *context, int default_key);
+extern YtreeNovaAction CommandActionFromMappedKey(int key);
 extern int CommandKeyCodeToToken(int key_code, char *token, size_t token_size);
 #ifdef COLOR_SUPPORT
 extern int ReadThemeFile(ViewContext *ctx, const char *filename,

@@ -18,6 +18,7 @@
 #include "ytnova_appstate_volume.h"
 #include "ytnova_appstate_window.h"
 #include "ytnova_cmd.h"
+#include "ytnova_batch_rename.h"
 #include "ytnova_fs.h"
 #include "ytnova_runtime_launch.h"
 #include "ytnova_panel_anchor.h"
@@ -1413,6 +1414,10 @@ static BOOL HandleTaggedMutationDispatchAction(
         FileTags_IsMatchingTaggedFiles(ctx)) {
       *need_dsp_help_ptr = TRUE;
 
+      if (ctx->view_mode != ARCHIVE_MODE) {
+        *maybe_change_x_step_ptr = UI_BatchRenameTagged(ctx, dir_entry);
+        return TRUE;
+      }
       if (GetRenameParameter(ctx, NULL, new_name))
         return FALSE;
 

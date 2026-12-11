@@ -17,6 +17,7 @@
 #include "ytnova_appstate_panel.h"
 #include "ytnova_appstate_session.h"
 #include "ytnova_cmd.h"
+#include "ytnova_directory_sync.h"
 #include "ytnova_fs.h"
 #include "ytnova_panel_anchor.h"
 #include "ytnova_split_transition.h"
@@ -1115,7 +1116,17 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       dir_entry = HandleDirCopyMove(ctx, dir_entry, FALSE, FALSE, &need_dsp_help);
       break;
     case ACTION_CMD_Y:
-      dir_entry = HandleDirCopyMove(ctx, dir_entry, FALSE, TRUE, &need_dsp_help);
+      if (ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE) {
+        UI_SyncDirectory(ctx, dir_entry);
+        RefreshView(ctx, dir_entry);
+        need_dsp_help = TRUE;
+      } else {
+        dir_entry = HandleDirCopyMove(ctx, dir_entry, FALSE, TRUE, &need_dsp_help);
+      }
+      break;
+    case ACTION_CMD_TAGGED_Y:
+      if (ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE)
+        dir_entry = HandleDirCopyMove(ctx, dir_entry, FALSE, TRUE, &need_dsp_help);
       break;
     case ACTION_CMD_V:
       dir_entry = HandleDirCopyMove(ctx, dir_entry, TRUE, FALSE, &need_dsp_help);

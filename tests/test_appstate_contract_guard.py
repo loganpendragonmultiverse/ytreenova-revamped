@@ -8565,31 +8565,31 @@ def test_dir_nav_dir_entry_viewports_commit_through_appstate_helper() -> None:
 def test_dir_tag_dir_entry_viewports_commit_through_appstate_helper() -> None:
     dir_tags = Path("src/ui/dir_tags.c").read_text(encoding="utf-8")
     mutation = re.compile(
-        r"\bdir_entry->(?:cursor_pos|start_file)\s*(?:[+*/%-]?=|\+\+|--)"
+        r"->(?:cursor_pos|start_file)\s*(?:[+*/%-]?=|\+\+|--)"
     )
     helper_call = re.compile(
-        r"AppStateCommitDirEntryFileViewport\(\s*dir_entry,\s*0,\s*(-?1|0)\s*\)"
+        r"AppStateCommitDirEntryFileViewport\(\s*(?:directory|dir_entry),\s*0,\s*(-?1|0)\s*\)"
     )
+    assert not mutation.search(dir_tags)
 
     expectations = {
-        "HandleTagDir": "-1",
-        "HandleTagAllDirs": "-1",
+        "RefreshDirectoryTags": "-1",
+        "HandleTagDir": None,
+        "HandleTagAllDirs": None,
         "HandleInvertDirTags": "-1",
         "HandleDirTaggedOnlyToggle": "0",
     }
-    for function_name, cursor_pos in expectations.items():
-        function_start = dir_tags.index(f"{function_name}(")
-        candidates = [
-            candidate
-            for marker in ["\nvoid ", "\nstatic void ", "\nBOOL "]
-            if (candidate := dir_tags.find(marker, function_start + 1)) >= 0
-        ]
-        next_function = min(candidates) if candidates else len(dir_tags)
-        function_body = dir_tags[function_start:next_function]
-        assert not mutation.search(function_body)
-        matches = helper_call.findall(function_body)
-        assert matches == [cursor_pos]
 
+    for function_name, cursor_pos in expectations.items():
+        start = dir_tags.index(f"{function_name}(")
+        following = dir_tags[start + 1 :]
+        next_definition = re.search(r"\n(?:static )?(?:void|BOOL) ", following)
+        body = following[:next_definition.start()] if next_definition else following
+        if cursor_pos is None:
+            assert re.search(r"\bRefreshDirectoryTags\(\s*ctx,\s*p,\s*dir_entry\s*\)", body)
+            assert not helper_call.search(body)
+        else:
+            assert helper_call.findall(body) == [cursor_pos]
 
 def test_panel_file_anchor_clears_route_through_appstate_helper() -> None:
     header = Path("include/ytnova_appstate_panel.h").read_text(encoding="utf-8")
@@ -9798,22 +9798,23 @@ def test_ui_tag_payload_commits_route_through_appstate_helper() -> None:
     assert 'include "ytnova_appstate_volume.h"' in dir_tags
     assert 'include "ytnova_appstate_volume.h"' in file_tags
 
+    assert not direct_tagged_write.search(dir_tags)
+
+    single = dir_tags.index("void HandleTagDir(")
+    all_dirs = dir_tags.index("void HandleTagAllDirs(")
+    invert = dir_tags.index("static void HandleInvertDirTags(")
+    tagged_only = dir_tags.index("static void HandleDirTaggedOnlyToggle(")
+    for body in (
+        dir_tags[single:all_dirs],
+        dir_tags[all_dirs:invert],
+    ):
+        assert re.search(r"\bSetMatchingDirectoryTags\(", body)
+
+    shared = dir_tags.index("static void SetMatchingDirectoryTags(")
+    refresh = dir_tags.index("static void RefreshDirectoryTags(")
     dir_tag_bodies = [
-        dir_tags[
-            dir_tags.index("void HandleTagDir(") : dir_tags.index(
-                "\nvoid HandleTagAllDirs"
-            )
-        ],
-        dir_tags[
-            dir_tags.index("void HandleTagAllDirs(") : dir_tags.index(
-                "\nstatic void HandleInvertDirTags"
-            )
-        ],
-        dir_tags[
-            dir_tags.index("static void HandleInvertDirTags(") : dir_tags.index(
-                "\nstatic void HandleDirTaggedOnlyToggle"
-            )
-        ],
+        dir_tags[shared:refresh],
+        dir_tags[invert:tagged_only],
     ]
     file_tag_bodies = [
         file_tags[
@@ -9827,7 +9828,6 @@ def test_ui_tag_payload_commits_route_through_appstate_helper() -> None:
     for tag_body in dir_tag_bodies + file_tag_bodies:
         assert not direct_tagged_write.search(tag_body)
         assert "AppStateCommitDirEntryTaggedPayload(" in tag_body
-
 
 def test_file_tag_payload_commits_route_through_appstate_helper() -> None:
     ctrl_file_ops = Path("src/ui/ctrl_file_ops.c").read_text(encoding="utf-8")

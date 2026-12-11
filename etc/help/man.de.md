@@ -207,6 +207,7 @@ Tagged Copy/Move benutzt dieselbe Zielsprache wie Einzelelemente.
 Pathcopy nutzt denselben Zwei-Prompt-Fluss, bewahrt aber den Pfad relativ zur aktuellen Volume-Wurzel.
 Split kann das Verzeichnis des inaktiven Panels als Standardziel vorbelegen; du darfst diesen Wert trotzdem vor dem Start ändern.
 Nach Namens- und Zielprompt dürfen nur echte Sicherheitsabfragen folgen, etwa Überschreibkonflikte oder das Erzeugen eines fehlenden Zielverzeichnisses.
+Bei Konflikten regulärer Dateien schlägt `G` einen änderbaren Alternativnamen wie `name.1.ext` vor. Die vorhandene Datei bleibt erhalten. Esc kehrt zum Konflikt zurück. Das Zieldateisystem muss Hardlinks unterstützen.
 
 ## topic:vi-keys
 
@@ -250,7 +251,7 @@ Profilwerte, Befehlslabels, Themes und Reload leben hier zusammen.
 #### Relevante Dateien
 
 `ytnova.conf` besitzt Profileinstellungen.
-`commands.conf` besitzt Benutzerbefehle, Labels und Bindungen.
+`commands.conf` besitzt Benutzerbefehle, Labels und Bindungen. Unter `[FILE]` belegt `F11 | F11 | Compare | ACTION_COMPARE_FILE |` die Taste F11 mit Compare.
 `themes.conf` besitzt Theme-Auswahl und Theme-Rollenüberschreibungen.
 
 ## topic:theming
@@ -300,6 +301,7 @@ Er besitzt Verzeichnisnavigation, Baumaufbau und verzeichnisbezogene Befehle.
 * **Dateisystemänderungen**: `Attributes`, `Rename`, `Delete`, `Makedir`, `New File` und `Log` ändern Metadaten oder fügen geloggte Wurzeln hinzu.
 * **Arbeitsmengensteuerung**: `Tag`, `Untag` und `Invert Tags` definieren die Menge für spätere Sammelbefehle.
 * **Transfer und Export**: `Copy`, `MoveDir`, `Output`, `Pipe` und `Archive` arbeiten auf dem gewählten Zweig oder dem getaggten Satz.
+* **Sync und Pathcopy**. `Y` zeigt eine Vorschau für eine einseitige Aktualisierung eines vorhandenen lokalen Zielverzeichnisses mit rsync. Enter übernimmt, Esc bricht ab. Die Verzeichnisse müssen verschieden sein und dürfen nicht ineinanderliegen. Zusätzliche Zieldateien bleiben erhalten. `Ctrl+Y` kopiert das Verzeichnis mit seinem Pfad relativ zur Volume-Wurzel.
 * **Oberflächenwechsel**: `Compare`, `Execute`, `Volume`, `Dotfiles` und `Quit` reichen in andere Abläufe oder Sitzungszustände über.
 
 ## topic:file
@@ -324,6 +326,7 @@ Er besitzt Dateinavigation, dateibezogene Befehle, Tag-Aktionen und Export-Einst
 
 * **Inspektion**: `View`, `Hex` und `Edit` öffnen die aktuelle Datei im Pager, Hex-Viewer oder Editor.
 * **Transfer**: `Copy`, `Move` und `Pathcopy` arbeiten auf der gewählten Datei; `Copy tagged` und `Move tagged` benutzen dieselben Zielregeln für den markierten Satz.
+* **Markierte Dateien umbenennen**. `Ctrl+R` zeigt unter Linux eine Vorschau für reguläre Dateien, wenn das Dateisystem atomares Umbenennen ohne Ersetzen unterstützt. Außer Platzhaltern sind `@number:item-#.*`, `@lower:*` und `@upper:*` verfügbar. Y übernimmt, N überspringt, A übernimmt den Rest, Esc beendet.
 * **Arbeitsmengensteuerung**: `Tag`, `Untag`, `Tag all`, `Untag all` und `Invert Tags` bauen oder leeren den Satz für spätere Sammelbefehle.
 * **Listensteuerung**: `Filter`, `Sort`, `Jump` und `Dotfiles` ändern die Projektion der sichtbaren Liste. Der Filterprompt besitzt weiter den Tagged-only-Schalter auf `Tab`.
 * **Metadaten und Erzeugung**: `Attributes`, `Rename`, `Delete` und `New File` ändern Dateistatus. `Log` öffnet `Log Path:` mit dem gewählten Pfad und akzeptiert nur Verzeichnisse und erkannte Archivdateien.
@@ -772,7 +775,7 @@ Die Split-Directory-Seite verbindet die gemeinsamen Split-Regeln mit der aktiven
 
 #### Split-Directory-Befehle
 
-Das aktive Split-Directory-Panel benutzt dieselben Befehlsfamilien wie Directory Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Filter`, `Global`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Makedir`, `New File`, `Pipe`, `Rename`, `Showall`, `Tag`, `Untag`, `MoveDir`, `Output`, `Execute`, `Archive`, `Jump` und `Dotfiles`.
+Das aktive Split-Directory-Panel benutzt dieselben Befehlsfamilien wie Directory Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Filter`, `Global`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Makedir`, `New File`, `Pipe`, `Rename`, `Showall`, `Tag`, `Untag`, `MoveDir`, `Output`, `Execute`, `Archive`, `Sync`, `Pathcopy`, `Jump` und `Dotfiles`.
 Der Unterschied zum Ein-Panel-Directory-Mode liegt nur in der Zielvorbelegung auf das inaktive Panel; `Filter` besitzt weiterhin den Tagged-only-Schalter auf `Tab`.
 
 ## topic:f8-file

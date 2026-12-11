@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: ytnova 3.2.0\n"
+"Project-Id-Version: ytnova 3.5.0\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -38,6 +38,33 @@ msgstr "INTERNER FEHLER"
 
 msgid "ABOUT"
 msgstr "INFO"
+
+msgid "Sync destination directory:"
+msgstr "Zielverzeichnis für den Abgleich:"
+
+msgid "Sync preview (no deletions)"
+msgstr "Abgleichvorschau (ohne Löschen)"
+
+msgid "apply sync"
+msgstr "abgleichen"
+
+msgid "Source:"
+msgstr "Quelle:"
+
+msgid "Destination:"
+msgstr "Ziel:"
+
+msgid "Directory sync complete"
+msgstr "Verzeichnisabgleich abgeschlossen"
+
+msgid "Directory sync has no updates"
+msgstr "Keine Änderungen für den Verzeichnisabgleich"
+
+msgid "Directory sync incomplete. Completed transfers remain."
+msgstr "Verzeichnisabgleich unvollständig. Abgeschlossene Übertragungen bleiben erhalten."
+
+msgid "Sync plan changed or could not be verified. Preview again."
+msgstr "Der Plan hat sich geändert oder konnte nicht geprüft werden. Vorschau erneut öffnen."
 
 msgid "PRESS ENTER"
 msgstr "ENTER DRÜCKEN"

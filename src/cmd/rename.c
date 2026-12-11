@@ -7,6 +7,8 @@
 
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
+#include "ytnova_batch_rename.h"
+#include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -167,8 +169,9 @@ int RenameDirectory(ViewContext *ctx, DirEntry *de_ptr, const char *new_name) {
   return (result);
 }
 
-int RenameFile(ViewContext *ctx, FileEntry *fe_ptr, const char *new_name,
-               FileEntry **new_fe_ptr) {
+static int RenameFileWithPolicy(ViewContext *ctx, FileEntry *fe_ptr,
+                                const char *new_name, FileEntry **new_fe_ptr,
+                                BOOL no_replace) {
   DirEntry *de_ptr;
   FileEntry *fen_ptr;
   char from_path[PATH_LENGTH + 1];
@@ -222,18 +225,26 @@ int RenameFile(ViewContext *ctx, FileEntry *fe_ptr, const char *new_name,
     return -1;
   }
 
-  if (access(from_path, W_OK)) {
+  if (no_replace) {
+#if defined(__linux__) && defined(RENAME_NOREPLACE)
+    if (renameat2(AT_FDCWD, from_path, AT_FDCWD, to_path, RENAME_NOREPLACE))
+      return -1;
+#else
     return -1;
-  }
-
-  if (!RenameFileEntry(to_path, from_path)) {
+#endif
+    stat_struct = fe_ptr->stat_struct;
+  } else {
+    if (access(from_path, W_OK) || RenameFileEntry(to_path, from_path))
+      return -1;
     /* Rename successful */
     /*--------------------*/
 
     if (STAT_(to_path, &stat_struct)) {
       return -1;
     }
+  }
 
+  {
     /* FIX: Added +1 to allocation for null terminator */
     new_name_len = strlen(new_name);
     fen_ptr = (FileEntry *)xmalloc(sizeof(FileEntry) + new_name_len + 1);
@@ -268,6 +279,20 @@ int RenameFile(ViewContext *ctx, FileEntry *fe_ptr, const char *new_name,
   }
 
   return (result);
+}
+
+int RenameFile(ViewContext *ctx, FileEntry *fe_ptr, const char *new_name,
+               FileEntry **new_fe_ptr) {
+  return RenameFileWithPolicy(ctx, fe_ptr, new_name, new_fe_ptr, FALSE);
+}
+
+int RenameFileNoReplace(ViewContext *ctx, FileEntry *file, const char *new_name,
+                        FileEntry **renamed) {
+  if (!file || !S_ISREG(file->stat_struct.st_mode) || !new_name ||
+      !new_name[0] || strchr(new_name, FILE_SEPARATOR_CHAR) ||
+      strcmp(new_name, ".") == 0 || strcmp(new_name, "..") == 0)
+    return -1;
+  return RenameFileWithPolicy(ctx, file, new_name, renamed, TRUE);
 }
 
 
@@ -305,6 +330,7 @@ int RenameTaggedFiles(ViewContext *ctx, FileEntry *fe_ptr,
   int result = -1;
   char new_name[PATH_LENGTH + 1];
 
+  walking_package->new_fe_ptr = fe_ptr;
   if (BuildFilename(fe_ptr->name,
                     walking_package->function_data.rename.new_name,
                     new_name) == 0) {

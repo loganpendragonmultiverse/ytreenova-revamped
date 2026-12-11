@@ -674,11 +674,101 @@ int NormalizeViKey(const ViewContext *ctx, int ch) {
   return ch;
 }
 
+static YtreeNovaAction DecodeControlAndFunctionKey(const ViewContext *ctx,
+                                                   int ch) {
+  switch (ch) {
+  case 0x01:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_A);
+  case 0x03:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_C);
+  case 0x0B:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_C);
+  case 0x04:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_D);
+  case 0x07:
+    return AppStateValidatedKeyAction(ACTION_NONE);
+  case 0x0E:
+    if (ctx && ctx->preview_mode)
+      return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_DOWN);
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_M);
+  case 0x0F:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_PRINT);
+  case 0x10:
+    if (ctx && ctx->preview_mode)
+      return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_UP);
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_P);
+  case 0x12:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_R);
+  case 0x13:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_S);
+  case 0x16:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_V);
+  case 0x18:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_X);
+  case 0x19:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_Y);
+  case 0x1A:
+    return AppStateValidatedKeyAction(ACTION_CMD_I);
+
+#ifdef KEY_F
+  case KEY_F(1):
+    return AppStateValidatedKeyAction(ACTION_HELP);
+  case KEY_F(8):
+    return AppStateValidatedKeyAction(ctx && ctx->preview_mode ? ACTION_PREVIEW_SPLIT : ACTION_SPLIT_SCREEN);
+  case KEY_F(SHIFT_F8_TERMINFO_OFFSET):
+    return AppStateValidatedKeyAction(
+        (ctx && ctx->is_split_screen) ? ACTION_SWAP_PANELS
+                                                           : ACTION_NONE);
+  case KEY_F(7):
+    return AppStateValidatedKeyAction(ACTION_VIEW_PREVIEW);
+  case KEY_F(6):
+    return AppStateValidatedKeyAction(ACTION_TOGGLE_STATS);
+  case KEY_F(5):
+    return AppStateValidatedKeyAction(ACTION_REFRESH);
+  case KEY_F(10):
+    return AppStateValidatedKeyAction(ACTION_EDIT_CONFIG);
+#endif
+#ifdef KEY_SF
+  case KEY_SF:
+    return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_DOWN);
+#endif
+#ifdef KEY_SR
+  case KEY_SR:
+    return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_UP);
+#endif
+#ifdef KEY_SHOME
+  case KEY_SHOME:
+    return AppStateValidatedKeyAction(ACTION_PREVIEW_HOME);
+#endif
+#ifdef KEY_SEND
+  case KEY_SEND:
+    return AppStateValidatedKeyAction(ACTION_PREVIEW_END);
+#endif
+#ifdef KEY_SPREVIOUS
+  case KEY_SPREVIOUS:
+    return AppStateValidatedKeyAction(ACTION_PREVIEW_PAGE_UP);
+#endif
+#ifdef KEY_SNEXT
+  case KEY_SNEXT:
+    return AppStateValidatedKeyAction(ACTION_PREVIEW_PAGE_DOWN);
+#endif
+
+  default:
+    return AppStateValidatedKeyAction(ACTION_NONE);
+  }
+}
+
 YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   BOOL vi_keys_enabled = IsViKeysEnabled(ctx);
   ViewFocus active_focus = AppStateResolveActivePanelFocus(ctx);
   if (!AppStateValidatedDispatchSurface("surface.key-decode-input-dispatch"))
     return ACTION_NONE;
+
+  YtreeNovaAction mapped = CommandActionFromMappedKey(ch);
+  if (mapped == ACTION_CMD_G && IsGlobalAllVolumesFileView(ctx))
+    return AppStateValidatedKeyAction(ACTION_NONE);
+  if (mapped != ACTION_NONE)
+    return AppStateValidatedKeyAction(mapped);
 
   if (vi_keys_enabled)
     ch = ViKey(ch);
@@ -858,57 +948,6 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   case '`':
     return AppStateValidatedKeyAction(ACTION_TOGGLE_HIDDEN);
 
-  case 0x01:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_A);
-  case 0x03:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_C);
-  case 0x0B:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_C);
-  case 0x04:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_D);
-  case 0x07:
-    return AppStateValidatedKeyAction(ACTION_NONE);
-  case 0x0E:
-    if (ctx && ctx->preview_mode)
-      return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_DOWN);
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_M);
-  case 0x0F:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_PRINT);
-  case 0x10:
-    if (ctx && ctx->preview_mode)
-      return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_UP);
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_P);
-  case 0x12:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_R);
-  case 0x13:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_S);
-  case 0x16:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_V);
-  case 0x18:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_X);
-  case 0x19:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_Y);
-  case 0x1A:
-    return AppStateValidatedKeyAction(ACTION_CMD_I);
-
-#ifdef KEY_F
-  case KEY_F(1):
-    return AppStateValidatedKeyAction(ACTION_HELP);
-  case KEY_F(8):
-    return AppStateValidatedKeyAction(ctx && ctx->preview_mode ? ACTION_PREVIEW_SPLIT : ACTION_SPLIT_SCREEN);
-  case KEY_F(SHIFT_F8_TERMINFO_OFFSET):
-    return AppStateValidatedKeyAction(
-        (ctx && ctx->is_split_screen) ? ACTION_SWAP_PANELS
-                                                           : ACTION_NONE);
-  case KEY_F(7):
-    return AppStateValidatedKeyAction(ACTION_VIEW_PREVIEW);
-  case KEY_F(6):
-    return AppStateValidatedKeyAction(ACTION_TOGGLE_STATS);
-  case KEY_F(5):
-    return AppStateValidatedKeyAction(ACTION_REFRESH);
-  case KEY_F(10):
-    return AppStateValidatedKeyAction(ACTION_EDIT_CONFIG);
-#endif
   case 'j':
     if (!vi_keys_enabled && ctx) {
       if (active_focus == FOCUS_TREE)
@@ -926,33 +965,8 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
     }
     return AppStateValidatedKeyAction(ACTION_NONE);
 
-#ifdef KEY_SF
-  case KEY_SF:
-    return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_DOWN);
-#endif
-#ifdef KEY_SR
-  case KEY_SR:
-    return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_UP);
-#endif
-#ifdef KEY_SHOME
-  case KEY_SHOME:
-    return AppStateValidatedKeyAction(ACTION_PREVIEW_HOME);
-#endif
-#ifdef KEY_SEND
-  case KEY_SEND:
-    return AppStateValidatedKeyAction(ACTION_PREVIEW_END);
-#endif
-#ifdef KEY_SPREVIOUS
-  case KEY_SPREVIOUS:
-    return AppStateValidatedKeyAction(ACTION_PREVIEW_PAGE_UP);
-#endif
-#ifdef KEY_SNEXT
-  case KEY_SNEXT:
-    return AppStateValidatedKeyAction(ACTION_PREVIEW_PAGE_DOWN);
-#endif
-
   default:
-    return AppStateValidatedKeyAction(ACTION_NONE);
+    return DecodeControlAndFunctionKey(ctx, ch);
   }
 }
 

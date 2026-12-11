@@ -36,11 +36,15 @@ int BuildFilename(char *in_filename, char *pattern, char *out_filename) {
   char *d = out_filename;
 
   while (*p) {
+    if ((size_t)(d - out_filename) >= PATH_LENGTH)
+      goto overflow;
     if (*p == '*') {
       char next_char = *(p + 1);
       if (next_char == '\0') {
         /* Optimization: pattern ends with *, copy rest of source */
         size_t remaining_len = strlen(s);
+        if (remaining_len > PATH_LENGTH - (size_t)(d - out_filename))
+          goto overflow;
         memcpy(d, s, remaining_len + 1);
         return 0;
       }
@@ -56,12 +60,16 @@ int BuildFilename(char *in_filename, char *pattern, char *out_filename) {
 
       if (stop) {
         size_t len = stop - s;
+        if (len > PATH_LENGTH - (size_t)(d - out_filename))
+          goto overflow;
         strncpy(d, s, len);
         d += len;
         s = stop; /* Advance source to the delimiter */
       } else {
         /* Delimiter not found in source, consume remainder */
         size_t remaining_len = strlen(s);
+        if (remaining_len > PATH_LENGTH - (size_t)(d - out_filename))
+          goto overflow;
         memcpy(d, s, remaining_len + 1);
         d += remaining_len;
         s += remaining_len;
@@ -100,6 +108,10 @@ int BuildFilename(char *in_filename, char *pattern, char *out_filename) {
   *d = '\0';
 
   return (0);
+
+overflow:
+  *out_filename = '\0';
+  return -1;
 }
 
 int String_Replace(char *dest, size_t dest_size, const char *src,

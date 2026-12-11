@@ -1528,6 +1528,15 @@ char *GetUserDirAction(const ViewContext *ctx, int chkey, int *pchremap) {
       ctx, CurrentCommandContextName(TRUE, ctx->view_mode), chkey, pchremap);
 }
 
+BOOL ProfileHasCommandBinding(const ViewContext *ctx, const char *context,
+                               int binding_key, int default_key) {
+  int mapped;
+  if (GetUserActionForContext(ctx, context, binding_key, &mapped))
+    return FALSE;
+  return mapped == CommandActionMappedKey(context, default_key) ||
+         mapped == default_key;
+}
+
 int ResolveCommandBindingKeyForContext(const ViewContext *ctx,
                                        const char *context, int default_key) {
   int resolved = default_key;
@@ -1536,6 +1545,7 @@ int ResolveCommandBindingKeyForContext(const ViewContext *ctx,
   if (ctx == NULL || context == NULL || default_key < 0)
     return default_key;
 
+  int mapped_key = CommandActionMappedKey(context, default_key);
   {
     const Dirmenu *dir_head = SelectConstDirmenuHead(ctx, context);
     const Filemenu *file_head = SelectConstFilemenuHead(ctx, context);
@@ -1544,9 +1554,11 @@ int ResolveCommandBindingKeyForContext(const ViewContext *ctx,
       const Dirmenu *node;
 
       for (node = dir_head->next; node != NULL; node = node->next) {
-        if (node->chkey == default_key && node->chremap != default_key)
+        if (node->chkey == default_key && node->chremap != default_key &&
+            node->chremap != mapped_key)
           default_is_active = FALSE;
-        if (node->cmd == NULL && node->chremap == default_key &&
+        if (node->cmd == NULL &&
+            (node->chremap == default_key || node->chremap == mapped_key) &&
             node->chkey != default_key && resolved == default_key)
           resolved = node->chkey;
       }
@@ -1554,9 +1566,11 @@ int ResolveCommandBindingKeyForContext(const ViewContext *ctx,
       const Filemenu *node;
 
       for (node = file_head->next; node != NULL; node = node->next) {
-        if (node->chkey == default_key && node->chremap != default_key)
+        if (node->chkey == default_key && node->chremap != default_key &&
+            node->chremap != mapped_key)
           default_is_active = FALSE;
-        if (node->cmd == NULL && node->chremap == default_key &&
+        if (node->cmd == NULL &&
+            (node->chremap == default_key || node->chremap == mapped_key) &&
             node->chkey != default_key && resolved == default_key)
           resolved = node->chkey;
       }

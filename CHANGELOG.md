@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.5.0
+
+- Preview one-way directory sync before applying it with rsync. Recheck the plan before copying and keep destination-only files. In the filesystem tree, `Y` opens sync and `Ctrl+Y` opens Pathcopy.
+- Review tagged regular-file renames before applying them on Linux. Choose individual files or apply the rest, with optional numbering and ASCII case changes.
+- Press `G` on a supported filesystem copy or move conflict to edit a suggested available name. The alternate destination never overwrites a file.
+- Make contextual `commands.conf` bindings dispatch their named action and show the configured keys in the command footer and contextual help.
+
 ## 3.2.0
 
 - Keep the inactive panel anchored to its directory when a shared-volume refresh inserts or removes earlier entries in the tree.

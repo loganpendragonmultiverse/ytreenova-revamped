@@ -29,7 +29,7 @@
 # Rules:
 # - section headers are stable runtime command-surface IDs, not locale names.
 # - preset selects one packaged read-only preset by stable ID before local rows.
-# - binding is the real input key (single keys or Ctrl+letter chords).
+# - binding is the real input key (single keys, Ctrl+letter chords, or function keys).
 # - shown is the token rendered in footer keybinding/F1 surfaces.
 # - label is plain user-visible text only; do not encode key markup here.
 # - action is the stable internal action ID; do not translate or rename it.
@@ -63,6 +63,8 @@ U | U | Untag | ACTION_UNTAG |
 V | V | Movedir | ACTION_CMD_V |
 O | O | Output | ACTION_CMD_PRINT |
 X | X | Execute | ACTION_CMD_X |
+Y | Y | Sync | ACTION_CMD_Y |
+Ctrl+Y | ^Y | Pathcopy | ACTION_CMD_TAGGED_Y |
 Z | Z | Archive | ACTION_CMD_I |
 / | / | Jump | ACTION_LIST_JUMP |
 ` | ` | Dotfiles | ACTION_TOGGLE_HIDDEN |

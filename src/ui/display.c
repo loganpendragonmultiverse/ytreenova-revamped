@@ -376,6 +376,10 @@ static const FooterCommandSpec dir_footer_standard_specs[] = {
                   "ACTION_CMD_V"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "execute", "X", NULL,
                   "ACTION_CMD_X"),
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "sync", "Y", NULL,
+                  "ACTION_CMD_Y"),
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "pathcopy", "^Y", NULL,
+                  "ACTION_CMD_TAGGED_Y"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "archive", "Z", NULL,
                   "ACTION_CMD_I"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "jump", "/", NULL,
@@ -805,18 +809,15 @@ static void ResolveFooterActionKey(const ViewContext *ctx, BOOL is_dir,
 static void ResolveFooterCommandSpec(const ViewContext *ctx, BOOL is_dir,
                                      const FooterCommandSpec *spec,
                                      ResolvedFooterCommand *resolved) {
-  const CommandPresentationOverride *presentation;
+  const CommandPresentationOverride *presentation =
+      FindCommandPresentationOverride(ctx, is_dir, spec->primary_action_id);
   const char *label = NULL;
 
   memset(resolved, 0, sizeof(*resolved));
   resolved->command.layout = spec->command.layout;
 
-  if (spec->primary_action_id != NULL) {
-    presentation =
-        FindCommandPresentationOverride(ctx, is_dir, spec->primary_action_id);
-    if (presentation != NULL && presentation->label[0] != '\0')
-      label = presentation->label;
-  }
+  if (presentation != NULL && presentation->label[0] != '\0')
+    label = presentation->label;
   if (label == NULL)
     label = spec->command.label;
   if (label != NULL) {
@@ -833,28 +834,27 @@ static void ResolveFooterCommandSpec(const ViewContext *ctx, BOOL is_dir,
                          spec->command.secondary_key, resolved->secondary_key,
                          sizeof(resolved->secondary_key));
   if (spec->secondary_action_id != NULL &&
-      strcmp(spec->secondary_action_id, "ACTION_CMD_TAGGED_C") == 0) {
-    (void)snprintf(resolved->secondary_key, sizeof(resolved->secondary_key),
-                   "%s", "^C");
-  }
-  if (spec->secondary_action_id != NULL &&
       strcmp(spec->secondary_action_id, "ACTION_CMD_TAGGED_M") == 0) {
-    (void)snprintf(resolved->secondary_key, sizeof(resolved->secondary_key),
-                   "%s", ctx != NULL &&
-                                   ctx->terminal_input_capability ==
-                                       TERMINAL_INPUT_KITTY
-                               ? "^M"
-                               : "^N");
-    if (ctx != NULL && ctx->preview_mode &&
-        ctx->terminal_input_capability != TERMINAL_INPUT_KITTY)
-      resolved->secondary_key[0] = '\0';
+    const CommandPresentationOverride *secondary =
+        FindCommandPresentationOverride(ctx, is_dir, spec->secondary_action_id);
+    int default_key = CommandActionDefaultKeyCode(FooterContextName(ctx, is_dir),
+                                                 spec->secondary_action_id);
+    if (secondary == NULL || secondary->binding_key == default_key) {
+      BOOL kitty = ctx->terminal_input_capability == TERMINAL_INPUT_KITTY;
+      (void)snprintf(resolved->secondary_key, sizeof(resolved->secondary_key),
+                     "%s", kitty ? "^M" : ctx->preview_mode ? "" : "^N");
+    }
     resolved->command.layout = UI_COMMAND_LAYOUT_KEY_PREFIX;
   }
   if (!is_dir && IsViKeysEnabled(ctx) && spec->primary_action_id != NULL) {
-    if (strcmp(spec->primary_action_id, "ACTION_CMD_D") == 0) {
+    if (strcmp(spec->primary_action_id, "ACTION_CMD_D") == 0 &&
+        (!presentation || presentation->binding_key == 'd' ||
+         presentation->binding_key == 'D')) {
       (void)snprintf(resolved->primary_key, sizeof(resolved->primary_key), "%s",
                      "d");
-    } else if (strcmp(spec->primary_action_id, "ACTION_UNTAG") == 0) {
+    } else if (strcmp(spec->primary_action_id, "ACTION_UNTAG") == 0 &&
+               (!presentation || presentation->binding_key == 'u' ||
+                presentation->binding_key == 'U')) {
       (void)snprintf(resolved->primary_key, sizeof(resolved->primary_key), "%s",
                      "u");
     }
@@ -1546,6 +1546,8 @@ static const HelpLabelOverrideSpec dir_help_label_specs[] = {
     {"Untag", "ACTION_UNTAG"},
     {"MoveDir", "ACTION_CMD_V"},
     {"Execute", "ACTION_CMD_X"},
+    {"Sync", "ACTION_CMD_Y"},
+    {"Pathcopy", "ACTION_CMD_TAGGED_Y"},
     {"Archive", "ACTION_CMD_I"},
     {"Jump", "ACTION_LIST_JUMP"},
     {"Dotfiles", "ACTION_TOGGLE_HIDDEN"}};

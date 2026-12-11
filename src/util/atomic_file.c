@@ -14,13 +14,22 @@
 #include <unistd.h>
 
 static int AtomicFileBuildTempPath(const char *path, char *temp_path,
-                                   size_t temp_path_size) {
+                                   size_t temp_path_size, BOOL exclusive) {
   int written;
 
   if (path == NULL || *path == '\0' || temp_path == NULL || temp_path_size == 0)
     return -1;
 
-  written = snprintf(temp_path, temp_path_size, "%s.tmpXXXXXX", path);
+  if (exclusive) {
+    const char *slash = strrchr(path, FILE_SEPARATOR_CHAR);
+    size_t prefix = slash ? (size_t)(slash - path + 1) : 0;
+    if (prefix > PATH_LENGTH)
+      return -1;
+    written = snprintf(temp_path, temp_path_size, "%.*s.ytnova-copy-XXXXXX",
+                       (int)prefix, path);
+  } else {
+    written = snprintf(temp_path, temp_path_size, "%s.tmpXXXXXX", path);
+  }
   if (written < 0 || (size_t)written >= temp_path_size) {
     temp_path[0] = '\0';
     return -1;
@@ -59,15 +68,16 @@ static int AtomicFileFsyncParentDirectory(const char *path) {
   return result;
 }
 
-int AtomicFileWrite(const char *path, AtomicFileWriteCallback writer,
-                    void *user_data) {
+static int AtomicFileWriteInternal(const char *path,
+                                    AtomicFileWriteCallback writer,
+                                    void *user_data, BOOL exclusive) {
   char temp_path[PATH_LENGTH + 16];
   int fd;
   FILE *fp;
   int saved_errno;
   int result = -1;
 
-  if (AtomicFileBuildTempPath(path, temp_path, sizeof(temp_path)) != 0 ||
+  if (AtomicFileBuildTempPath(path, temp_path, sizeof(temp_path), exclusive) != 0 ||
       writer == NULL)
     return -1;
 
@@ -103,7 +113,11 @@ int AtomicFileWrite(const char *path, AtomicFileWriteCallback writer,
   }
   fp = NULL;
 
-  if (rename(temp_path, path) != 0) {
+  if ((exclusive ? link(temp_path, path) : rename(temp_path, path)) != 0) {
+    saved_errno = errno;
+    goto cleanup_closed;
+  }
+  if (exclusive && unlink(temp_path) != 0) {
     saved_errno = errno;
     goto cleanup_closed;
   }
@@ -120,4 +134,14 @@ cleanup_closed:
   unlink(temp_path);
   errno = saved_errno;
   return result;
+}
+
+int AtomicFileWrite(const char *path, AtomicFileWriteCallback writer,
+                    void *user_data) {
+  return AtomicFileWriteInternal(path, writer, user_data, FALSE);
+}
+
+int AtomicFileWriteNew(const char *path, AtomicFileWriteCallback writer,
+                       void *user_data) {
+  return AtomicFileWriteInternal(path, writer, user_data, TRUE);
 }
