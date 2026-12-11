@@ -292,3 +292,21 @@ def test_handled_interrupt_pops_enhanced_input(ytnova_binary, tmp_path):
     tui.child.kill(signal.SIGINT)
     assert tui.wait_for_exit(timeout=3.0)
     assert tui.keyboard_pop_count >= 1
+
+
+
+def test_delayed_terminal_reply_leaves_startup_function_keys_usable(
+    ytnova_binary, tmp_path
+):
+    (tmp_path / "probe.txt").touch()
+    tui = YtreeNovaTUI(
+        executable=ytnova_binary, cwd=str(tmp_path), keyboard_protocol="legacy"
+    )
+    try:
+        assert tui.wait_for_text("probe.txt")
+        tui.send_keystroke("\x1b[?1u\x1b[?1;2c\x1bOQ\x1bOR\x1bOS\x1bOP", wait=0)
+        assert tui.wait_for_text("Directory Help", timeout=3.0), "\n".join(
+            tui.get_screen_dump()
+        )
+    finally:
+        tui.quit()

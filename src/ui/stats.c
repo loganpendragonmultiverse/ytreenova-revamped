@@ -983,6 +983,11 @@ void DisplayStatsPanel(ViewContext *ctx, const YtreeNovaPanel *panel,
     DisplayDirStatisticProjected(ctx, &projection, entry, NULL, s);
     DisplayDirParameterProjected(ctx, &projection, entry);
   }
+
+  if ((!ctx->is_split_screen || projection.panel == ctx->right) &&
+      ctx->layout.bottom_border_y > ctx->layout.stats_y_attr_val + 5)
+    PrintStatsDynamicLine(ctx, &projection, ctx->layout.bottom_border_y - 1,
+                          "v" VERSION);
 }
 
 void DisplayPanelStatistics(ViewContext *ctx, YtreeNovaPanel *panel) {

@@ -987,6 +987,11 @@ static int NormalizeEscSequenceForWindow(ViewContext *ctx, WINDOW *win,
     return ESC;
   }
 
+  if (seq1 == 'O' && seq2 >= 'P' && seq2 <= 'S') {
+    wtimeout(win, -1);
+    return KEY_F(seq2 - 'P' + 1);
+  }
+
   switch (seq2) {
   case 'A':
     ch = KEY_UP;

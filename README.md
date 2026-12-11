@@ -100,8 +100,7 @@ The project previously recorded VScodium/Codex development on WSL Ubuntu 24.04.4
 
 ## Known limitations
 
-- A terminal negotiation reply arriving after the protocol fallback can be treated as Escape and cancel initial directory logging. This inherited startup issue is reproduced on Linux and matters for delayed or remote terminal responses; its frequency across terminals is not established. No file mutation was observed in the reproducer.
-- Final native BSD/illumos release verification and native distribution packaging are not complete. This release provides source, not a verified native package.
+- Downloads contain source code and a checksum. Build the source on the target system. Final native BSD and illumos runtime verification is pending.
 - Generated conflict names, complete watcher/cross-volume restoration, gitignore integration, bounded F7 helper preparation, and the remaining interface and batch workflows are unfinished. See the [itemized handoff](docs/RELEASE_SCOPE.md).
 
 ## Documentation Guide

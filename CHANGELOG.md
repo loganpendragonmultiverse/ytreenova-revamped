@@ -2,6 +2,8 @@
 
 ## 2.7.0
 
+- Keep delayed keyboard negotiation replies out of command input so F1 opens contextual help on startup.
+- Display the version at the foot of the right statistics pane when there is room.
 - Compare text files with the built-in, read-only `J` view. See aligned changes, jump between them, and use side-by-side or stacked layouts as the terminal width changes. Keep the configured external comparison command when it is needed.
 - Use F7 previews in both F8 panels, with each panel keeping its own file, scroll position, refresh state and focus. Keep Shift+F8 panel swapping.
 - Keep pane selection and tags anchored during current-volume relogging and restore the frame after file operations.

@@ -13,7 +13,7 @@ roadmap. Implementation, local tests and passing release gates are separate.
 | Filters and navigation | Existing filespec and pane-local filters retained; targeted unlogging and navigation regressions covered. | Held gitignore integration; directory sorting, breadcrumbs, volume identity, directory tagging/batch and complete expansion/parent-jump coverage. |
 | Interface and help | Consistent Ctrl hints, Unicode command fitting and contextual main-view F1 keys from the footer binding model, with English/German slot parity. | The held notification-formatting candidate, notification resize/readability closure, complete translations and independent theme coverage. Fixed controls outside the modeled action set remain authored. |
 | Longer-term engineering | Audited captured-provider lifecycle and FileInfo summary preparation ownership. | Bounded F7/F9 interfaces, broader event/state ordering, complete configurable keymaps, advanced batch rename and sync preview/conflict/recovery. |
-| Distribution | Correct catalog installation, owned-file uninstall, staged/source-export checks and packaging guidance. | Final native packaging, a selected target package/toolchain/Maintainer/dependency baseline, and third-party distribution acceptance. The Debian-style readiness packet is an isolated draft, not a shipped package. |
+| Source portability | Correct catalog installation, owned-file uninstall and staged source checks. | Build and run the exact release source on supported BSD and illumos systems. |
 
 The gitignore, watcher/scan, generated-name and preview-owner work remains in
 separate held branches or proposals. It is not silently included in this
@@ -22,11 +22,9 @@ license, the `ytnova` command and the 2.0.0 release are preserved.
 
 ## Platform and release gates
 
-The [README limitations](../README.md#known-limitations) describe the inherited
-late-terminal-reply startup issue and exact native qualifications. Earlier
+The [README limitations](../README.md#known-limitations) describe the native platform qualifications. Earlier
 FreeBSD evidence is retained; it does not certify the final composition or all
-BSD systems. OmniOS remains unverified. No native binary/distribution package is
-advertised.
+BSD systems. OmniOS remains unverified. GitHub release assets are limited to the source archive and its checksum. Native binaries, installers, and distribution packages are outside this project’s release scope.
 
 Publishing requires a clean build and installed-command checks, the applicable
 security/static/runtime/sanitizer/deep-runtime checks, complete pytest and the
