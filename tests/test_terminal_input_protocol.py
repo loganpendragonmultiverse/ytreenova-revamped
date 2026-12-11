@@ -175,7 +175,7 @@ def test_protocol_bindings_dispatch_and_match_the_footer(ytnova_binary, tmp_path
 
         assert tui.send_and_wait_for_screen_change("\r", timeout=2.0)
         footer = _footer_text(tui)
-        assert "m/^m move" in footer
+        assert "m/ctrl+m move" in footer
         tui.send_keystroke("\x1b[109;5u")
         assert tui.wait_for_text("MOVE: TAGGED FILES AS:", timeout=2.0)
     finally:
@@ -198,8 +198,8 @@ def test_legacy_mode_keeps_portable_bindings_out_of_the_enhanced_footer(
     try:
         assert tui.send_and_wait_for_screen_change("\r", timeout=2.0)
         footer = _footer_text(tui)
-        assert "m/^n move" in footer
-        assert "m/^m" not in footer
+        assert "m/ctrl+n move" in footer
+        assert "m/ctrl+m" not in footer
         assert "invert" in footer
     finally:
         tui.quit()

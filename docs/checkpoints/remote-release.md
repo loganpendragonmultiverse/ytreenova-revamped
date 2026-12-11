@@ -187,3 +187,39 @@ include/library flags and `-lintl`. Its staged runtime matrix passed 14 cases
 and failed two resize/swap cases; diagnosis is active. This is not final-version
 or complete platform evidence. Exact commands and logs are in the isolated
 native verification ledger.
+
+## Comparison, hints and portable panel-swap composition
+
+The root branch now contains captured-helper foundation `01ff891`, pending
+overwrite comparison `cd183d9`, Control-hint/localized fitting `3707cc1`, and
+portable Shift+F8 registration `41af61b7628140cde1caf79943c4d00d5b150ef7`.
+The respective isolated source audits passed; each full unit checkpoint names
+its exact source, tests and unresolved families.
+
+After captured-helper integration, a clean root build and focused capture,
+shell and FileInfo cluster passed **44 tests, 32 deselected in 13.85 seconds**.
+After pending-comparison integration, the full AppState, overwrite-comparison,
+global/internal comparison, captured-provider, source-preservation and archive
+cache cluster passed **880 tests in 142.49 seconds**. Generated help from the
+subsequent authored-help composition passed its drift check.
+
+Two protocol tests still asserted the former caret spelling. On the composed
+source they failed on those exact old footer strings (**two failed in 1.33
+seconds**). Their expected visible shortcuts now use `Ctrl+M`/`Ctrl+N`; actual
+encoded input, tag preconditions, Move dispatch and legacy-capability assertions
+are retained. The complete protocol/Control/portable-Shift+F8 cluster passed
+**48 tests in 17.09 seconds**. Production code was unchanged by this migration.
+Composed executable SHA256:
+`331ae5137ba7a47fe62f70fbf8627cda1fb21680d15b7cede1e6a60c523d9b99`.
+
+Still open before a new whole-tree/full run or publication: the native key
+fixture needs its reviewed portability/scope/constant cleanup; native runtime
+results remain qualified. The previous complete suite was 1612 passes/two
+test-contract failures on `5109bb7`, reconciled separately in `aa60e83`. The
+previous whole-tree cppcheck pass also belongs to `5109bb7`, not this newer
+composition. No complete integrated-suite or new release claim is made here.
+
+The canonical Forge executor has reverified authenticated push permission and
+created an isolated registered VPS checkout. No branch/PR/tag/release/catalog
+write has occurred. Version 2.7 remains unpublished; the existing v2.0.0 release
+and original pull request have not been modified.
