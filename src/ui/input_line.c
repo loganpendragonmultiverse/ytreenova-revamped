@@ -856,7 +856,8 @@ typedef struct {
 static void UpdateLogPathLabel(LogPathPrompt *state) {
   const char *method = state->method == LOG_SCAN_ROOT_ONLY ? _("Root only")
                                                            : _("Profile");
-  (void)snprintf(state->label, sizeof(state->label), _("Log Path: [%s]"), method);
+  (void)snprintf(state->label, sizeof(state->label), "%s [%s]", _("Log Path:"),
+                 method);
 }
 
 static BOOL HandleLogPathMethodKey(ViewContext *ctx, YtreeNovaPanel *panel,
