@@ -32,7 +32,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "index",
         "Help Index",
         NULL,
-        "Choose a topic with `Up` and `Down`.\nPress `Enter` or `Right` to open it.\n`Left` returns to the previous help page.\n`Esc` closes help.\n\n`Navigation` in this list explains movement through YtreeNova. The help strip's `Navigation` command explains movement inside the help popup.\n\n- [Applications](topic:applications-menu)\n- [Archive Directory](topic:archive-dir)\n- [Archive File](topic:archive-file)\n- [Command-line Editing](topic:command-line-editing)\n- [Command-line Parameters](topic:command-line-parameters)\n- [Compare](topic:compare)\n- [Compare Basis](topic:compare-basis)\n- [Compare Result](topic:compare-results)\n- [Compare Scope](topic:compare-scope)\n- [Compare Target](topic:compare-target)\n- [Configuration Files](topic:configuration-files)\n- [Copy/Move Targets](topic:copy-move-targets)\n- [Create Archive](topic:create-archive)\n- [Date Change](topic:change-date)\n- [Directory](topic:directory)\n- [Execute Directory](topic:execute-dir)\n- [Execute File](topic:execute-file)\n- [F10 Config](topic:f10)\n- [F2 Picker](topic:f2-picker)\n- [F7 Preview](topic:f7)\n- [F8 Split](topic:f8)\n- [F8 Split Directory](topic:f8-dir)\n- [F8 Split File](topic:f8-file)\n- [File](topic:file)\n- [Filter](topic:filter)\n- [Global](topic:global)\n- [History](topic:history-dialog)\n- [List Jump](topic:list-jump)\n- [Navigation](topic:ytnova-navigation)\n- [Output](topic:output)\n- [Output Destination](topic:output-destination)\n- [Output Format](topic:output-format)\n- [Output Separator](topic:output-separator)\n- [Search Tagged](topic:search-tagged)\n- [Shared Commands](topic:shared-commands)\n- [Showall](topic:showall)\n- [Tagged](topic:tagged)\n- [Tagged Viewer](topic:tagged-viewer)\n- [Theming](topic:theming)\n- [Vi Keys](topic:vi-keys)\n- [Volume](topic:volume-menu)",
+        "Choose a topic with `Up` and `Down`.\nPress `Enter` or `Right` to open it.\n`Left` returns to the previous help page.\n`Esc` closes help.\n\n`Navigation` in this list explains movement through YtreeNova. The help strip's `Navigation` command explains movement inside the help popup.\n\n- [Applications](topic:applications-menu)\n- [Archive Directory](topic:archive-dir)\n- [Archive File](topic:archive-file)\n- [Built-in Text Viewer](topic:single-viewer)\n- [Command-line Editing](topic:command-line-editing)\n- [Command-line Parameters](topic:command-line-parameters)\n- [Compare](topic:compare)\n- [Compare Basis](topic:compare-basis)\n- [Compare Result](topic:compare-results)\n- [Compare Scope](topic:compare-scope)\n- [Compare Target](topic:compare-target)\n- [Configuration Files](topic:configuration-files)\n- [Copy/Move Targets](topic:copy-move-targets)\n- [Create Archive](topic:create-archive)\n- [Date Change](topic:change-date)\n- [Directory](topic:directory)\n- [Execute Directory](topic:execute-dir)\n- [Execute File](topic:execute-file)\n- [F10 Config](topic:f10)\n- [F2 Picker](topic:f2-picker)\n- [F7 Preview](topic:f7)\n- [F8 Split](topic:f8)\n- [F8 Split Directory](topic:f8-dir)\n- [F8 Split File](topic:f8-file)\n- [File](topic:file)\n- [Filter](topic:filter)\n- [Global](topic:global)\n- [History](topic:history-dialog)\n- [List Jump](topic:list-jump)\n- [Navigation](topic:ytnova-navigation)\n- [Output](topic:output)\n- [Output Destination](topic:output-destination)\n- [Output Format](topic:output-format)\n- [Output Separator](topic:output-separator)\n- [Search Tagged](topic:search-tagged)\n- [Shared Commands](topic:shared-commands)\n- [Showall](topic:showall)\n- [Tagged](topic:tagged)\n- [Tagged Viewer](topic:tagged-viewer)\n- [Theming](topic:theming)\n- [Vi Keys](topic:vi-keys)\n- [Volume](topic:volume-menu)",
     },
     {
         "f1-navigation",
@@ -74,7 +74,13 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "tagged-viewer",
         "Tagged Viewer",
         "viewer.tagged",
-        "Use `n` and `p` to open the next or previous tagged file.\nUse `Space`, `Page Down`, and `Page Up` to move within the current file.\nAfter a tagged search, use `/` and `\?` for the next or previous hit in that file.\n`Esc` closes the viewer.\n\nWith `TAGGEDVIEWER=external`, the configured pager controls paging and search instead. See [Tagged](topic:tagged) for creating and using the tagged set.",
+        "Use `n` and `p` to open the next or previous tagged file.\nUse `Space`, `Page Down`, and `Page Up` to move within the current file.\nAfter a tagged search, use `/` and `\?` for the next or previous hit in that file.\n`Esc` closes the viewer.\n\nWith `TAGGEDVIEWER=external`, the configured pager controls paging and search instead. See [Tagged](topic:tagged) for creating and using the tagged set.\n\nSet `FORCE_INTERNAL_VIEWER=1` to use the built-in viewer for both View and View tagged.",
+    },
+    {
+        "single-viewer",
+        "Built-in Text Viewer",
+        "viewer.single",
+        "Use the arrow keys, `Space`, `Page Down`, and `Page Up` to scroll.\nUse `Home` and `End` to jump to the first or last page.\nPress `Esc` or `Q` to return to the file list.",
     },
     {
         "command-line-editing",
@@ -254,7 +260,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "f8",
         "F8 Split Help",
         NULL,
-        "`F8` opens a second panel. The highlighted panel is active and receives the next command.\n`Tab` switches the active panel.\nEach panel keeps its own selection, logged volume, tags, view settings, and return state.\n\nCopy, move, and compare prompts use the other panel as their initial destination or target where applicable. You can edit that value before continuing.\nPress `F8` again to return to one panel. See [split directory](topic:f8-dir) or [split file](topic:f8-file) help for local commands.",
+        "`F8` opens a second panel. The highlighted panel is active and receives the next command.\n`Tab` switches the active panel.\nEach panel keeps its own selection, logged volume, tags, view settings, and return state.\nSet `SPLIT_HEADER_PATHS=both` in the profile to show both directory paths. The asterisk marks the active panel.\n\nCopy, move, and compare prompts use the other panel as their initial destination or target where applicable. You can edit that value before continuing.\nPress `F8` again to return to one panel. See [split directory](topic:f8-dir) or [split file](topic:f8-file) help for local commands.",
     },
     {
         "f8-dir",
@@ -294,14 +300,14 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
     },
 };
 
-static const size_t generated_help_topic_count_en = 44;
+static const size_t generated_help_topic_count_en = 45;
 
 static const GeneratedHelpTopic generated_help_topics_de[] = {
     {
         "index",
         "Hilfeindex",
         NULL,
-        "Wähle mit `Up` und `Down` ein Thema.\nDrücke `Enter` oder `Right`, um es zu öffnen.\n`Left` kehrt zur vorherigen Hilfeseite zurück.\n`Esc` schließt die Hilfe.\n\n`Navigation` in dieser Liste erklärt die Bewegung durch YtreeNova. Der Befehl `Navigation` in der Hilfeleiste erklärt die Bewegung innerhalb des Hilfe-Popups.\n\n- [Anwendungen](topic:applications-menu)\n- [Archiv erstellen](topic:create-archive)\n- [Archivdatei](topic:archive-file)\n- [Archivverzeichnis](topic:archive-dir)\n- [Ausgabe](topic:output)\n- [Ausgabeformat](topic:output-format)\n- [Ausgabetrenner](topic:output-separator)\n- [Ausgabeziel](topic:output-destination)\n- [Datei](topic:file)\n- [Datei ausführen](topic:execute-file)\n- [Datum ändern](topic:change-date)\n- [F10-Konfiguration](topic:f10)\n- [F2-Verzeichnisauswahl](topic:f2-picker)\n- [F7-Vorschau](topic:f7)\n- [F8-Split](topic:f8)\n- [F8-Split-Datei](topic:f8-file)\n- [F8-Split-Verzeichnis](topic:f8-dir)\n- [Filter](topic:filter)\n- [Gemeinsame Befehle](topic:shared-commands)\n- [Global](topic:global)\n- [Kommandozeilenbearbeitung](topic:command-line-editing)\n- [Kommandozeilenparameter](topic:command-line-parameters)\n- [Konfigurationsdateien](topic:configuration-files)\n- [Kopier- und Verschiebeziele](topic:copy-move-targets)\n- [Listensprung](topic:list-jump)\n- [Markierte Dateien](topic:tagged)\n- [Markierte durchsuchen](topic:search-tagged)\n- [Markierungsanzeige](topic:tagged-viewer)\n- [Navigation](topic:ytnova-navigation)\n- [Showall](topic:showall)\n- [Themes](topic:theming)\n- [Vergleich](topic:compare)\n- [Vergleichsbasis](topic:compare-basis)\n- [Vergleichsbereich](topic:compare-scope)\n- [Vergleichsergebnis](topic:compare-results)\n- [Vergleichsziel](topic:compare-target)\n- [Verlauf](topic:history-dialog)\n- [Verzeichnis](topic:directory)\n- [Verzeichnis ausführen](topic:execute-dir)\n- [vi-Tasten](topic:vi-keys)\n- [Volumen](topic:volume-menu)",
+        "Wähle mit `Up` und `Down` ein Thema.\nDrücke `Enter` oder `Right`, um es zu öffnen.\n`Left` kehrt zur vorherigen Hilfeseite zurück.\n`Esc` schließt die Hilfe.\n\n`Navigation` in dieser Liste erklärt die Bewegung durch YtreeNova. Der Befehl `Navigation` in der Hilfeleiste erklärt die Bewegung innerhalb des Hilfe-Popups.\n\n- [Anwendungen](topic:applications-menu)\n- [Archiv erstellen](topic:create-archive)\n- [Archivdatei](topic:archive-file)\n- [Archivverzeichnis](topic:archive-dir)\n- [Ausgabe](topic:output)\n- [Ausgabeformat](topic:output-format)\n- [Ausgabetrenner](topic:output-separator)\n- [Ausgabeziel](topic:output-destination)\n- [Datei](topic:file)\n- [Datei ausführen](topic:execute-file)\n- [Datum ändern](topic:change-date)\n- [F10-Konfiguration](topic:f10)\n- [F2-Verzeichnisauswahl](topic:f2-picker)\n- [F7-Vorschau](topic:f7)\n- [F8-Split](topic:f8)\n- [F8-Split-Datei](topic:f8-file)\n- [F8-Split-Verzeichnis](topic:f8-dir)\n- [Filter](topic:filter)\n- [Gemeinsame Befehle](topic:shared-commands)\n- [Global](topic:global)\n- [Integrierte Textanzeige](topic:single-viewer)\n- [Kommandozeilenbearbeitung](topic:command-line-editing)\n- [Kommandozeilenparameter](topic:command-line-parameters)\n- [Konfigurationsdateien](topic:configuration-files)\n- [Kopier- und Verschiebeziele](topic:copy-move-targets)\n- [Listensprung](topic:list-jump)\n- [Markierte Dateien](topic:tagged)\n- [Markierte durchsuchen](topic:search-tagged)\n- [Markierungsanzeige](topic:tagged-viewer)\n- [Navigation](topic:ytnova-navigation)\n- [Showall](topic:showall)\n- [Themes](topic:theming)\n- [Vergleich](topic:compare)\n- [Vergleichsbasis](topic:compare-basis)\n- [Vergleichsbereich](topic:compare-scope)\n- [Vergleichsergebnis](topic:compare-results)\n- [Vergleichsziel](topic:compare-target)\n- [Verlauf](topic:history-dialog)\n- [Verzeichnis](topic:directory)\n- [Verzeichnis ausführen](topic:execute-dir)\n- [vi-Tasten](topic:vi-keys)\n- [Volumen](topic:volume-menu)",
     },
     {
         "f1-navigation",
@@ -343,7 +349,13 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "tagged-viewer",
         "Markierungsanzeige",
         "viewer.tagged",
-        "Mit `n` und `p` öffnest du die nächste oder vorherige markierte Datei.\nMit `Space`, `Page Down` und `Page Up` bewegst du dich innerhalb der aktuellen Datei.\nNach einer Suche in markierten Dateien führen `/` und `\?` zum nächsten oder vorherigen Treffer in dieser Datei.\n`Esc` schließt die Anzeige.\n\nBei `TAGGEDVIEWER=external` übernimmt der konfigurierte Pager das Blättern und Suchen. Unter [Markierte Dateien](topic:tagged) steht, wie du die Arbeitsmenge erstellst und verwendest.",
+        "Mit `n` und `p` öffnest du die nächste oder vorherige markierte Datei.\nMit `Space`, `Page Down` und `Page Up` bewegst du dich innerhalb der aktuellen Datei.\nNach einer Suche in markierten Dateien führen `/` und `\?` zum nächsten oder vorherigen Treffer in dieser Datei.\n`Esc` schließt die Anzeige.\n\nBei `TAGGEDVIEWER=external` übernimmt der konfigurierte Pager das Blättern und Suchen. Unter [Markierte Dateien](topic:tagged) steht, wie du die Arbeitsmenge erstellst und verwendest.\n\nMit `FORCE_INTERNAL_VIEWER=1` öffnet sich die integrierte Anzeige für einzelne und markierte Dateien.",
+    },
+    {
+        "single-viewer",
+        "Integrierte Textanzeige",
+        "viewer.single",
+        "Mit den Pfeiltasten, der Leertaste oder den Bildtasten blätterst du durch die Datei.\nMit `Pos1` und `Ende` springst du zur ersten oder letzten Seite.\nMit `Esc` oder `Q` kehrst du zur Dateiliste zurück.",
     },
     {
         "command-line-editing",
@@ -563,12 +575,12 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
     },
 };
 
-static const size_t generated_help_topic_count_de = 44;
+static const size_t generated_help_topic_count_de = 45;
 
 static const GeneratedHelpCatalog generated_help_catalogs[] = {
     {
         "en",
-        44,
+        45,
         generated_help_topics_en,
         {
             "Left back",
@@ -584,7 +596,7 @@ static const GeneratedHelpCatalog generated_help_catalogs[] = {
     },
     {
         "de",
-        44,
+        45,
         generated_help_topics_de,
         {
             "Links zurück",

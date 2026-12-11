@@ -69,6 +69,7 @@ static Profile profile[] = {
     {"FILE2", DEFAULT_FILE2, NULL, NULL},
     {"FILEDIFF", DEFAULT_FILEDIFF, NULL, NULL},
     {"FILE_SIZE_UNITS", DEFAULT_FILE_SIZE_UNITS, NULL, NULL},
+    {"FORCE_INTERNAL_VIEWER", "0", NULL, NULL},
     {"GNUUNZIP", DEFAULT_GNUUNZIP, NULL, NULL},
     {"HEXDUMP", DEFAULT_HEXDUMP, NULL, NULL},
     {"HEXEDITOFFSET", DEFAULT_HEXEDITOFFSET, NULL, NULL},
@@ -84,6 +85,7 @@ static Profile profile[] = {
     {"SEPARATE_DIR_FILE_VIEWS", DEFAULT_SEPARATE_DIR_FILE_VIEWS, NULL, NULL},
     {"SEARCHCOMMAND", DEFAULT_SEARCHCOMMAND, NULL, NULL},
     {"SMALLWINDOWSKIP", DEFAULT_SMALLWINDOWSKIP, NULL, NULL},
+    {"SPLIT_HEADER_PATHS", "active", NULL, NULL},
     {"TAGGEDVIEWER", DEFAULT_TAGGEDVIEWER, NULL, NULL},
     {"THEME", "quiet-blue", NULL, NULL},
     {"TREEDEPTH", DEFAULT_TREEDEPTH, NULL, NULL},
@@ -673,6 +675,13 @@ static BOOL ValidateProfileGlobalValue(const char *name, const char *value,
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
   if (!strcmp(name, "CONFIRMQUIT"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
+  if (!strcmp(name, "FORCE_INTERNAL_VIEWER")) {
+    if (strcmp(value, "0") && strcmp(value, "1")) {
+      (void)snprintf(detail, detail_size, "%s must be 0 or 1", name);
+      return FALSE;
+    }
+    return TRUE;
+  }
   if (!strcmp(name, "HIDEDOTFILES"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
   if (!strcmp(name, "HIGHLIGHT_FULL_LINE"))
@@ -685,6 +694,15 @@ static BOOL ValidateProfileGlobalValue(const char *name, const char *value,
     return TRUE;
   if (!strcmp(name, "VI_KEYS"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
+
+  if (!strcmp(name, "SPLIT_HEADER_PATHS")) {
+    if (strcmp(value, "active") && strcmp(value, "both")) {
+      (void)snprintf(detail, detail_size,
+                     "SPLIT_HEADER_PATHS must be active or both");
+      return FALSE;
+    }
+    return TRUE;
+  }
 
   if (!strcmp(name, "AUTO_REFRESH")) {
     if (!ParseProfileLongValue(value, &parsed_value) || parsed_value < 0 ||

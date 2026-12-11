@@ -106,6 +106,9 @@ Surface-specific details still belong to the relevant mode or prompt topic.
 * **F6**: Change the stats/details presentation for the active view.
 * **F7**: Toggle preview for the active file context.
 * **F8**: Toggle split-screen mode.
+  Set `SPLIT_HEADER_PATHS=both` in the profile to show both directory paths in
+  the split header. An asterisk marks the active panel. The default `active`
+  shows only the active path.
 * **F9**: Open the Applications menu.
 * **F10**: Open the configuration command surface.
 * **Esc**: Back out of the current overlay, prompt, or popup.
@@ -330,6 +333,9 @@ It owns file navigation, file-scoped commands, tagged actions, and export entry 
 #### File command families
 
 * **Inspection**: `View`, `Hex`, and `Edit` open the selected file through the configured pager, hex viewer, or editor.
+  Set `FORCE_INTERNAL_VIEWER=1` in the profile to use the built-in text viewer
+  for both `V` (View) and `Ctrl+V` (View tagged). This setting takes precedence
+  over `PAGER` and `TAGGEDVIEWER` for those commands.
 * **Transfer**: `Copy`, `Move`, and `Pathcopy` operate on the selected file. `Copy tagged` and `Move tagged` apply the same target rules to the tagged set.
 * **Working-set control**: `Tag`, `Untag`, `Tag all`, `Untag all`, and `I` / `Invert Tags` build or clear the set that later bulk commands consume. `I` flips tags only on matching visible files in the active list; Showall and Global limit it to their current result sets.
 * **List control**: `Filter`, `Sort`, `Jump`, and `Dotfiles` change how the current file list is projected. The filter prompt still owns the tagged-only scope toggle on `Tab`.
