@@ -548,3 +548,41 @@ or behavior change. A fresh clean build produced the byte-identical 2.7.0
 executable (`ed02c6382278a448c1e74a0a0f00a179794a46b64d5d13209ecc8fc8c963e695`);
 all 31 help checks passed in 30.05 seconds and code quality passed. No
 suppression was added. The complete static and hosted gates remain enforced.
+
+## Hosted gate remediation
+
+The first normal push is `471a85dad7176b66c4bc10becd5b194cf10d9811` on
+`forge/remote-comparison`, reviewed in public PR #7. No force push, tag or
+publication occurred. Required human approval remains absent; the current
+collaborator listing contains only the PR author, who cannot approve that PR.
+
+Whole-tree cppcheck on that candidate passed all 122 files. Deep interactive
+`make qa-valgrind-full` passed in the unprivileged Ubuntu QA runner with zero
+errors and zero definitely/indirectly/possibly lost bytes; its reachable-memory
+and own-log-descriptor warnings are retained. A clean exported-source build and
+staged install also passed, including eight assets and matching README/changelog
+hashes. The final native FreeBSD/illumos composition is still not certified.
+
+Fresh hosted scan-build found two nullable command-key accesses and one dead
+file-selection assignment. The command-strip routines now normalize absent keys
+before use, and the unused assignment is removed without changing selection.
+CodeQL identified the comparison heading's direct translated format string.
+That heading now uses the existing `I18n_Format` validation/fallback contract and
+is rendered as bounded text. An incomplete, benign locale placeholder failed
+before the change and passed afterward; all 78 comparison, control-notation,
+command-strip, dual-preview and locale checks passed in 74.39 seconds. Clean
+build, code-quality and unsafe-API gates passed. The partial cppcheck scope had
+no source finding but returned an unmatched existing whole-tree suppression;
+it is not represented as a complete final static pass.
+
+The hosted coverage run passed all 1853 cases in 1212.20 seconds, then lcov
+reported inconsistent function/line counters in the optimized comparison
+provider. It remains an unresolved toolchain gate at this checkpoint; no ignore
+rule was added. The normal hosted full-pytest job also passed. Static/CodeQL
+corrections still need the same failed-gate replay and fresh hosted checks.
+
+A supplemental feature-specific Valgrind driver reached comparison change
+navigation but did not complete resize validation. Its initial raw-output and
+startup synchronization attempts are preserved as invalid driver evidence; the
+screen-aware resize result is not called passed. It does not replace the
+successful deep scripted gate or normal functional resize checks.

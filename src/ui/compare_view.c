@@ -512,14 +512,17 @@ static void ShowDocument(ViewContext *ctx, const CompareDocument *doc,
     int pane_width = stacked ? COLS : (COLS - COMPARE_PANE_GAP) / 2;
     int page = pane_height > 2 ? pane_height - COMPARE_PANE_CHROME : 1;
     int key;
+    char heading[COMPARE_WIDTH_MAX + 1];
 #ifdef COLOR_SUPPORT
     WbkgdSet(ctx, stdscr, COLOR_PAIR(help ? UI_ROLE_HELP : UI_ROLE_DYNAMIC_TEXT));
 #endif
     erase();
     SetRole(ctx, stdscr, UI_ROLE_STATIC_TEXT, A_NORMAL);
-    mvprintw(0, 0, _("COMPARISON %s | differences: %zu | row %zu/%zu"),
-             stacked ? _("stacked") : _("side-by-side"), doc->differences,
-             doc->count ? top + 1 : 0, doc->count);
+    (void)I18n_Format(heading, sizeof(heading),
+                      "COMPARISON %s | differences: %zu | row %zu/%zu",
+                      stacked ? _("stacked") : _("side-by-side"),
+                      doc->differences, doc->count ? top + 1 : 0, doc->count);
+    mvaddnstr(0, 0, heading, COLS - 1);
     if (!doc->differences)
       addstr(_(" | identical"));
     if (help) {

@@ -406,17 +406,6 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
       ch = unput_char;
       unput_char = '\0';
     } else {
-      /* Guard fe_ptr access against empty file list */
-      if (ctx->active->file_count > 0) {
-        fe_ptr =
-            ctx->active
-                ->file_entry_list[dir_entry->start_file + dir_entry->cursor_pos]
-                .file;
-
-      } else {
-        fe_ptr = NULL;
-      }
-
       if (ctx->preview_mode)
         (void)Preview_UpdateTarget(ctx, ctx->active, dir_entry);
       RefreshView(ctx, dir_entry);

@@ -1032,6 +1032,8 @@ static void CommandStripAppendMnemonicLabel(char *buf, size_t buf_size,
 
   if (offset == NULL || label == NULL)
     return;
+  if (key == NULL)
+    key = "";
 
   inline_key = CommandStripFindInlineLabelKey(label, key);
   if (inline_key == NULL) {
@@ -1283,6 +1285,8 @@ static void CommandStripRenderMnemonicLabel(WINDOW *win, int y, int *x,
 
   if (label == NULL)
     return;
+  if (key == NULL)
+    key = "";
 
   inline_key = CommandStripFindInlineLabelKey(label, key);
   if (inline_key == NULL) {

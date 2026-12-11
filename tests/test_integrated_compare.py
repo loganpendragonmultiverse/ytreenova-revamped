@@ -416,3 +416,41 @@ exec /usr/bin/diff "$@"
         assert not list((tmp_path / ".temps").glob("ytnova_diff_*"))
     finally:
         tui.quit()
+
+
+def test_j_header_falls_back_for_incomplete_locale_placeholder(ytnova_binary, tmp_path):
+    """A malformed catalog cannot replace the comparison header's format contract."""
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = tmp_path / "files"
+    root.mkdir()
+    (root / "a_source.txt").write_text("old\n")
+    (root / "z_target.txt").write_text("new\n")
+    catalog = tmp_path / "data" / "locale" / "de" / "LC_MESSAGES"
+    catalog.mkdir(parents=True)
+    po = tmp_path / "header.po"
+    message = "COMPARISON %s | differences: %zu | row %zu/%zu"
+    po.write_text('msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n\n'
+                  + "msgid " + json.dumps(message) + "\n"
+                  + 'msgstr "localized comparison 100%"\n')
+    subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1]
+                                      / "scripts" / "compile_mo.py"),
+                    str(po), str(catalog / "ytnova.mo")], check=True)
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root), env_extra={
+        "XDG_DATA_HOME": str(tmp_path / "data"),
+        "LANG": "de_DE.UTF-8", "LC_ALL": "de_DE.UTF-8",
+    })
+    try:
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text("file view")
+        tui.send_keystroke("J")
+        assert tui.wait_for_text("COMPARE TARGET:")
+        tui.send_keystroke(Keys.CTRL_U + str(root / "z_target.txt") + Keys.ENTER)
+        assert tui.wait_for_text("COMPARISON")
+        assert tui.wait_for_text("differences: 1")
+        assert tui.wait_for_text("row 1/1")
+    finally:
+        tui.quit()
