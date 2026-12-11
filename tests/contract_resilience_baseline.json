@@ -16238,30 +16238,6 @@
       "symbol": "test_compact_view_yields_to_visible_rich_and_summary_overlays"
     },
     {
-      "disposition": "out_of_scope",
-      "evidence": "assert \"m/^m move\" in footer",
-      "id": "exact-prose-assertion:tests/test_terminal_input_protocol.py:178:8a7cfb1d64174135",
-      "line": 178,
-      "owner": "geometry and presentation remediation",
-      "path": "tests/test_terminal_input_protocol.py",
-      "pattern_id": "exact-prose-assertion",
-      "reason": "Editable presentation prose requires a durable behavioural replacement.",
-      "removal_condition": "Remove this exception when the test is replaced by an observable behavioural contract or the underlying stable external contract is retired.",
-      "symbol": "test_protocol_bindings_dispatch_and_match_the_footer"
-    },
-    {
-      "disposition": "out_of_scope",
-      "evidence": "assert \"m/^n move\" in footer",
-      "id": "exact-prose-assertion:tests/test_terminal_input_protocol.py:201:b924660eb8c083b7",
-      "line": 201,
-      "owner": "geometry and presentation remediation",
-      "path": "tests/test_terminal_input_protocol.py",
-      "pattern_id": "exact-prose-assertion",
-      "reason": "Editable presentation prose requires a durable behavioural replacement.",
-      "removal_condition": "Remove this exception when the test is replaced by an observable behavioural contract or the underlying stable external contract is retired.",
-      "symbol": "test_legacy_mode_keeps_portable_bindings_out_of_the_enhanced_footer"
-    },
-    {
       "disposition": "retained",
       "evidence": "assert not (home / \".config\" / \"ytnova\").exists()",
       "id": "implementation-string-assertion:tests/test_theme_config_paths.py:31:f3a9cec48969520f",

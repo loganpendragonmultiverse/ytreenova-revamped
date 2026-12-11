@@ -223,3 +223,25 @@ The canonical Forge executor has reverified authenticated push permission and
 created an isolated registered VPS checkout. No branch/PR/tag/release/catalog
 write has occurred. Version 2.7 remains unpublished; the existing v2.0.0 release
 and original pull request have not been modified.
+
+## Stable protocol hint contract reconciliation
+
+On source `8de2478`, the quality gate identified two stale exact-prose
+allowlist rows after the Control notation migration. The protocol tests now
+assert the actual `ctrl+m` / `ctrl+n` key tokens; encoded-input dispatch, tag
+preconditions and capability distinctions remain unchanged. Only those two
+obsolete exceptions were removed; all 1371 remaining classifications and
+review metadata were preserved exactly. `make qa-code-quality` passed
+(`/tmp/ytnova-composed-code-quality-reconciled.log`).
+
+The complete protocol module passed **16 tests in 6.36 seconds**
+(`/tmp/ytnova-protocol-token-contract-correct-env.log`). An earlier invocation
+omitted the task-local include/library environment: seven runtime tests passed,
+nine driver builds failed at setup. Correcting that invocation resolved the
+setup errors; no product change or test allowance was used.
+
+The native sparse-terminal follow-up is integrated as `8de2478`. Independent
+FreeBSD source `58e797e5607ff5f26745d87be6893174408c5bf0` now has seven focused
+staged runtime/boundary passes, including Shift+F8, scroll, focus and resize.
+That is preliminary source-specific evidence, not final composed platform
+verification. Full integrated pytest and whole-tree cppcheck remain open.
