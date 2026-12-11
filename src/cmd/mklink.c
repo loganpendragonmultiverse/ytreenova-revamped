@@ -8,7 +8,7 @@
 #include <unistd.h>
 
 static void CacheNewLink(DirEntry *dir, const char *name, const char *path) {
-  char target[PATH_LENGTH + 1];
+  char target[PATH_LENGTH + 1] = {0};
   struct stat metadata;
   FileEntry *existing;
   size_t name_size = strlen(name) + 1;

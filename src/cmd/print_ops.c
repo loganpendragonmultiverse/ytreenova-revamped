@@ -341,7 +341,7 @@ PrintWriteStatus Cmd_WritePrintOutput(ViewContext *ctx, DirEntry *dir_entry,
     effective.format = PRINT_FORMAT_RAW;
 
   if (effective.format == PRINT_FORMAT_CATALOG) {
-    FileEntry *file = SelectedPrintFile(ctx, dir_entry);
+    const FileEntry *file = SelectedPrintFile(ctx, dir_entry);
     int result;
 
     if (tagged)
