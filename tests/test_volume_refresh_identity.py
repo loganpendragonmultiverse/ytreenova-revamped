@@ -42,6 +42,60 @@ def test_shared_tree_refresh_keeps_inactive_directory(tmp_path, ytnova_binary, w
         tui.quit()
 
 
+@pytest.mark.parametrize("watcher", [
+    False,
+    pytest.param(True, marks=pytest.mark.skipif(
+        sys.platform != "linux", reason="live filesystem watching uses inotify")),
+])
+@pytest.mark.parametrize("nested", [False, True])
+def test_shared_refresh_keeps_inactive_directory_unlogged(
+    tmp_path, ytnova_binary, watcher, nested
+):
+    (tmp_path / "leaf").mkdir()
+    if nested:
+        (tmp_path / "leaf" / "nested").mkdir()
+        (tmp_path / "leaf" / "nested" / "unlogged_child.txt").write_text("child")
+    marker = "unlogged_record.txt"
+    (tmp_path / "leaf" / marker).write_text("logged only when requested")
+    (tmp_path / ".ytnova").write_text(
+        f"[GLOBAL]\nAUTO_REFRESH={int(watcher)}\nTREEDEPTH=3\n"
+    )
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
+    try:
+        assert tui.wait_for_text("leaf")
+        assert tui.send_and_wait_for_screen_change(Keys.F8)
+        assert tui.send_and_wait_for_screen_change(Keys.TAB)
+        assert tui.send_and_wait_for_condition(
+            Keys.DOWN, lambda lines: tree_panel_selected_label(lines) == "leaf"
+        )
+        assert tui.wait_for_text(marker)
+        if nested:
+            assert tui.send_and_wait_for_condition(
+                "-", lambda lines: all(marker not in line for line in lines)
+            )
+        assert tui.send_and_wait_for_condition(
+            "-", lambda lines: any("Unlogged" in line for line in lines)
+        )
+        assert tui.send_and_wait_for_condition(
+            Keys.TAB, lambda lines: tree_panel_selected_label(lines) == tmp_path.name
+        )
+        (tmp_path / "earlier").mkdir()
+        if not watcher:
+            tui.send_keystroke(Keys.F5)
+        assert tui.wait_for_text("earlier")
+        assert tui.send_and_wait_for_condition(
+            Keys.TAB, lambda lines: tree_panel_selected_label(lines) == "leaf"
+        )
+        screen = tui.get_screen_dump()
+        assert all(marker not in line for line in screen), "\n".join(screen)
+        assert tui.send_and_wait_for_condition(
+            Keys.ENTER, lambda lines: any(marker in line for line in lines)
+        )
+    finally:
+        tui.quit()
+
+
 def test_preview_closes_on_the_same_file_after_refresh_inserts_an_earlier_file(
     tmp_path, ytnova_binary
 ):

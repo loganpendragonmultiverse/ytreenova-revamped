@@ -530,23 +530,43 @@ static void CapturePanelTaggedSnapshot(const YtreeNovaPanel *panel,
   }
 }
 
-static void CaptureCollapsedTreeState(DirEntry *dir, PathList **collapsed) {
-  DirEntry *sub;
-
-  if (!dir || !collapsed)
+static void CaptureCollapsedTreeState(DirEntry *dir, PathList **collapsed,
+                                      PathList **unlogged) {
+  if (!dir)
     return;
 
-  if (dir->sub_tree && dir->not_scanned) {
+  if (dir->unlogged_flag || (dir->sub_tree && dir->not_scanned)) {
     char path[PATH_LENGTH + 1];
     GetPath(dir, path);
     path[PATH_LENGTH] = '\0';
-    AddPathSnapshot(collapsed, path);
+    AddPathSnapshot(dir->unlogged_flag ? unlogged : collapsed, path);
     return;
   }
 
-  for (sub = dir->sub_tree; sub; sub = sub->next) {
-    CaptureCollapsedTreeState(sub, collapsed);
+  for (DirEntry *child = dir->sub_tree; child; child = child->next)
+    CaptureCollapsedTreeState(child, collapsed, unlogged);
+}
+
+static BOOL RestoreUnloggedDirectories(ViewContext *ctx, Statistic *stats,
+                                       const PathList *unlogged) {
+  for (; unlogged; unlogged = unlogged->next) {
+    DirEntry *dir = FindDirByPathInSubTree(stats->tree, unlogged->path);
+    if (!dir || dir->unlogged_flag)
+      continue;
+
+    for (DirEntry *child = dir->sub_tree; child; child = child->next) {
+      if (!Fs_UnreadTreeQuiet(ctx, child, stats))
+        return FALSE;
+    }
+    while (dir->file) {
+      if (RemoveFile(ctx, dir->file, stats) != 0)
+        return FALSE;
+    }
+    if (!AppStateCommitDirEntryLoggedState(dir, TRUE, TRUE))
+      return FALSE;
   }
+
+  return TRUE;
 }
 
 static void RestoreTaggedSnapshot(ViewContext *ctx, struct Volume *vol,
@@ -2099,7 +2119,7 @@ static void RestoreRefreshPeer(ViewContext *ctx, YtreeNovaPanel *peer,
  * preserves the tree and selection for the caller's next frame.
  */
 DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) {
-  const Statistic *s;
+  Statistic *s;
   int saved_disp_begin;
   PanelViewportSnapshot viewport;
   PanelViewportSnapshot peer_viewport;
@@ -2136,6 +2156,7 @@ DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) 
   if (s->log_mode != ARCHIVE_MODE) {
     PathList *expanded = NULL;
     PathList *collapsed = NULL;
+    PathList *unlogged = NULL;
     PathList *tagged = NULL;
     PathList *collapsed_curr;
     char saved_path[PATH_LENGTH + 1];
@@ -2149,7 +2170,7 @@ DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) 
     /* 1. Save State */
     GetPath(entry, saved_path);
     SaveTreeState(s->tree, &expanded, &tagged);
-    CaptureCollapsedTreeState(s->tree, &collapsed);
+    CaptureCollapsedTreeState(s->tree, &collapsed, &unlogged);
 
     /* 2. Destructive Rescan */
     {
@@ -2181,13 +2202,16 @@ DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) 
           FindDirByPathInSubTree(s->tree, collapsed_curr->path);
       if (!collapsed_dir)
         continue;
-      if (!AppStateCommitDirEntryLoggedState(collapsed_dir, TRUE, TRUE))
-        return entry;
+      (void)AppStateCommitDirEntryLoggedState(collapsed_dir, TRUE, FALSE);
     }
-    PanelTags_Restore(ctx, p);
+    BOOL restored_unlogged = RestoreUnloggedDirectories(ctx, s, unlogged);
     FreePathList(expanded);
     FreePathList(collapsed);
+    FreePathList(unlogged);
     FreePathList(tagged);
+    if (!restored_unlogged)
+      return entry;
+    PanelTags_Restore(ctx, p);
 
     /* 4. Restore Selection */
     BuildDirEntryList(ctx, p->vol, &p->current_dir_entry);

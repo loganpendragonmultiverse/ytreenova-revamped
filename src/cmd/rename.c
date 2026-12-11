@@ -178,10 +178,7 @@ static int RenameFileWithPolicy(ViewContext *ctx, FileEntry *fe_ptr,
   char to_path[PATH_LENGTH + 1];
   char parent_path[PATH_LENGTH + 1];
   struct stat stat_struct;
-  int result;
   size_t new_name_len;
-
-  result = -1;
 
   *new_fe_ptr = fe_ptr;
 
@@ -229,10 +226,10 @@ static int RenameFileWithPolicy(ViewContext *ctx, FileEntry *fe_ptr,
 #if defined(__linux__) && defined(RENAME_NOREPLACE)
     if (renameat2(AT_FDCWD, from_path, AT_FDCWD, to_path, RENAME_NOREPLACE))
       return -1;
+    stat_struct = fe_ptr->stat_struct;
 #else
     return -1;
 #endif
-    stat_struct = fe_ptr->stat_struct;
   } else {
     if (access(from_path, W_OK) || RenameFileEntry(to_path, from_path))
       return -1;
@@ -273,12 +270,10 @@ static int RenameFileWithPolicy(ViewContext *ctx, FileEntry *fe_ptr,
     /* Warning: fe_ptr is invalid from now on !!! */
     /*--------------------------------------------*/
 
-    result = 0;
-
     *new_fe_ptr = fen_ptr;
   }
 
-  return (result);
+  return 0;
 }
 
 int RenameFile(ViewContext *ctx, FileEntry *fe_ptr, const char *new_name,

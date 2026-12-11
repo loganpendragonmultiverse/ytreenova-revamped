@@ -1023,7 +1023,7 @@ def test_split_panels_keep_footer_context_with_archive_and_filesystem_volumes(
 
 @pytest.mark.parametrize("key, copied_name, removes_source", [
     (Keys.COPY, "copied", False),
-    (Keys.PATHCOPY, "pathcopied", False),
+    (Keys.DIR_PATHCOPY, "pathcopied", False),
     ("V", "moved", True),
 ])
 def test_filesystem_directory_transfer_to_logged_archive(

@@ -350,7 +350,7 @@ static int TerminalInputControlKey(unsigned int codepoint,
   return ERR;
 }
 
-static int TerminalInputDecodeEscape(ViewContext *ctx, WINDOW *win) {
+static int TerminalInputDecodeEscape(const ViewContext *ctx, WINDOW *win) {
   unsigned char sequence[TERMINAL_INPUT_SEQUENCE_CAPACITY];
   size_t length = 0;
   unsigned int codepoint;

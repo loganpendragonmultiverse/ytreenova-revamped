@@ -690,7 +690,9 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
       .replace_prefill_on_type = TRUE,
   };
   struct stat dest_stat;
+#ifdef HAVE_LIBARCHIVE
   const struct stat *replace = NULL;
+#endif
   int prompt_written;
   char overwrite_prompt[PATH_LENGTH + 64];
 
@@ -744,7 +746,9 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
       return -1;
     if (InputChoiceLiteral(ctx, overwrite_prompt, "YN\033") != 'Y')
       return 1;
+#ifdef HAVE_LIBARCHIVE
     replace = &dest_stat;
+#endif
   } else if (errno != ENOENT) {
     UI_ShowStatusLineError(ctx, "Cannot access destination path");
     return -1;

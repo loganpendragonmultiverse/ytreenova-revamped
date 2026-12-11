@@ -109,12 +109,16 @@ int main(int argc, char **argv) {
 ''',
         [
             "src/cmd/profile.c",
+            "src/cmd/commands.c",
             "src/ui/color.c",
             "src/util/atomic_file.c",
             "src/util/memory_utils.c",
             "src/util/string_utils.c",
         ],
-        libs=["-DCOLOR_SUPPORT", "-lncursesw", "-ltinfo"],
+        libs=[
+            "-DCOLOR_SUPPORT", "-ffunction-sections", "-fdata-sections",
+            "-Wl,--gc-sections", "-lncursesw", "-ltinfo",
+        ],
     )
 
     subprocess.run([str(binary), str(valid_profile), str(invalid_profile)], cwd=REPO_ROOT, check=True)

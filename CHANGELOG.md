@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased (3.7.0)
+## 3.7.0
 
 - Recheck source-file checksums before applying a directory sync. An edit that preserves the file size and timestamp now requires a fresh preview.
 - Rebuild the logged directory list once after collapsing or unlogging a branch.
+- Keep explicitly unlogged directories unlogged across manual and watched refreshes, including when an inactive split panel is anchored there.
+- Honor the profile setting that keeps the directory and file views independent.
+- Verify that a missing external comparison helper returns to the same pending Move decision and that canceling restores the footer without changing either file.
 
 ## 3.5.0
 

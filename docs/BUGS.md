@@ -18,8 +18,7 @@ for new regression coverage and fixes.
 
 - **Sync preview accepts a same-size source edit with the same timestamp**
   affects 3.5.0. The file is still listed as changed by rsync, so the itemized
-  action can look identical before and after the edit. The 3.7.0 work in
-  progress compares the source checksums before applying the preview.
+  action can look identical before and after the edit. Version 3.7.0 compares the source checksums before applying the preview.
 
 ## **Current Runtime Defects (Highest Priority First)**
 

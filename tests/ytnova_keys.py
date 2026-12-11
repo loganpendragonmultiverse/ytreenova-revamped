@@ -45,7 +45,8 @@ class Keys:
     RENAME = "r"
     DELETE = "d"
     MAKE_FILE = "n"
-    PATHCOPY = "Y"  # Ensure this is present!
+    PATHCOPY = "Y"
+    DIR_PATHCOPY = "\x19"
 
     # View Controls
     FILTER = "f"

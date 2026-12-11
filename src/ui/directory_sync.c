@@ -58,21 +58,23 @@ static int SyncCancelled(void *data) {
 }
 
 static RuntimeCaptureResult RunDirectorySync(ViewContext *ctx,
-                                              SyncDirectory *source,
-                                              SyncDirectory *destination,
+                                              const SyncDirectory *source,
+                                              const SyncDirectory *destination,
                                               BOOL preview) {
   char contents[PATH_LENGTH + 2];
+  char target[PATH_LENGTH + 1];
   char *argv[] = {"rsync", "--recursive", "--times", "--omit-dir-times",
                   "--links", "--safe-links", "--checksum",
                   preview ? "--dry-run" : "--quiet",
                   preview ? "--out-format=%i\t%C\t%n%L" : "--no-motd",
-                  "--", contents, destination->path, NULL};
+                  "--", contents, target, NULL};
   RuntimeCaptureRequest request = {
       argv, NULL, SYNC_OUTPUT_BYTES,
       preview ? SYNC_PREVIEW_MS : SYNC_APPLY_MS, SyncCancelled, ctx};
   RuntimeCaptureResult result;
 
   snprintf(contents, sizeof(contents), "%s/", source->path);
+  snprintf(target, sizeof(target), "%s", destination->path);
   Progress_Start(ctx, preview ? _("SYNC PREVIEW") : _("DIRECTORY SYNC"),
                  source->path, destination->path, 0, 0);
   result = RuntimeCaptureRun(&request);
@@ -137,8 +139,9 @@ static BOOL ShowSyncPlan(ViewContext *ctx, const SyncDirectory *source,
   return approved;
 }
 
-static void ApplySyncPlan(ViewContext *ctx, SyncDirectory *source,
-                          SyncDirectory *destination, RuntimeCaptureResult plan) {
+static void ApplySyncPlan(ViewContext *ctx, const SyncDirectory *source,
+                          const SyncDirectory *destination,
+                          RuntimeCaptureResult plan) {
   RuntimeCaptureResult verify, applied;
   BOOL unchanged;
 

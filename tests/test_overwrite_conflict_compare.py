@@ -11,6 +11,7 @@ import time
 
 import pytest
 
+from helpers_ui import footer_text_from_lines
 from test_archive_ui import _enter_archive_from_selected_file
 from test_archive_tagged_move import _log_path
 from tui_harness import YtreeNovaTUI
@@ -199,6 +200,36 @@ def test_external_pending_compare_uses_owned_snapshots_and_returns_same_decision
         assert all(not Path(path).exists() for path in captured["paths"])
         assert tui.send_and_wait_for_condition("N", lambda lines: lines
             if "Overwrite" not in "\n".join(lines) else False)
+
+
+def test_missing_external_compare_restores_pending_move_then_footer(ytnova_binary, tmp_path):
+    temporary = tmp_path / "snapshots"
+    temporary.mkdir()
+    missing = shlex.quote(str(tmp_path / "unavailable-filediff"))
+
+    def configure(source_dir):
+        (source_dir / ".ytnova").write_text("[GLOBAL]\nFILEDIFF=" + missing + " %1 %2\n")
+
+    now = int(time.time())
+    with _pending_conflict(ytnova_binary, tmp_path, "disk", "disk",
+                           now - 172800, now - 86400, operation="move",
+                           configure=configure,
+                           env_extra={"TMPDIR": str(temporary)}) as tui:
+        tui.send_keystroke("J")
+        assert tui.wait_for_text("[Hit return to continue]")
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text("FILEDIFF helper not available")
+        assert tui.send_and_wait_for_condition(
+            Keys.ENTER,
+            lambda lines: any("Overwrite" in line and "entry.txt?" in line for line in lines),
+        )
+        assert not list(temporary.iterdir())
+        assert tui.send_and_wait_for_condition(
+            Keys.ESC, lambda lines: "j compare" in footer_text_from_lines(lines),
+        )
+        tui.send_keystroke(Keys.MOVE)
+        assert tui.wait_for_text("MOVE: entry.txt")
+        tui.send_keystroke(Keys.ESC)
 
 
 @pytest.mark.parametrize("source_kind,target_kind", [("disk", "disk"), ("archive", "archive")])

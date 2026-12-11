@@ -156,6 +156,8 @@ extern int ReadTree(ViewContext *ctx, DirEntry *dir_entry, char *path,
                     int depth, Statistic *s, ScanProgressCallback cb,
                     void *cb_data);
 extern void UnReadTree(ViewContext *ctx, DirEntry *dir_entry, Statistic *s);
+extern BOOL Fs_UnreadTreeQuiet(ViewContext *ctx, DirEntry *dir_entry,
+                               Statistic *s);
 extern int RescanDir(ViewContext *ctx, DirEntry *dir_entry, int depth,
                      Statistic *s, ScanProgressCallback cb, void *cb_data);
 

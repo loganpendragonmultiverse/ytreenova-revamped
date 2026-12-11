@@ -337,34 +337,41 @@ static BOOL IsTransientScanStatError(int errnum) {
 }
 
 void UnReadTree(ViewContext *ctx, DirEntry *dir_entry, Statistic *s) {
-  FileEntry *fe_ptr, *next_fe_ptr;
-
-  if (dir_entry == NULL || s == NULL)
+  if (!dir_entry || !s || dir_entry->unlogged_flag)
     return;
-
   if (dir_entry == s->tree) {
     MessageWithBoundary(ctx, "Can't delete ROOT");
-  } else {
-    if (dir_entry->unlogged_flag)
-      return;
-
-    for (fe_ptr = dir_entry->file; fe_ptr; fe_ptr = next_fe_ptr) {
-      next_fe_ptr = fe_ptr->next;
-      RemoveFileWithBoundary(ctx, fe_ptr, s);
-    }
-    if (dir_entry->sub_tree) {
-      UnReadSubTree(ctx, dir_entry->sub_tree, s);
-      if (!AppStateCommitDirEntrySubTree(dir_entry, NULL))
-        return;
-    }
-    if (!AppStateCommitDirEntryLoggedState(dir_entry, TRUE, TRUE))
-      return;
-    if (s->disk_total_directories > 0)
-      s->disk_total_directories--;
+    return;
+  }
+  if (Fs_UnreadTreeQuiet(ctx, dir_entry, s)) {
     (void)GetAvailBytes(&s->disk_space, s);
     DisplayDiskStatisticWithBoundary(ctx, s);
     RefreshUiWithBoundary(ctx);
   }
+}
+
+BOOL Fs_UnreadTreeQuiet(ViewContext *ctx, DirEntry *dir_entry, Statistic *s) {
+  FileEntry *fe_ptr, *next_fe_ptr;
+
+  if (!dir_entry || !s || dir_entry == s->tree)
+    return FALSE;
+  if (dir_entry->unlogged_flag)
+    return TRUE;
+
+  for (fe_ptr = dir_entry->file; fe_ptr; fe_ptr = next_fe_ptr) {
+    next_fe_ptr = fe_ptr->next;
+    RemoveFileWithBoundary(ctx, fe_ptr, s);
+  }
+  if (dir_entry->sub_tree) {
+    UnReadSubTree(ctx, dir_entry->sub_tree, s);
+    if (!AppStateCommitDirEntrySubTree(dir_entry, NULL))
+      return FALSE;
+  }
+  if (!AppStateCommitDirEntryLoggedState(dir_entry, TRUE, TRUE))
+    return FALSE;
+  if (s->disk_total_directories > 0)
+    s->disk_total_directories--;
+  return TRUE;
 }
 
 static void UnReadSubTree(ViewContext *ctx, DirEntry *dir_entry, Statistic *s) {

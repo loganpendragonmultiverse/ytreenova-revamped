@@ -612,7 +612,7 @@ def test_separate_dir_file_views_can_be_opted_into(tmp_path, ytnova_binary):
     test_root = tmp_path / "separate_fileinfo_opt_in"
     test_root.mkdir()
     (test_root / ".ytnova").write_text(
-        "[GLOBAL]\nSEPARATE_DIR_FILE_VIEWS=1\nFILEMODE=1\n",
+        "[GLOBAL]\nSEPARATE_DIR_FILE_VIEWS=1\n",
         encoding="utf-8",
     )
     (test_root / "alpha.txt").write_text("alpha\n", encoding="utf-8")
