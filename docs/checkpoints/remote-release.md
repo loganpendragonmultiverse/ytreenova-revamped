@@ -478,3 +478,22 @@ bounds, help/interface, keymaps, batch/sync and distribution work is not complet
 The follow-up branch has not been published; its hosted matrix and protected
 approval remain required. Existing release/PR/main history is preserved. No
 release tag, GitHub release, Forge listing change or X post occurred.
+
+## Checkpoint regression and revised release scope
+
+The complete `b8bc633a7d4915ff306b693b96edda9716ba2847` run finished with
+1821 passes and one failure in 1286.42 seconds
+(`/tmp/ytnova-b8bc633-full.log`). The F2 top-boundary test sampled the picker
+before its initial styled root row was ready; its actual HOME/UP boundary
+assertions had not yet run. A reviewed test-only correction now waits for that
+same exact root span within the existing 0.5-second limit, using the supplied
+snapshot without nested PTY reads. All original navigation assertions remain.
+The exact case passed in 1.48 seconds, all fifteen F2 cases passed in 20.02
+seconds, and code quality passed. Independent review confirmed exactly eleven
+existing baseline rows changed only location IDs/line references; all 1371
+classifications and their non-location metadata are unchanged.
+
+Release authorization now covers a bounded verified v2.7.0 scope, with unfinished
+roadmap work handed off instead of made a prerequisite for this release.
+Previously blocked operations remain untouched. Protected CI, human approval,
+release artifacts and matching public Forge verification remain mandatory.

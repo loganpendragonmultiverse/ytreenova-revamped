@@ -89,8 +89,9 @@ def _span_containing(tui, needle, span_limit=120):
     raise AssertionError(f"Could not find styled span containing {needle!r}.\n{get_screen_text(tui)}")
 
 
-def _has_exact_span_text(tui, target, span_limit=120):
-    for row, line in enumerate(tui.get_screen_dump()):
+def _has_exact_span_text(tui, target, span_limit=120, snapshot=None):
+    rows = tui.get_screen_dump() if snapshot is None else snapshot
+    for row, line in enumerate(rows):
         if target not in line:
             continue
         for _, _, _, text in _row_style_spans(tui, row, span_limit=span_limit):
@@ -536,9 +537,12 @@ def test_f2_picker_up_at_top_stops_without_wrapping(tmp_path):
         tui.send_keystroke(Keys.ENTER, wait=0.2)
         tui.send_keystroke(Keys.COPY, wait=0.2)
         tui.send_keystroke(Keys.ENTER, wait=0.2)
-        tui.send_keystroke(Keys.F2, wait=0.5)
-
         root_path = str(root)
+        assert tui.send_and_wait_for_condition(
+            Keys.F2,
+            lambda rows: _has_exact_span_text(tui, root_path, snapshot=rows),
+            timeout=0.5,
+        ), get_screen_text(tui)
         assert _left_exact_span_row(tui, root_path) >= 0, get_screen_text(tui)
         tui.send_keystroke(Keys.HOME, wait=0.1)
         assert _left_exact_span_row(tui, root_path) >= 0, get_screen_text(tui)
