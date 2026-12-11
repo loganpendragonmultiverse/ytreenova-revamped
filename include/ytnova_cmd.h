@@ -38,27 +38,6 @@ extern int SetFileOwner(ViewContext *ctx, FileEntry *fe_ptr,
                         WalkingPackage *walking_package);
 
 /* copy.c */
-/* Destructive follow-up requires APPLIED; skip is successful non-mutation. */
-typedef enum {
-  COPY_OUTCOME_FAILED = -2,
-  COPY_OUTCOME_ABORTED = -1,
-  COPY_OUTCOME_APPLIED = 0,
-  COPY_OUTCOME_SKIPPED = 1
-} CopyOutcome;
-typedef struct {
-  Statistic *source_stats;
-  FileEntry *source_file;
-  char *to_file;
-  DirEntry *dest_dir_entry;
-  const char *to_dir_path;
-  BOOL path_copy;
-  int *dir_create_mode;
-  int *overwrite_mode;
-  ConflictCallback conflict_cb;
-  ChoiceCallback choice_cb;
-} CopyRequest;
-extern CopyOutcome CopyFileWithOutcome(ViewContext *ctx,
-                                      const CopyRequest *request);
 extern int CopyFile(ViewContext *ctx, Statistic *statistic_ptr,
                     FileEntry *fe_ptr, char *to_file, DirEntry *dest_dir_entry,
                     const char *to_dir_path, BOOL path_copy,

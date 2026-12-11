@@ -9893,7 +9893,7 @@ def test_mutation_count_payload_commits_route_through_appstate_helpers() -> None
         r"\s*(?:[+*/%-]?=|\+\+|--)"
     )
     migrated_functions = [
-        ("src/cmd/copy.c", "CopyOutcome CopyFileWithOutcome(", "\nint CopyFile("),
+        ("src/cmd/copy.c", "int CopyFile(", "\nint CopyFileContent("),
         ("src/cmd/move.c", "int MoveFile(", "\nstatic int Move("),
     ]
 
