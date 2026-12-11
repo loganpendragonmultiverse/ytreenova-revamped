@@ -9,7 +9,6 @@
 | 3.5.0 | Add rsync-backed local directory updates with preview and no destination-only deletions, per-item generated names for supported filesystem copy and move conflicts, preview-first Linux batch rename, and improvements to contextual command bindings. |
 | 3.7.0 | Recheck sync source checksums, preserve explicitly unlogged directories through manual refresh and watcher events, fix separate tree and file view settings, and verify comparison fallback and footer restoration. |
 | 3.9.0 | Add editable alternate names for supported archive destinations, batch rename rules, conditional FreeBSD exclusive rename, both split archive roots, pinned sync destinations, remembered compare options, command argument completion, visual breadcrumbs and case-aware file sorting. |
-
 | 4.0.0 | Add bounded F7 renderers, tracked F9 presets, built-in comparison aliases and optional editor and pager theming. |
 
 | Original handoff | Included code | Remaining work |
@@ -25,16 +24,83 @@
 
 ## Remaining work after 4.0
 
-The [bug tracker](BUGS.md) retains historical dispositions and the
-[upstream roadmap](ROADMAP.md) records design details. Remaining work includes
-link creation, catalog export, arbitrary directory batches, manual column and
-preview sizing, and additional modal bindings, providers and native reports.
+There are **15 work packages across three releases**. The historical reports in [BUGS.md](BUGS.md) have recorded dispositions. On December 11, 2026, GitHub showed zero open issues and a failing hosted static-analysis check on the 4.0 release commit. Cppcheck 2.13 crashed while scanning `src/cmd/commands.c`. The local Clang scan passed. Reproduce the hosted failure before attributing it to the tool or the application. [Hosted analyzer run](https://github.com/loganpendragonmultiverse/ytreenova-revamped/actions/runs/48860577328/job/150250369948)
 
-Directory sync retains destination-only files. A deletion mode needs a
-reviewed list of destination entries, a recovery location outside the
-synchronized tree, and a restore path that succeeds after an interrupted run.
-An itemized rsync dry run can change before execution, so approval of a
-preview alone is insufficient grounds for enabling deletion.
+Start from `v4.0.0` at `254bb5801365f4d8b7f9c5982bf9c418fab99dd4` and work in release order. The [upstream roadmap](ROADMAP.md) includes a future wishlist. A new terminal backend, Windows support, a database VFS, and keyboard macros remain outside this completion plan unless the maintainer adds them.
+
+### 4.1.0 â€” Reliability and terminal usability
+
+| ID | Work | Completion check |
+| --- | --- | --- |
+| R41-01 | Restore the hosted analyzer gate. Start in `Makefile` and `src/cmd/commands.c`. | Compare the exact 4.0 commit with its predecessor using the hosted Cppcheck version and flags. Record the cause, get the whole-tree gate passing, and check the hosted pytest, coverage and sanitizer results. |
+| R41-02 | Verify F7/F8, watcher and lazy-scan restore. | Exercise cross-volume return, volume release, watcher relog, disappearing targets and split reentry. Verify each pane's selection, focus, scroll, filter and tags, plus stable fallback and preservation of explicit unlog. Start with `test_volume_refresh_identity.py`, `test_panel_isolation.py` and `test_dual_preview.py`. |
+| R41-03 | Add manual file-column and F7 preview sizing. Align viewer geometry and modal shadows. | Verify narrow and wide terminals, clamping, reset, Unicode filename fitting, selected-row visibility and independent split panes. Check that shadows stay within the available space. |
+| R41-04 | Expand named modal bindings and contextual help. | Extend beyond the shipped `[COMPARE]` bindings. Verify default keys, collision detection, terminal aliases, and agreement between active keys, the footer and F1. Update English and German help together. |
+| R41-05 | Verify redraw, progress, input priority and overlay ownership. | Exercise resize, watcher, cancel and modal return sequences. Verify keys reach the active mode and the footer returns. Profile reported slow paths and limit refactoring to measured problems or reproducible state defects. |
+
+### 4.3.0 â€” File and directory workflows
+
+| ID | Work | Completion check |
+| --- | --- | --- |
+| R43-01 | Add inline creation of symbolic and hard links. | Test both link types, cancellation, an existing destination, Showall and Global owner-directory resolution, and split isolation. The operation must preserve any existing entry at the destination. |
+| R43-02 | Add `Catalog` mode to Output. | Verify deterministic ordering, directory markers and recursion in filesystem and archive views. Exercise file and command destinations alongside ordinary content output. Start with `test_print_feature.py`. |
+| R43-03 | Extend directory batches beyond the two split selections. | Preview selected roots, handle overlaps once, preserve relative paths for duplicate basenames, and define hidden and unlogged branch behavior. Cover copy, archive creation, cancellation and partial failure. |
+| R43-04 | Finish transfer parity, copy path options and portable rename behavior. | Cover alternate names for archive-to-disk conflicts, late collisions, ancestor-relative copy and unlogged source rules. Use native no-replace rename where supported and preserve the original when the operation is unavailable. |
+| R43-05 | Verify remaining comparison, nested archive and completion cases. | Confirm recursive and nonrecursive `J`, saved compare options and nested traversal on the current build. Cover missing cancellation, selection return and cleanup cases. Preserve simple Tab completion and specify behavior for quoted or escaped arguments. |
+
+### 4.5.0 â€” Recoverable sync, extensions and final verification
+
+| ID | Work | Completion check |
+| --- | --- | --- |
+| R45-01 | Resolve recoverable sync deletion. | Keep non-deleting sync as the default. Any opt-in deletion must approve exact entries, recheck identity, preserve recoverable copies outside the synchronized tree and prove restore after interruption. Late arrivals and changed entries must survive. If those checks fail, leave deletion disabled and record the limitation. Start with `src/ui/directory_sync.c` and `test_directory_sync.py`. |
+| R45-02 | Finish the shared F7/F9 external-provider contract. | Reuse bounded argument execution, report completion, verify cancellation and cleanup, and preserve the built-in preview fallback. Cover archive-member rendering with constrained temporary input. |
+| R45-03 | Finish helper and viewer polish. | Exercise `FORCE_INTERNAL_VIEWER`, theme forwarding and tagged-view parity. Fill translation gaps for shipped behavior. Keep any command terminator opt-in and prove ordinary shell syntax and pasted text cannot trigger it unexpectedly. |
+| R45-04 | Verify defensive QA and source portability. | Review archive and command boundaries, sanitizer and fuzz coverage, and cleanup on failure. Record tested platforms and installation evidence. Incorporate available native BSD and illumos reports and state any remaining gaps. |
+| R45-05 | Reconcile the roadmap and release evidence. | Give every package verified evidence or an explicit maintainer-approved deferral. Verify the exact tag, checksum, changelog, Forge listing and public download. Retain attribution, selective tree logging, the `ytnova` command and configuration compatibility. |
+
+4.1 is mainly verification and state fixes. 4.3 adds the largest group of new
+user workflows. 4.5 has the most uncertainty because sync recovery must work
+after partial failure and native verification depends on available platforms.
+
+### Upstream roadmap cross-check
+
+| Upstream task numbers | Disposition in this plan |
+| --- | --- |
+| 1, 5â€“6, 11, 16â€“20, 23, 37â€“40 | AppState, progress, redraw, input and modal behavior already exist in part. Verify them in 4.1 and R45-04. Broad rewrites require a demonstrated problem. |
+| 2â€“4, 7 | Link creation, both sizing controls and Catalog output remain open. See R41-03 and R43-01 through R43-02. |
+| 8â€“10, 12â€“13, 21â€“22, 24, 27â€“29, 33â€“35 | 4.0 includes compare presets and recursive compare, composed previews, basic command argument completion, case-aware sorting, viewer bypass, nested traversal, fuzz gates, rename rules, tracked F9 jobs, bounded F7 rendering and helper theming. The packages above address gaps in coverage and parity. |
+| 14â€“15 | Recursive source discovery and the module layout exist. Preserve deterministic builds and module boundaries in R45-04. |
+| 25â€“26, 30â€“32, 36 | Resolve command termination, viewer layout, copy and sync, shared providers, and remaining modal bindings in their corresponding packages. |
+
+### AI handoff
+
+1. Confirm GitHub's latest release, the tag commit, the live Forge version and
+   [PR #7 checks](https://github.com/loganpendragonmultiverse/ytreenova-revamped/pull/7/checks).
+   Base each wave on the last verified release tag.
+2. Read [development](../DEVELOPMENT.md), [testing](../TESTING.md),
+   [architecture](ARCHITECTURE.md) and [specification](SPECIFICATION.md).
+   Begin with R41-01. Compare each package's completion check against current
+   code and tests before implementing it.
+3. For a failure, capture a reproducer, fix the cause, and run adjacent checks.
+   For a feature, exercise the new behavior and the existing default through the
+   normal entry point. Keep path, state and compatibility rules in AppState and
+   reuse existing POSIX and libarchive paths.
+4. Record the result using the checkpoint below. Use `open`, `in progress`,
+   `verified` or `deferred`. Include the exact commit, test evidence, remaining
+   limits, and any reason for deferral.
+5. For each authorized release, update the version and changelog, regenerate
+   affected help, verify the published source archive and checksum, and verify
+   the live Forge listing. Base the next wave on the published tag.
+
+```yaml
+baseline: v4.0.0
+next_release: 4.1.0
+work_package: R41-01
+status: open
+commit: null
+verification: []
+remaining: []
+```
 
 ## Platform and release gates
 
