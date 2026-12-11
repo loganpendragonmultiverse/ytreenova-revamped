@@ -1,8 +1,6 @@
 # YtreeNova Revamped
 
-> Bug-fix release candidate, version `1.5.0`.
-
-YtreeNova Revamped is a keyboard-first file manager for Unix-like systems with fast multi-volume logging and navigation. The initial candidate has been tested on Linux.
+YtreeNova Revamped is a keyboard-first file manager for Unix-like systems. Log selected directory trees and archives independently, then filter and work across them in one or two panels.
 
 Before opening an issue or suggesting a feature, please check [BUGS.md](docs/BUGS.md) and [ROADMAP.md](docs/ROADMAP.md) first, so as not to create a duplicate if it is already listed.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0
+
+- Restore the directory command footer after canceling archive creation.
+- View files in archive subdirectories with the built-in viewer. Compare disk files with members of a logged archive using the configured file comparison helper.
+- Refresh the file list and restore the full frame after running a command on tagged files.
+- Carry forward the split-panel, filtering, output, and archive fixes from the 1.5.0 candidate.
+
 ## 1.5.0
 
 - Add optional two-path F8 headers and a setting to use the built-in viewer for single and tagged files.
