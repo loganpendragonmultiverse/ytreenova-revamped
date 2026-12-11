@@ -447,8 +447,10 @@ Finally choose which result class to tag on the source side.
 #### Compare rules
 
 * Logged-tree compare uses logged content only. It does not auto-log unopened `+` subdirectories.
-* `FILEDIFF` may use `%1` and `%2`. When those placeholders are missing, ytnova appends source and target paths to the helper command.
-* From a filesystem file, enter the path to a member of a logged archive to compare its contents. The helper receives a temporary copy, and changes to that copy do not change the archive.
+* `FILEDIFF=internal` (default) opens an aligned read-only text comparison. Use `n`/`p` for differences, arrows and Home/End to scroll, `o` for side-by-side/stacked orientation, `F1` for help, and `Esc`/`q` to return. Narrow terminals require choosing a fitting orientation.
+* Built-in comparison uses system `diff` on snapshots of regular text files up to 1 MiB and 32768 lines each. Binary/NUL input is rejected. Provider output is limited to 5 MiB and runtime to ten seconds; `Esc` cancels the provider.
+* Set `FILEDIFF` to an external command to use that helper. `%1` and `%2` expand the two paths. When those placeholders are missing, ytnova appends source and target paths.
+* From a filesystem file, enter the path to a member of a logged archive to compare its contents. Comparison receives a temporary copy, and changes to that copy do not change the archive.
 * External directory/tree compare launches `DIRDIFF` or `TREEDIFF` instead of tagging runtime results.
 * There is no separate compare-tagged-files mode.
 

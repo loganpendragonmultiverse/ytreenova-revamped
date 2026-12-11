@@ -46,7 +46,7 @@ static void RuntimeLaunchCloseOwnedFds(int fd_a, int fd_b, int fd_c) {
   }
 }
 
-static int RuntimeLaunchExecArgvChild(const char *working_directory,
+int RuntimeLaunchExecArgvChild(const char *working_directory,
                                       char *const argv[], int stdin_fd,
                                       int stdout_fd, int stderr_fd,
                                       BOOL create_session) {

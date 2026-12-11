@@ -33,7 +33,7 @@
 #define DEFAULT_CAT        "cat"
 #define DEFAULT_EDITOR     "vi"
 #define DEFAULT_MELD       "meld"
-#define DEFAULT_FILEDIFF   "diff -u"
+#define DEFAULT_FILEDIFF   "internal"
 #define DEFAULT_DIRDIFF    "diff -ru"
 #define DEFAULT_TREEDIFF   ""
 #define DEFAULT_UNCOMPRESS "gunzip" /* Changed from original 'uncompress' on Linux */

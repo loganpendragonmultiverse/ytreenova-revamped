@@ -1,0 +1,65 @@
+# Remote release checkpoint
+
+Status: In Progress. Target release: v2.7.0 (compatible features after v2.0.0).
+
+## Baseline
+
+- Remote checkout: `/workspace/scratch/bca5263b0a9b/ytreenova-revamped`.
+- Follow-up branch: `forge/remote-comparison`; no change to the existing release branch.
+- Base: `5573a4b7dd259116e4e2fdd43c40da7f7935d3bf`.
+- `v2.0.0^{}` and PR #6 head resolve to that exact commit; no difference.
+- Main: `a88c008238b9d5446ca3d21d0d78b7276b1226d5`.
+- PR #6 open, mergeable but blocked. Main protected. Branch endpoint reports required checks: Guard and code-quality gate, Static analyzer gate, Runtime and security gate, Full pytest gate, Sanitizer gate, Split panel regression gate, analyze, Up To Date With Main. Detailed protection read returns integration HTTP 403.
+- Hosted checks observed: pytest, static analyzer, coverage failed; sanitizer running. Existing passes include split panel, file mutation integrity, Fedora build/install, runtime/security, guards, fuzz, CodeQL, freshness and package.
+- Initial build blocked by absent curses headers. Unprivileged host has no sudo and no system apt installation access. Debian development libraries extracted into untracked `.remote-deps/root`; test environment created in `.venv`.
+- Baseline build passed using local CPPFLAGS include path and LDFLAGS library/rpath paths.
+- Baseline terminal tests: `source .venv/bin/activate && pytest -q tests/test_compare_actions.py tests/test_cli_version_flags.py`; **30 passed, 1 failed in 36.51s**. Failure: `test_file_compare_reads_member_of_logged_archive` (cleanup assertion raced the external return prompt; source and payload were correct); unchanged-base replay with explicit return-prompt synchronization passed.
+
+## Comparison inventory and contract
+
+J keeps target selection, opens read-only aligned text comparison by default, returns to the same file, and retains explicitly configured external helpers and logged archive member targets.
+
+- Dispatch: `ctrl_file_ops.c` ACTION_COMPARE_FILE.
+- Request/paths: `compare_request.c`, `file_compare.c`, logged archive extraction and temporary cleanup.
+- Comparison engine: system diff through fork/exec argument vector; bounded regular-file snapshots, provider capture/time, line counts; explicit binary/limit/provider outcomes.
+- Presentation: dedicated comparison module, framed identities, aligned changes, next/previous difference, scroll, orientation, F1, escape/quit, resize; no file/panel selection mutation.
+- Configuration: default FILEDIFF; preserve explicit helper placeholders and working directory/return behavior.
+- Documentation: authored help, generated projections, configuration template, specification and roadmap status.
+- Tests: new integrated PTY contract coverage; existing comparison, return/viewer, help, config/CLI, width and safety/boundary gates. Test unchanged base first, then changed build.
+
+## Remaining release inventory
+
+All remain active until explicit evidence closes them: independent per-pane F7/F8; split identity restoration and transient redraw; copy/move/overwrite/archive parity; gitignore and navigation; contextual help, translation and themes; state ownership/order, keymaps, bounded helpers, rename/sync and package preparation; full hosted Linux matrix, independent review, native BSD/illumos verification; source downloads/checksums, Forge listing and release/changelog verification.
+
+No merge, release, or platform verification is claimed. Preserve protected-branch checks and independent review. Missing target hosts must be reported explicitly.
+
+## Comparison implementation evidence
+
+- RED: new J integrated-view test failed on unchanged baseline (5.51s).
+- Built-in text comparison uses `compare_view.c`; `file_compare.c` retains external command, placeholder, cwd and temporary cleanup semantics. Shared argv execution is exposed from the existing runtime launch owner; no shell provider invocation.
+- Input snapshots: bounded regular files, 1 MiB and 32768 lines each; archive extraction applies the same byte bound before writing. Provider: diff full context via argv, 5 MiB file-size/capture bound, ten-second deadline, Esc cancellation, wait/reap on every child path.
+- Navigation: aligned rows, independent frames, relationship gutter, next/previous difference, vertical/horizontal scrolling, explicit orientation, contextual F1, quit/return and resize.
+- First focused comparison run: 43 passed in 50.74s (new plus existing helpers).
+- Expanded integration run: 61 passed, one stale-binary profile-template mismatch after generator ran without recompiling. Rebuild and rerun required. No claim of a clean full gate yet.
+- Focused guards passed: `make qa-module-boundaries qa-unsafe-apis qa-help-assets qa-profile-template`.
+- External-helper regression synchronization now waits for the actual return prompt and restored footer before asserting cleanup. Initial baseline failure did not indicate wrong archive contents.
+
+## Comparison inventory reconciliation
+
+- Dispatch/request: addressed. J retains its prompt/default target and source selection; explicit FILEDIFF commands retain placeholders, cwd/return, tags and archive-member behavior. Uppercase J is preserved through the existing user-command fallback when vi keys are enabled.
+- Provider: addressed. Existing runtime argv executor is shared; no shell. Unified metadata is validated against bounded snapshot lines. Snapshots are normalized to absolute paths even for relative TMPDIR. Output file-size limits, capture limits, deadline/cancel, EINTR retry and reaping are exercised. Special files and unreadable/binary/oversized inputs fail explicitly.
+- Rendering/navigation: addressed. Independent frames, stable source/member identities, alignment gutter, focused row, difference jumps, viewer/vi scrolling, resize, side-by-side/stacked orientation and narrow-terminal outcomes. Full paths and Unicode text can scroll horizontally. All four footer families remain visible at 48 columns.
+- Shared resources: addressed. Runtime probe proved stdscr background/attribute leakage before the fix and exact restoration after it. Provider restores the incoming input delay. Archive comparison and provider paths clean temporary files.
+- Documentation/configuration: addressed for this surface. Authored English/German help, generated help/man/usage, profile template, German catalog and regenerated gettext inventory included. Semantic roles route comparison through existing theme ownership.
+- Directory/tree comparison: intentionally unchanged; existing tests pass and no result/tag semantics were redesigned.
+- Dual preview/split state: deferred to the next distinct owner-boundary wave; comparison does not claim to implement dual inspection.
+- Focused build/PTY evidence: clean build passed; comparison/help/width/CLI set **83 passed in 171.34s**. Staged install and comparison/helper/CLI/i18n/theme set **63 passed in 68.20s**. Review regression set **5 passed**, later exact theme restoration/EINTR/vi set **3 passed**. Comparison/helper/vi/i18n set **58 passed in 70.03s**. Relative-TMPDIR argv regression failed before normalization and passed afterward.
+- Structural evidence: `make qa-code-quality` passed; focused cppcheck reports no style/warning/error findings on comparison/launch/user-command seams (tool branch-limit/unmatched-suppression information is recorded separately, no suppressions added).
+- Independent code audit: passed after fixing interrupted wait, vi navigation/entry, narrow footer, theme/localization and exact shared-screen restoration; reviewer independently ran the targeted tests.
+- Remaining gates: complete suite and hosted matrix after baseline CI repairs, sanitizer/Valgrind release checks, native BSD/illumos hosts and protected-branch maintainer approval. No publication or platform-testing claim.
+
+## Existing CI failures to repair next
+
+Hosted full pytest and coverage on the exact base fail the same two AppState tests (1416 passed). Local replay reproduced both failures: startup required-transition table places swap at the opposite end from the canonical registry; the isolated split boundary probe omits both dispatch-surface and key-action validators needed by shipped swap support. Static cppcheck reports the existing non-const directory pointer at `FileInfoHandleDirAction`. These are pre-existing defects, not failures introduced by comparison. Preserve enforcement and expand the fail-closed probe rather than suppressing it.
+
+Final comparison check: **55 passed in 69.37s**; final staged theme/path/localization/CLI checks: **9 passed in 2.61s**. These supplement the broader checks above.

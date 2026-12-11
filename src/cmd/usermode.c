@@ -128,6 +128,7 @@ int FileUserMode(ViewContext *ctx, FileEntryList *file_entry_list, int ch,
     /* Check if the chain ends */
     if (vi_keys_enabled && command_str == NULL &&
         ((current_key == 'D' && chremap == 'd') ||
+         (current_key == 'J' && chremap == 'j') ||
          (current_key == 'U' && chremap == 'u'))) {
       chremap = current_key;
       break;

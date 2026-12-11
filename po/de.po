@@ -162,3 +162,141 @@ msgstr "wechseln"
 msgctxt "volume-menu.commands"
 msgid "cancel"
 msgstr "abbrechen"
+
+#: src/ui/compare_view.c
+msgid "Comparison file is unreadable"
+msgstr "Vergleichsdatei ist nicht lesbar"
+
+#: src/ui/compare_view.c
+msgid "Comparison requires regular files"
+msgstr "Der Vergleich benötigt reguläre Dateien"
+
+#: src/ui/compare_view.c
+msgid "Comparison input limit (1 MiB per file)"
+msgstr "Vergleichsgrenze überschritten (1 MiB pro Datei)"
+
+#: src/ui/compare_view.c
+msgid "Comparison memory allocation failed"
+msgstr "Speicher für den Vergleich konnte nicht reserviert werden"
+
+#: src/ui/compare_view.c
+msgid "Non-text file"
+msgstr "Keine Textdatei"
+
+#: src/ui/compare_view.c
+msgid "Cannot create comparison snapshot"
+msgstr "Vergleichskopie konnte nicht erstellt werden"
+
+#: src/ui/compare_view.c
+msgid "Cannot write comparison snapshot"
+msgstr "Vergleichskopie konnte nicht geschrieben werden"
+
+#: src/ui/compare_view.c
+msgid "Cannot close comparison snapshot"
+msgstr "Vergleichskopie konnte nicht geschlossen werden"
+
+#: src/ui/compare_view.c
+msgid "Comparison line limit (32768 per file)"
+msgstr "Zeilengrenze überschritten (32768 pro Datei)"
+
+#: src/ui/compare_view.c
+msgid "Comparison clock unavailable"
+msgstr "Zeitmessung für den Vergleich nicht verfügbar"
+
+#: src/ui/compare_view.c
+msgid "Cannot capture comparison provider"
+msgstr "Vergleichsausgabe konnte nicht erfasst werden"
+
+#: src/ui/compare_view.c
+msgid "Cannot start comparison provider"
+msgstr "Vergleichsprogramm konnte nicht gestartet werden"
+
+#: src/ui/compare_view.c
+msgid "Comparison cancelled"
+msgstr "Vergleich abgebrochen"
+
+#: src/ui/compare_view.c
+msgid "Comparison provider time limit"
+msgstr "Zeitgrenze des Vergleichsprogramms überschritten"
+
+#: src/ui/compare_view.c
+msgid "Comparison output limit (5 MiB)"
+msgstr "Ausgabegrenze des Vergleichs überschritten (5 MiB)"
+
+#: src/ui/compare_view.c
+msgid "Cannot wait for comparison provider"
+msgstr "Warten auf das Vergleichsprogramm fehlgeschlagen"
+
+#: src/ui/compare_view.c
+msgid "Comparison provider terminated by signal"
+msgstr "Vergleichsprogramm durch Signal beendet"
+
+#: src/ui/compare_view.c
+msgid "Comparison provider unavailable (diff)"
+msgstr "Vergleichsprogramm nicht verfügbar (diff)"
+
+#: src/ui/compare_view.c
+msgid "Comparison provider failed"
+msgstr "Vergleichsprogramm fehlgeschlagen"
+
+#: src/ui/compare_view.c
+msgid "Cannot read comparison provider output"
+msgstr "Vergleichsausgabe konnte nicht gelesen werden"
+
+#: src/ui/compare_view.c
+msgid "Unsupported comparison provider metadata"
+msgstr "Nicht unterstützte Vergleichsmetadaten"
+
+#: src/ui/compare_view.c
+#, c-format
+msgid "COMPARISON %s | differences: %zu | row %zu/%zu"
+msgstr "VERGLEICH %s | Unterschiede: %zu | Zeile %zu/%zu"
+
+#: src/ui/compare_view.c
+msgid "stacked"
+msgstr "übereinander"
+
+#: src/ui/compare_view.c
+msgid "side-by-side"
+msgstr "nebeneinander"
+
+#: src/ui/compare_view.c
+msgid " | identical"
+msgstr " | identisch"
+
+#: src/ui/compare_view.c
+msgid "COMPARISON HELP"
+msgstr "VERGLEICHSHILFE"
+
+#: src/ui/compare_view.c
+msgid "n/p: next/previous difference. o: change orientation."
+msgstr "n/p: nächster/vorheriger Unterschied. o: Anordnung wechseln."
+
+#: src/ui/compare_view.c
+msgid "Up/Down: line. PgUp/PgDn: page. Home/End: first/last."
+msgstr "Auf/Ab: Zeile. BildAuf/BildAb: Seite. Home/End: Anfang/Ende."
+
+#: src/ui/compare_view.c
+msgid "Left/Right: horizontal scroll (also file identities)."
+msgstr "Links/Rechts: horizontal scrollen (auch Dateipfade)."
+
+#: src/ui/compare_view.c
+msgid "= equal, ! changed, - removed, + added. Files are read-only."
+msgstr "= gleich, ! geändert, - entfernt, + hinzugefügt. Nur lesend."
+
+#: src/ui/compare_view.c
+msgid "F1 or Esc: return to comparison. q: quit comparison."
+msgstr "F1 oder Esc: zurück zum Vergleich. q: Vergleich schließen."
+
+#: src/ui/compare_view.c
+msgid "Terminal too small for comparison; o orientation, q quit."
+msgstr "Terminal zu klein; o Anordnung, q schließen."
+
+#: src/ui/compare_view.c
+msgid "n/p diff  o layout  F1 help  q quit"
+msgstr "n/p Diff  o Lage  F1 Hilfe  q Ende"
+
+#: src/ui/compare_view.c
+#, c-format
+msgid "%s*Configure FILEDIFF for an external comparison helper."
+msgstr "%s*Für ein externes Vergleichsprogramm FILEDIFF konfigurieren."

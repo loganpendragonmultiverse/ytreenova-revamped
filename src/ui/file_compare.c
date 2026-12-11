@@ -6,12 +6,39 @@
  ***************************************************************************/
 
 #include "ytnova_cmd.h"
+#include "ytnova_compare.h"
 #include "ytnova_fs.h"
 #include "ytnova_ui.h"
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+
+typedef struct {
+  ViewContext *ctx;
+  size_t bytes;
+  BOOL bounded;
+  BOOL exceeded;
+} CompareArchiveProgress;
+
+static int CompareArchiveCallback(int status, const char *message,
+                                   long long delta, unsigned int items,
+                                   void *data) {
+  CompareArchiveProgress *progress = data;
+  if (progress->bounded && delta > 0 &&
+      (status == ARCHIVE_STATUS_TOTAL || status == ARCHIVE_STATUS_PROGRESS)) {
+    size_t remaining = status == ARCHIVE_STATUS_TOTAL
+                           ? COMPARE_INPUT_MAX
+                           : COMPARE_INPUT_MAX - progress->bytes;
+    if ((unsigned long long)delta > remaining)
+      progress->exceeded = TRUE;
+    else if (status == ARCHIVE_STATUS_PROGRESS)
+      progress->bytes += (size_t)delta;
+  }
+  if (progress->exceeded)
+    return ARCHIVE_CB_ABORT;
+  return UI_ArchiveCallback(status, message, delta, items, progress->ctx);
+}
 
 static int ResolveFileCompareTargetPath(const char *source_path,
                                         const char *target_input,
@@ -197,6 +224,7 @@ void FileCompare_LaunchExternal(ViewContext *ctx, FileEntry *source_file) {
         FindLoggedArchiveTarget(ctx, target_path, &member_path);
     int member_fd;
     int extracted;
+    CompareArchiveProgress progress = {ctx, 0, strcmp(filediff, "internal") == 0, FALSE};
 
     if (!archive_path) {
       UI_Message(ctx, "Compare target does not exist:*\"%s\"*Select a valid file.",
@@ -210,14 +238,22 @@ void FileCompare_LaunchExternal(ViewContext *ctx, FileEntry *source_file) {
     }
     Progress_Start(ctx, "ARCHIVE COMPARE", member_path, "", 0, 0);
     extracted = ExtractArchiveEntry(archive_path, member_path, member_fd,
-                                     UI_ArchiveCallback, ctx);
+                                     CompareArchiveCallback, &progress);
     close(member_fd);
     Progress_Finish(ctx);
     if (extracted != 0) {
-      UI_Message(ctx, "Could not extract compare target:*\"%s\"", target_path);
+      if (progress.exceeded)
+        UI_Message(ctx, "Comparison input limit (1 MiB per file)");
+      else
+        UI_Message(ctx, "Could not extract compare target:*\"%s\"", target_path);
       goto cleanup;
     }
     compare_target = member_temp;
+  }
+
+  if (strcmp(filediff, "internal") == 0) {
+    CompareView_Open(ctx, source_path, compare_target, target_path);
+    goto cleanup;
   }
 
   if (Path_BuildCompareCommandLine(filediff, source_path, compare_target,

@@ -101,7 +101,9 @@ def _run_file_compare(tui, target=None, wait=0.5):
         tui.send_keystroke(Keys.ENTER, wait=wait)
     else:
         tui.send_keystroke(Keys.CTRL_U + target + Keys.ENTER, wait=wait)
-    tui.send_keystroke(Keys.ENTER, wait=0.35)  # HitReturnToContinue after helper exits
+    assert tui.wait_for_text("[Hit return to continue]"), _screen_text(tui)
+    tui.send_keystroke(Keys.ENTER, wait=0.35)
+    assert tui.wait_for_text("J compare"), _screen_text(tui)
 
 
 def _open_directory_compare_prompt(tui):
