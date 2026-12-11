@@ -9691,13 +9691,15 @@ def test_directory_matching_payload_commits_route_through_appstate_helper() -> N
         assert assignment in helper_body
         assert helper_body.index(validation) < helper_body.index(assignment)
 
-    apply_start = filter_core.index("void FsApplyFilter(")
-    apply_body = filter_core[apply_start:]
+    apply_start = filter_core.index("void FsApplyFilespec(")
+    wrapper_start = filter_core.index("\nvoid FsApplyFilter(", apply_start)
+    apply_body = filter_core[apply_start:wrapper_start]
     direct_matching_write = re.compile(
         r"->(?:matching_files|matching_bytes)\s*(?:[+*/%-]?=|\+\+|--)"
     )
     assert not direct_matching_write.search(apply_body)
     assert "AppStateCommitDirEntryMatchingPayload(" in apply_body
+    assert "FsApplyFilespec(dir_entry, s->file_spec);" in filter_core[wrapper_start:]
 
 
 def test_directory_tagged_payload_commits_route_through_appstate_helper() -> None:
@@ -9829,7 +9831,7 @@ def test_tree_restore_tagged_payload_commits_route_through_appstate_helper() -> 
 
     restore_start = tree_utils.index("void RestoreTreeState(")
     restore_body = tree_utils[
-        restore_start : tree_utils.index("\nvoid ApplyFilterToTree", restore_start)
+        restore_start : tree_utils.index("\nvoid ApplyFilespecToTree", restore_start)
     ]
     direct_tagged_write = re.compile(
         r"->(?:tagged_files|tagged_bytes)\s*(?:[+*/%-]?=|\+\+|--)"

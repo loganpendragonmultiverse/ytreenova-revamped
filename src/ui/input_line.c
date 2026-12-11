@@ -178,6 +178,7 @@ typedef struct {
   BOOL restore_insert_flag;
   BOOL saved_insert_flag;
   BOOL insert_flag;
+  BOOL replace_filter_prefill;
   BOOL accept_special_term;
   BOOL mode_octal_entry;
   char mode_octal_input[5];
@@ -566,6 +567,12 @@ static BOOL PromptSessionHandlePrintableKey(PromptSession *session) {
   if (ch < ' ' || ch > '~')
     return FALSE;
 
+  if (session->replace_filter_prefill) {
+    session->buffer[0] = '\0';
+    session->p = 0;
+    session->replace_filter_prefill = FALSE;
+  }
+
   if (session->date_overwrite_edit) {
     if (!is_date_literal_char(ch)) {
       UI_Beep(session->ctx, FALSE);
@@ -671,6 +678,7 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
   session.overwrite_edit = (session.mode_edit || session.date_overwrite_edit);
   session.saved_insert_flag = insert_flag;
   session.insert_flag = insert_flag;
+  session.replace_filter_prefill = history_type == HST_FILTER;
   session.mode_type = '-';
   if (options != NULL) {
     session.help_callback = options->help_callback;
@@ -779,8 +787,14 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
 
     if (PromptSessionHandleNavigationKey(&session) ||
         PromptSessionHandleDeletionKey(&session) ||
-        PromptSessionHandleHistoryKey(&session) ||
-        PromptSessionHandleActionKey(&session) ||
+        PromptSessionHandleHistoryKey(&session)) {
+      session.replace_filter_prefill = FALSE;
+      if (session.accept_special_term)
+        break;
+      continue;
+    }
+
+    if (PromptSessionHandleActionKey(&session) ||
         PromptSessionHandlePromptAction(&session) ||
         PromptSessionHandlePrintableKey(&session)) {
       if (session.accept_special_term)

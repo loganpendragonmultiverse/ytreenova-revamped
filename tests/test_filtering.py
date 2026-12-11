@@ -23,8 +23,7 @@ def test_filter_stats_recalculation(filter_env):
         lambda lines: any("FILTER" in line for line in lines),
         timeout=1.0,
     )
-    # The prompt might already have something, let's clear it
-    tui.send_keystroke("\x15") # C-u
+    # Typing directly replaces the current filter.
     assert tui.send_and_wait_for_condition(
         "*.c\r",
         lambda lines: all(any(name in line for line in lines) for name in ("file1.c", "file2.c")),
