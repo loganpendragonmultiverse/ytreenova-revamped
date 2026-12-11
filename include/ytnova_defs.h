@@ -70,7 +70,6 @@ typedef enum {
 /* --- Macros & Constants --- */
 
 #if !defined(WIN32) && !defined(__DJGPP__)
-#include <sys/statfs.h>
 #include <sys/statvfs.h>
 
 #define STATFS(a, b, c, d) statvfs(a, b)

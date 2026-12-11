@@ -144,3 +144,19 @@ Root **56 passed in 6.58s**; independent **56 passed in 6.22s** with the staged
 header/library environment. Complete code quality passed. All **1359** inventory
 records retain identical non-location metadata. This is a test-only correction,
 not a complete full-suite or all-transient-frame closure claim.
+
+## Preliminary native portability finding
+
+An actual FreeBSD 15.1-RELEASE amd64 guest booted under task-local QEMU TCG.
+The exact 815fa60 source archive was verified inside the guest. Both standard
+and legitimate packager-flag builds stopped at the common header's unavailable
+`sys/statfs.h`; no application tests were claimed.
+
+The common code uses POSIX statvfs. Linux's only statfs consumer already includes
+sys/vfs.h locally in freesp.c, so the unnecessary Linux-only common include was
+removed. Linux rebuild and six CLI tests passed in 0.72s; the resulting Linux
+binary is bit-identical (`28623e4092884f46fef0222adf7842979419dc9b68cca92c59d28dbf2c1b5eba`).
+A new exact source freeze must be transferred back for native build and runtime
+verification. This first header repair alone is not a native build/test pass.
+Guest preparation and checksums remain in the separate native-verification
+workspace; host packages/network configuration and public releases are unchanged.
