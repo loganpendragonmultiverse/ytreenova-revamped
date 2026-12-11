@@ -268,6 +268,7 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
   int start_x = 0;
   BOOL need_dsp_help;
   BOOL maybe_change_x_step;
+  BOOL preview_scroll_staged = FALSE;
   BOOL volume_changed = FALSE;
   YtreeNovaAction action = ACTION_NONE; /* Initialize action */
   BOOL switched_panel = FALSE;
@@ -406,9 +407,15 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
       ch = unput_char;
       unput_char = '\0';
     } else {
-      if (ctx->preview_mode)
-        (void)Preview_UpdateTarget(ctx, ctx->active, dir_entry);
-      RefreshView(ctx, dir_entry);
+      if (preview_scroll_staged) {
+        /* Scrolling changed only the active preview's staged window. */
+        doupdate();
+        preview_scroll_staged = FALSE;
+      } else {
+        if (ctx->preview_mode)
+          (void)Preview_UpdateTarget(ctx, ctx->active, dir_entry);
+        RefreshView(ctx, dir_entry);
+      }
       ch = (ctx->resize_request) ? -1 : GetEventOrKey(ctx);
       if (ch == LF)
         ch = CR;
@@ -535,16 +542,17 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
     case ACTION_NONE:
       break;
 
-    case ACTION_VIEW_PREVIEW:
     case ACTION_PREVIEW_SCROLL_DOWN:
     case ACTION_PREVIEW_SCROLL_UP:
     case ACTION_PREVIEW_HOME:
     case ACTION_PREVIEW_END:
     case ACTION_PREVIEW_PAGE_UP:
     case ACTION_PREVIEW_PAGE_DOWN:
-      (void)handle_file_window_preview_action(
-          ctx, action, &dir_entry, &action, &s, &start_vol, &need_dsp_help,
-          &ctx->active->preview.line_offset, &ctx->active->preview.saved_fixed_width, UpdatePreview);
+      preview_scroll_staged = ctx->preview_mode &&
+          handle_file_window_preview_action(
+              ctx, action, &dir_entry, &action, &s, &start_vol, &need_dsp_help,
+              &ctx->active->preview.line_offset,
+              &ctx->active->preview.saved_fixed_width, UpdatePreview);
       break;
 
     case ACTION_SWAP_PANELS:

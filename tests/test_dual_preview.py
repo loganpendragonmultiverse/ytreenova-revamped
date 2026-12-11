@@ -288,3 +288,25 @@ def test_dual_preview_unreadable_target_keeps_peer_usable(ytnova_binary, tmp_pat
     finally:
         source.chmod(0o600)
         tui.quit()
+
+
+def test_shift_preview_scroll_repaints_only_the_active_preview(ytnova_binary, tmp_path):
+    (tmp_path / ".ytnova").write_text("[GLOBAL]\nAUTO_REFRESH=0\n")
+    replacement = "RIGHT_REPLACEMENT"
+    tui = _prepare(ytnova_binary, tmp_path)
+    try:
+        tui.send_keystroke(Keys.F7)
+        _both(tui)
+        (tmp_path / "b_right.txt").write_text(replacement + "\n")
+
+        tui.send_keystroke("\x1b[1;2B")  # Shift+Down in xterm.
+        _absent(tui, "LEFT_LINE_000")
+        _both(tui, left="LEFT_LINE_001")
+        assert not any(replacement in line for line in tui.peek_screen_dump())
+
+        tui.send_keystroke("\x1b[1;2A")  # Shift+Up in xterm.
+        _both(tui)
+        tui.send_keystroke(Keys.F5)
+        _both(tui, right=replacement)
+    finally:
+        tui.quit()
