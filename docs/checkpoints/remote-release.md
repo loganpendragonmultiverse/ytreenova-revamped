@@ -249,7 +249,7 @@ verification. Full integrated pytest and whole-tree cppcheck remain open.
 ## Unlogged archive destination composition
 
 Reviewed source `f2d5b82938fde759a6baa9f0b8db545f673748a1` is integrated as
-`d557ec3`. Disk and archive Copy/Move share destination classification before
+`15188ca`. Disk and archive Copy/Move share destination classification before
 any directory creation. Nested unlogged archive paths, original metadata,
 read-only/corrupt/special-file failures and actual logged cache ownership are
 covered by the unit ledger. Move source deletion remains conditional on an
@@ -266,3 +266,50 @@ PR 6 at `5573a4b`, and unchanged v2.0.0 checksum/source asset digests. No remote
 branch, tag, release or catalog mutation has occurred. Generated conflict names,
 container coherence, F8 cross-volume close and final locale reconciliation are
 separate open gates; the entire file/archive family is not declared complete.
+
+## Composed full regression baseline
+
+Exact source: `1749c7991035263ac6dbe8774ac6bfb0cec2d4e9`, branch
+`forge/remote-comparison`. Clean build executable SHA256:
+`de0ea39556743f0f1d018e54407e26db036c13b18645298ed18714e284793b1e`.
+The complete suite passed **1770 tests in 1202.46 seconds**
+(`/tmp/ytnova-archive-hint-full.log`). This supersedes the earlier incomplete
+full-suite result; no skips, xfails or allowances were added for this run.
+
+Whole-tree hosted-version cppcheck 2.13 scanned all **121 files** but failed
+(`/tmp/ytnova-archive-hint-cppcheck.log`). Findings: const source pointer in
+Move conflict resolution; const directory entry and constant return branches in
+the captured child descriptor owner; archive capability expression precedence;
+inline-key temporary scope/constness; and declaration/definition parameter names
+in InputChoiceWithDetail. Root-cause corrections are isolated from this frozen
+baseline. No suppression changes or static-analysis PASS claim are made.
+
+The public-source-only review bundle is locally verified at
+`/tmp/ytnova-review-1749c79.bundle`, SHA256
+`82a42cba4d1bfda23a7d9097dba008374ffe100c96a257375b21cbdece6a8592`.
+A persistent empty transfer directory is prepared on the registered Forge VPS;
+no source chunk, branch push, PR, tag, release or project-catalog write has
+occurred. An initial server-private temporary directory was unsuitable for the
+file-transfer API; no source was written there. Protected main and existing
+PR/release remain unchanged.
+
+### Remaining release inventory
+
+| Family | Composed baseline | Concrete open gates |
+| --- | --- | --- |
+| Built-in comparison | Internal aligned comparison and external fallback | Final composed platform/helper-boundary checks |
+| Dual preview | Pane-owned targets, viewports, refresh, focus and swap | Manual text/hex state and bounded F7 path; separately reviewed cross-volume close awaits integration |
+| Split restore | Explicit relog and pure projection/selection ownership | Typed watcher/F5/lazy-scan transaction, reentrant-paint ordering and complete F8 owner metadata |
+| Files and archives | Typed outcomes, conflict J/facts, nested unlogged destinations and cache ownership | Capacity-safe generated-name primitive and publication/coherence protocol; final parity closure |
+| Filters/navigation | Existing filespec and pane filters retained | Git-ignore unit held on split/scan ownership; directory sorting, directory batch selection and navigation inventory closure |
+| Help/interface | Control notation, fitting and legacy F7 hint | Action-bound F1 migration, full locale reconciliation, notifications and independent theme verification |
+| Engineering | Captured child lifecycle foundation | FileInfo failure latch/audit, bounded helper interfaces, complete keymaps, advanced rename and sync preview/recovery |
+| Distribution | Source-specific FreeBSD staged checks | OmniOS SDK/build, final frozen-source native checks, Linux hosted matrix, protected review, packaging/archive/checksum/download/catalog/changelog verification |
+
+The FileInfo wave is not integrated: independent review reproduced repeated idle
+metadata events after a generation change plus allocation or clock failure. Its
+owner is correcting the latch against that exact RED. Git-ignore and whole F8
+metadata remain held; the reviewed typed scan proposal has not been applied or
+compiled. A filename-capacity worker was stopped by a platform content guard,
+with no product edit executed; that prerequisite is still unresolved. These
+are explicit gates, not completed families. Version 2.7 remains unpublished.
