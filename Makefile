@@ -273,7 +273,8 @@ install: $(MAIN_BIN) $(MANPAGE) docs locale-catalogs
 	install -m 644 $(COMMAND_PRESETS_SRC_DIR)/*.conf $(DATADEST)/commands/
 	install -m 644 etc/ytnova.themes $(DATADEST)/ytnova.themes
 	@for mo in $(GETTEXT_MO_FILES); do \
-		lang=$$(echo "$$mo" | sed -E 's#$(BUILD_DIR)/locale/([^/]+)/LC_MESSAGES/$(GETTEXT_DOMAIN)\\.mo#\\1#'); \
+		lang=$${mo#$(BUILD_DIR)/locale/}; \
+		lang=$${lang%/LC_MESSAGES/$(GETTEXT_DOMAIN).mo}; \
 		install -d -m 755 "$(DESTDIR)$(DATADIR)/locale/$$lang/LC_MESSAGES"; \
 		install -m 644 "$$mo" "$(DESTDIR)$(DATADIR)/locale/$$lang/LC_MESSAGES/$(GETTEXT_DOMAIN).mo"; \
 	done
@@ -329,15 +330,25 @@ uninstall:
 	rm -f $(MANDEST)/$(MAIN).1.gz
 	rm -f $(DATADEST)/ytnova.commands
 	rm -f $(DATADEST)/ytnova.applications
-	rm -f $(DATADEST)/commands/*.conf
+	@for preset in $(notdir $(wildcard $(COMMAND_PRESETS_SRC_DIR)/*.conf)); do \
+		rm -f "$(DATADEST)/commands/$$preset" || exit $$?; \
+	done
 	-rmdir $(DATADEST)/commands 2>/dev/null || true
 	rm -f $(DATADEST)/ytnova.themes
 	-rmdir $(DATADEST) 2>/dev/null || true
 	-rmdir $(MANDEST) 2>/dev/null || true
-	-rmdir $(MANDIR) 2>/dev/null || true
+	-rmdir $(DESTDIR)$(MANDIR) 2>/dev/null || true
 	-rmdir $(BINDEST) 2>/dev/null || true
-	-rmdir $(PREFIX)/share 2>/dev/null || true
-	-rmdir $(PREFIX) 2>/dev/null || true
+	@for mo in $(GETTEXT_MO_FILES); do \
+		lang=$${mo#$(BUILD_DIR)/locale/}; \
+		lang=$${lang%/LC_MESSAGES/$(GETTEXT_DOMAIN).mo}; \
+		rm -f "$(DESTDIR)$(DATADIR)/locale/$$lang/LC_MESSAGES/$(GETTEXT_DOMAIN).mo" || exit $$?; \
+		rmdir "$(DESTDIR)$(DATADIR)/locale/$$lang/LC_MESSAGES" 2>/dev/null || true; \
+		rmdir "$(DESTDIR)$(DATADIR)/locale/$$lang" 2>/dev/null || true; \
+	done
+	-rmdir $(DESTDIR)$(DATADIR)/locale 2>/dev/null || true
+	-rmdir $(DESTDIR)$(DATADIR) 2>/dev/null || true
+	-rmdir $(DESTDIR)$(PREFIX) 2>/dev/null || true
 	@echo "Uninstall complete."
 
 # Draft Changelog generator

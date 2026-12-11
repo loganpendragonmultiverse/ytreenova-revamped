@@ -357,3 +357,34 @@ OmniOS exact preliminary source `58e797e5607ff5f26745d87be6893174408c5bf0` built
 had 10 passes and 7 failures; native diff metadata and first-Enter frames are
 under diagnosis. No archive-reader or final native success claim follows from
 that batch. No new release, tag or project listing has been published.
+
+## Ordinary packaging and comparison continuation
+
+The computer and clean `edf7952` checkpoint were recovered. Previously blocked
+operations remain untouched under the continuation instruction. Generated-name
+completion and watcher restoration remain incomplete and explicitly unverified;
+those limitations have not been worked around. Isolated drafts and staged work
+are preserved. No partial v2.7.0 is prepared or published.
+
+Comparison portability source `c488f70f8980b04b80f2aac7353ac4ecbf0daffb` passed
+independent source review and 27 regression cases, then integrated as `1e65037`.
+A clean combined build and all 115 comparison, navigation, external fallback
+and pending-overwrite comparison checks passed in 132.68 seconds. Code quality
+passed. Logs: `/tmp/ytnova-native-compare-integrated-{build,focused,quality}.log`.
+Executable SHA256: `a7137cc56ebb5f68cfec3ad7f7968f1f9e7f8dfbba8729860c980e695ed1e3a4`.
+Exact-source native verification remains separate and active.
+
+Packaging source `6a7612c88bb62691755859a475133e1351021352` passed renewed
+independent review before integration. Locale catalogs now reach the intended
+language path; uninstall removes only its named assets, stays inside DESTDIR,
+preserves unrelated files, and reports owned-file removal failures. Two fixture
+regressions first confirmed false success, then passed alongside all nine
+install/uninstall/shadow checks after correction. The initial happy-path-only
+review was reopened rather than treated as sufficient. No runtime version,
+licensing, CI policy, global installation or release metadata changed.
+
+The packaging guide distinguishes staged startup from final-prefix data lookup,
+source-build preparation from native execution and distro acceptance, and
+configuration fallbacks from gettext catalogs. Combined clean build, actual
+staged smoke/round-trip, whole-tree static analysis and complete pytest are the
+next checks; none is claimed complete here for this newer composition.
