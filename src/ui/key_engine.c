@@ -9,6 +9,7 @@
 #include "ytnova_fileinfo_summary.h"
 #include "watcher.h"
 #include "terminal_input.h"
+#include "ytnova_application_background.h"
 #include "ytnova_appstate_actions.h"
 #include "ytnova_appstate_focus.h"
 #include "ytnova_appstate_render.h"
@@ -1150,6 +1151,7 @@ int GetEventOrKey(ViewContext *ctx) {
       if (FileInfoSummaryPending(ctx))
         return FILEINFO_SUMMARY_EVENT;
       /* Timeout: Update Clock */
+      ApplicationBackgroundPoll();
       if (ctx) {
         ClockHandler(ctx, 0);
         doupdate();

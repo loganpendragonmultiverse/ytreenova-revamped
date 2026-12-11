@@ -13,7 +13,7 @@ Ordering policy (for all editors, including AI editors):
 ## Revamped verification
 
 The numbered reports below retain their original reproduction steps and
-dispositions. Follow [the remaining release waves](RELEASE_SCOPE.md#remaining-release-waves)
+dispositions. Follow [the remaining release waves](RELEASE_SCOPE.md#remaining-work-after-40)
 for new regression coverage and fixes.
 
 - **Sync preview accepts a same-size source edit with the same timestamp**

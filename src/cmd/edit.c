@@ -7,6 +7,7 @@
 
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
+#include "ytnova_helper_theme.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -17,6 +18,7 @@
 int Edit(ViewContext *ctx, DirEntry *dir_entry, char *file_path) {
   char *command_line;
   const char *editor_command;
+  char helper[THEMED_HELPER_CAPACITY];
   int result = -1;
   char *file_p_aux = NULL;
   char path[PATH_LENGTH + 1];
@@ -46,7 +48,8 @@ int Edit(ViewContext *ctx, DirEntry *dir_entry, char *file_path) {
     free(file_p_aux);
     goto FNC_XIT;
   }
-  editor_command = GetProfileValue(ctx, "EDITOR");
+  editor_command = ThemedTerminalHelper(ctx, GetProfileValue(ctx, "EDITOR"),
+                                       TERMINAL_HELPER_EDITOR, helper, sizeof(helper));
   {
     int written = snprintf(command_line, COMMAND_LINE_LENGTH, "%s %s",
                            editor_command, file_p_aux);

@@ -173,6 +173,8 @@ The preview owns scrolling while the underlying selection still owns the file ta
 * **File-mode command reuse**: Preview keeps the file-focused command family available: `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Invert Tags`, `Compare`, `Move`, `New File`, `Rename`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump`, and `Dotfiles`.
 * **Tagged and bulk behavior**: `Ctrl+C` copies the tagged set, and `Ctrl+S` still runs Search Tagged without leaving preview.
 * **Applications handoff**: `F9` opens the Applications menu from preview without closing preview first.
+
+Set `PREVIEW_HELPER` to the absolute path of a trusted executable to render regular filesystem files as plain text. It receives the selected path as one argument. YtreeNova limits the run to 650 ms and 64 KiB and uses the built-in preview when rendering fails. Each panel caches independently. F5 refreshes the cache.
 ### Split Screen Mode
 
 #### Overview
@@ -366,6 +368,8 @@ Finally choose which result class to tag on the source side.
 * External directory/tree compare launches `DIRDIFF` or `TREEDIFF` instead of tagging runtime results.
 * At an overwrite conflict, `J` compares the exact pending source and destination without another target prompt, then returns to that decision. Both inputs are temporary snapshots even for external `FILEDIFF` helpers.
 * There is no separate compare-tagged-files mode. During tagged copy/move, conflict comparison covers only the current item.
+
+The `[COMPARE]` section in `commands.conf` accepts aliases for the built-in comparison's next change, previous change, layout, help and quit actions. For example, `B | B | Next change | ACTION_COMPARE_NEXT_CHANGE |` adds B. Use the footer or F1 to check the active key.
 
 # COMMAND LINE EDITING
 

@@ -868,6 +868,9 @@ typedef struct {
   char member[PATH_LENGTH + 1];
   char cache[PATH_LENGTH + 1];
   struct stat archive_stat;
+  char helper[PATH_LENGTH + 1];
+  char helper_cache[PATH_LENGTH + 1];
+  struct stat helper_stat;
   long line_offset;
   long rendered_offset; /* Derived viewport clamp; paint never advances generation. */
   int column_offset;
@@ -1056,6 +1059,15 @@ typedef struct {
   int binding_key;
 } CommandPresentationOverride;
 
+typedef enum {
+  COMPARE_BINDING_NEXT,
+  COMPARE_BINDING_PREVIOUS,
+  COMPARE_BINDING_LAYOUT,
+  COMPARE_BINDING_HELP,
+  COMPARE_BINDING_QUIT,
+  COMPARE_BINDING_COUNT
+} CompareBindingAction;
+
 typedef struct {
   int (*get_disk_parameter)(char *path, char *volume_name,
                             long long *avail_bytes, long long *capacity,
@@ -1213,6 +1225,7 @@ typedef struct _ViewContext {
   CommandPresentationOverride
       archive_file_command_presentations[COMMAND_PRESENTATION_OVERRIDES_MAX];
   size_t archive_file_command_presentation_count;
+  CommandPresentationOverride compare_command_bindings[COMPARE_BINDING_COUNT];
   char *confirm_quit;
   void *file_color_rules_head;
 

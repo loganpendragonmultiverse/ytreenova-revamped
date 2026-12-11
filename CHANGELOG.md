@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0.0
+
+- Set `PREVIEW_HELPER` to an executable path for bounded, pane-local F7 text rendering. The built-in preview remains available when the helper cannot render a file.
+- Press B in Applications to run one tracked background preset with literal arguments and a time limit. Reopen F9 to see its status.
+- Add `[COMPARE]` bindings in `commands.conf` for common actions in the built-in comparison. The footer and F1 help show the active keys.
+- Set `HELPER_THEME=1` to pass the active theme's light or dark background to Vim and Neovim and its search highlight colors to less.
+
 ## 3.9.0
 
 - Recall recent directory-sync destinations with Up and pin favorites with P. Each run opens a fresh preview before files are copied.

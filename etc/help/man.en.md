@@ -463,6 +463,8 @@ Finally choose which result class to tag on the source side.
 * At an overwrite conflict, `J` compares the exact pending source and destination without another target prompt, then returns to that decision. Both inputs are temporary snapshots even for external `FILEDIFF` helpers.
 * There is no separate compare-tagged-files mode. During tagged copy/move, conflict comparison covers only the current item.
 
+The `[COMPARE]` section in `commands.conf` accepts aliases for the built-in comparison's next change, previous change, layout, help and quit actions. For example, `B | B | Next change | ACTION_COMPARE_NEXT_CHANGE |` adds B. Use the footer or F1 to check the active key.
+
 ## topic:compare-target
 
 ```ytnova-help-meta
@@ -765,6 +767,8 @@ The preview owns scrolling while the underlying selection still owns the file ta
 * **Tagged and bulk behavior**: `Ctrl+C` copies the tagged set, and `Ctrl+S` still runs Search Tagged without leaving preview.
 * **Applications handoff**: `F9` opens the Applications menu from preview without closing preview first.
 
+Set `PREVIEW_HELPER` to the absolute path of a trusted executable to render regular filesystem files as plain text. It receives the selected path as one argument. YtreeNova limits the run to 650 ms and 64 KiB and uses the built-in preview when rendering fails. Each panel caches independently. F5 refreshes the cache.
+
 ## topic:f8
 
 ```ytnova-help-meta
@@ -895,6 +899,8 @@ Use `{}` for the file or folder currently selected in ytnova and `{input}` for t
 * **Prompt text**: `{input}` inserts the extra text you typed for the preset prompt.
 * **Starter presets**: The bundled catalog starts with `xdg-open` launchers and includes commented examples for tools such as `mpv` or local helper scripts.
 * **Cancel menu**: `Esc` closes the chooser without selecting a preset.
+
+Press B to run the preset as a tracked background command with literal arguments. Only one tracked run is active at a time. Reopen F9 to see its result. The run is capped at 30 seconds and 64 KiB of output. Enter uses the configured launcher.
 
 ## topic:f2-picker
 

@@ -9,6 +9,7 @@
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
 #include "ytnova_ui.h"
+#include "ytnova_helper_theme.h"
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -433,6 +434,7 @@ int UI_ViewInternalTextFile(ViewContext *ctx, char *path, char *display_path) {
 static int RunExternalTaggedViewer(ViewContext *ctx, char **view_paths,
                                    int path_count, Statistic *s) {
   const char *viewer;
+  char helper[THEMED_HELPER_CAPACITY];
   char *command_line;
   int i;
   size_t current_len;
@@ -443,6 +445,8 @@ static int RunExternalTaggedViewer(ViewContext *ctx, char **view_paths,
   viewer = (GetProfileValue)(ctx, "PAGER");
   if (!viewer || !*viewer)
     viewer = "less";
+  viewer = ThemedTerminalHelper(ctx, viewer, TERMINAL_HELPER_PAGER,
+                                helper, sizeof(helper));
 
   command_line = (char *)xmalloc(COMMAND_LINE_LENGTH + 1);
   if (!Path_CommandInit(command_line, COMMAND_LINE_LENGTH + 1, &current_len,

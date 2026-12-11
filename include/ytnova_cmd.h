@@ -235,6 +235,12 @@ extern int CommandActionDefaultKeyCode(const char *context,
 extern int CommandActionMappedKey(const char *context, int default_key);
 extern YtreeNovaAction CommandActionFromMappedKey(int key);
 extern int CommandKeyCodeToToken(int key_code, char *token, size_t token_size);
+extern int ResolveCompareViewKey(const ViewContext *ctx, int key);
+extern const char *CompareViewBindingToken(const ViewContext *ctx,
+                                            CompareBindingAction action);
+extern const char *CompareViewBindingLabel(const ViewContext *ctx,
+                                            CompareBindingAction action);
+extern BOOL HasCompareViewBindings(const ViewContext *ctx);
 #ifdef COLOR_SUPPORT
 extern int ReadThemeFile(ViewContext *ctx, const char *filename,
                          const char *theme_name);

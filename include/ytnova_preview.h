@@ -20,4 +20,7 @@ void Preview_RenderPanel(ViewContext *ctx, YtreeNovaPanel *panel);
 void Preview_RenderFrames(ViewContext *ctx);
 void Preview_InvalidatePanel(YtreeNovaPanel *panel);
 void Preview_Cleanup(ViewContext *ctx);
+void PreviewHelper_Clear(PanelPreviewState *state);
+const char *PreviewHelper_Path(ViewContext *ctx, YtreeNovaPanel *panel,
+                               const char *file);
 #endif

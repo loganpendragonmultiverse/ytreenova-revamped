@@ -6,6 +6,7 @@
  ***************************************************************************/
 
 #include "ytnova_cmd.h"
+#include "ytnova_i18n.h"
 #include "../core/default_command_presets_catalog.h"
 #include "../core/default_commands_catalog.h"
 #include <ctype.h>
@@ -30,6 +31,22 @@ typedef struct {
 #define COMMAND_MAPPED_KEY_BASE (-0x120000)
 #define CUSTOM_F11 11
 #define CUSTOM_F12 12
+#define COMPARE_COMMAND_CONTEXT "compare"
+
+typedef struct {
+  const char *action_id;
+  int key;
+  const char *shown;
+  const char *label;
+} CompareBindingSpec;
+
+static const CompareBindingSpec kCompareBindings[COMPARE_BINDING_COUNT] = {
+    [COMPARE_BINDING_NEXT] = {"ACTION_COMPARE_NEXT_CHANGE", 'n', "n", N_("next change")},
+    [COMPARE_BINDING_PREVIOUS] = {"ACTION_COMPARE_PREVIOUS_CHANGE", 'p', "p", N_("previous change")},
+    [COMPARE_BINDING_LAYOUT] = {"ACTION_COMPARE_LAYOUT", 'o', "o", N_("layout")},
+    [COMPARE_BINDING_HELP] = {"ACTION_HELP", KEY_F(1), "F1", N_("help")},
+    [COMPARE_BINDING_QUIT] = {"ACTION_QUIT", 'q', "q", N_("quit")},
+};
 
 static const CommandActionSpec kCommandActions[] = {
     COMMAND_ACTION("dir", ACTION_CMD_A, 'a'),
@@ -254,6 +271,84 @@ static int IsLegacyStarterCommandRow(const char *action_id, int binding_key,
   return 0;
 }
 
+static int CompareBindingKey(int key) {
+  return key >= 'A' && key <= 'Z' ? tolower(key) : key;
+}
+
+static BOOL ValidCompareBindingKey(int key) {
+  if (key == KEY_F(1) || key == KEY_F(CUSTOM_F11) || key == KEY_F(CUSTOM_F12))
+    return TRUE;
+  return key >= ' ' && key <= '~' &&
+         strchr("hjkl", CompareBindingKey(key)) == NULL;
+}
+
+static int StoreCompareBinding(ViewContext *ctx, const char *action_id,
+                               int key, const char *shown, const char *label) {
+  int index;
+  CommandPresentationOverride *override;
+
+  if (!ValidCompareBindingKey(key))
+    return -1;
+  for (index = 0; index < COMPARE_BINDING_COUNT; ++index) {
+    if (!strcmp(kCompareBindings[index].action_id, action_id))
+      break;
+  }
+  if (index == COMPARE_BINDING_COUNT)
+    return -1;
+  for (int i = 0; i < COMPARE_BINDING_COUNT; ++i) {
+    if (i != index &&
+        (kCompareBindings[i].key == CompareBindingKey(key) ||
+         (ctx && CompareBindingKey(ctx->compare_command_bindings[i].binding_key) ==
+                     CompareBindingKey(key))))
+      return -1;
+  }
+  if (!ctx)
+    return 0;
+  override = &ctx->compare_command_bindings[index];
+  if (snprintf(override->shown, sizeof(override->shown), "%s", shown) >=
+          (int)sizeof(override->shown) ||
+      snprintf(override->label, sizeof(override->label), "%s", label) >=
+          (int)sizeof(override->label))
+    return -1;
+  override->binding_key = key;
+  return 0;
+}
+
+int ResolveCompareViewKey(const ViewContext *ctx, int key) {
+  int physical = CompareBindingKey(key);
+
+  for (int i = 0; i < COMPARE_BINDING_COUNT; ++i) {
+    if (physical == kCompareBindings[i].key ||
+        (ctx && ctx->compare_command_bindings[i].binding_key > 0 &&
+         physical ==
+             CompareBindingKey(ctx->compare_command_bindings[i].binding_key)))
+      return kCompareBindings[i].key;
+  }
+  return key;
+}
+
+const char *CompareViewBindingToken(const ViewContext *ctx,
+                                   CompareBindingAction action) {
+  const CommandPresentationOverride *override = &ctx->compare_command_bindings[action];
+
+  return override->binding_key ? override->shown : kCompareBindings[action].shown;
+}
+
+const char *CompareViewBindingLabel(const ViewContext *ctx,
+                                   CompareBindingAction action) {
+  const CommandPresentationOverride *override = &ctx->compare_command_bindings[action];
+
+  return override->binding_key ? override->label : kCompareBindings[action].label;
+}
+
+BOOL HasCompareViewBindings(const ViewContext *ctx) {
+  for (int i = 0; i < COMPARE_BINDING_COUNT; ++i) {
+    if (ctx->compare_command_bindings[i].binding_key)
+      return TRUE;
+  }
+  return FALSE;
+}
+
 static int ApplyContextBinding(ViewContext *ctx, const char *context,
                                int binding_key, const char *action_id,
                                const char *command) {
@@ -278,7 +373,8 @@ static int ApplyContextBinding(ViewContext *ctx, const char *context,
 
 static int IsSupportedContextName(const char *context_name) {
   return context_name != NULL &&
-         (strcmp(context_name, "dir") == 0 ||
+         (strcmp(context_name, COMPARE_COMMAND_CONTEXT) == 0 ||
+          strcmp(context_name, "dir") == 0 ||
           strcmp(context_name, "archive_dir") == 0 ||
           strcmp(context_name, "file") == 0 ||
           strcmp(context_name, "archive_file") == 0);
@@ -562,6 +658,16 @@ static int ProcessCommandsColumns(ViewContext *ctx, char *context_column,
       int binding_key;
 
       binding_token = TrimInPlace(binding_token);
+      if (!strcmp(context_name, COMPARE_COMMAND_CONTEXT)) {
+        binding_key = binding_token && !strcasecmp(binding_token, "F1")
+                          ? KEY_F(1) : BindingTokenToKeyCode(binding_token);
+        if (StoreCompareBinding(ctx, action_id, binding_key, shown_column,
+                                label_column) != 0) {
+          *line_error = 1;
+          return -1;
+        }
+        continue;
+      }
       binding_key = BindingTokenToKeyCode(binding_token);
       if (binding_token == NULL || *binding_token == '\0' || binding_key < 0) {
         *line_error = 1;

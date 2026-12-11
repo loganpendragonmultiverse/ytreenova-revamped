@@ -55,6 +55,8 @@ Quality claims are backed by repository-visible gates and documentation:
 *   **User Commands:** Bind keys to custom shell commands/scripts for infinite extensibility.
 *   **Kitty Keyboard Protocol:** A supporting terminal distinguishes `Ctrl-m` from `Enter`, so `Ctrl-m` moves tagged files. In Kitty, add `keyboard_protocol kitty` to `~/.config/kitty/kitty.conf` and restart the terminal. Terminals without protocol support silently use the legacy `Ctrl-n` tagged-move binding.
 
+With `PREVIEW_HELPER`, F7 can run a bounded external renderer. F9 can track a bounded background preset. Configure supported comparison bindings and helper theming in the user profile and commands catalog.
+
 ## Installation
 
 ### Prerequisites

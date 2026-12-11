@@ -444,6 +444,8 @@ Zum Schluss bestimmst du, welche Ergebnisklasse auf der Quellseite getaggt werde
 * Externer Verzeichnis- oder Baumvergleich startet `DIRDIFF` oder `TREEDIFF`, statt Laufzeitergebnisse zu taggen.
 * Es gibt keinen separaten Modus nur für getaggte Dateivergleiche.
 
+Der Abschnitt `[COMPARE]` in `commands.conf` belegt zusätzliche Tasten für nächste und vorherige Änderung, Layout, Hilfe und Beenden. Zum Beispiel legt `B | B | Next change | ACTION_COMPARE_NEXT_CHANGE |` die Taste B fest. Footer und F1 zeigen die Belegung.
+
 ## topic:compare-target
 
 ```ytnova-help-meta
@@ -740,6 +742,8 @@ Die Vorschau besitzt das Scrollen, während die darunterliegende Auswahl weiter 
 * **Tagged- und Sammelverhalten**: `C-k` kopiert weiter den markierten Satz, `C-s` startet weiter Search Tagged, ohne die Vorschau zu verlassen.
 * **Applications-Handoff**: `F9` öffnet das Applications-Menü aus der Vorschau heraus.
 
+Mit `PREVIEW_HELPER` kannst du den absoluten Pfad eines vertrauenswürdigen Programms für die Textvorschau regulärer Dateien angeben. Es erhält den ausgewählten Pfad als einzelnes Argument. Die Grenzen sind 650 ms und 64 KiB. Bei einem Fehler übernimmt die eingebaute Vorschau. Jedes Panel hat seinen eigenen Zwischenspeicher. F5 aktualisiert ihn.
+
 ## topic:f8
 
 ```ytnova-help-meta
@@ -866,6 +870,8 @@ Mit `E` bearbeitest du den Katalog hinter den Presets, mit `Esc` brichst du ab.
 * **Prompt text**: `{input}` setzt den zusätzlichen Text ein, den du für das Preset eingegeben hast.
 * **Starter presets**: Der gebündelte Katalog beginnt mit `xdg-open`-Startern und enthält kommentierte Beispiele für Werkzeuge wie `mpv` oder lokale Hilfsskripte.
 * **Cancel menu**: `Esc` schließt den Chooser ohne Auswahl.
+
+Mit B läuft das Preset mit wörtlichen Argumenten als überwachter Hintergrundbefehl. Es kann jeweils ein überwachter Befehl laufen. F9 zeigt das Ergebnis an. Die Grenzen sind 30 Sekunden und 64 KiB Ausgabe. Enter verwendet den konfigurierten Starter.
 
 ## topic:f2-picker
 

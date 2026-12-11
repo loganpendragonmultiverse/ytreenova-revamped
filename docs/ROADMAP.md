@@ -1,6 +1,6 @@
 # **YtreeNova Roadmap**
 
-See [the Revamped release waves](RELEASE_SCOPE.md#remaining-release-waves) for current scheduling and completion checks.
+See [the Revamped release waves](RELEASE_SCOPE.md#remaining-work-after-40) for current scheduling and completion checks.
 
 ---
 

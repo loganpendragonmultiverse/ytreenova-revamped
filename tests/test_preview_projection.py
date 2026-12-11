@@ -30,6 +30,9 @@ int AppStateValidatedOwnerField(const char *id) { return id != NULL; }
 BOOL AppStateCommitPanelGeneration(YtreeNovaPanel *panel) {
   (void)panel; generation_commits++; return TRUE;
 }
+void PreviewHelper_Clear(PanelPreviewState *state) { (void)state; }
+const char *PreviewHelper_Path(ViewContext *ctx, YtreeNovaPanel *panel,
+                               const char *file) { (void)ctx; (void)panel; return file; }
 void RenderFilePreview(ViewContext *ctx, WINDOW *window, char *path,
                        long *offset, int column) {
   (void)ctx; (void)window; (void)path; (void)column; *offset = 42;

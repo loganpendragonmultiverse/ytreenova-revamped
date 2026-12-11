@@ -28,6 +28,7 @@ void Preview_InvalidatePanel(YtreeNovaPanel *panel) {
     unlink(state.cache);
   state.cache[0] = state.archive[0] = state.member[0] = '\0';
   memset(&state.archive_stat, 0, sizeof(state.archive_stat));
+  PreviewHelper_Clear(&state);
   (void)AppStateCommitPanelPreview(panel, &state);
 }
 
@@ -201,6 +202,8 @@ void Preview_RenderPanel(ViewContext *ctx, YtreeNovaPanel *panel) {
   if (panel->vol->vol_stats.log_mode == ARCHIVE_MODE) {
     error = PreviewMaterializeArchive(ctx, panel);
     path = panel->preview.cache;
+  } else {
+    path = PreviewHelper_Path(ctx, panel, path);
   }
   if (error) {
     werase(window);

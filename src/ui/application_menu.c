@@ -7,6 +7,7 @@
 
 #include "../core/default_applications_catalog.h"
 #include "interactions_panel_paths.h"
+#include "ytnova_application_background.h"
 #include "ytnova_appstate_focus.h"
 #include "ytnova_appstate_modal.h"
 #include "ytnova_appstate_render.h"
@@ -24,7 +25,8 @@ enum {
   APPLICATIONS_MENU_FIELD_MAX = PATH_LENGTH,
   APPLICATIONS_MENU_PARSE_LINE_MAX = COMMAND_LINE_LENGTH + 256,
   APPLICATIONS_MENU_EXEC_STAY = 0,
-  APPLICATIONS_MENU_EXEC_CLOSE = 1
+  APPLICATIONS_MENU_EXEC_CLOSE = 1,
+  APPLICATIONS_STATUS_POLL_MS = 250
 };
 
 typedef struct {
@@ -38,6 +40,8 @@ static const UICommandStripCommand applications_menu_commands[] = {
      "F1", NULL, "applications-menu.commands"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("applications-menu.commands", "select"),
      "Enter", NULL, "applications-menu.commands"},
+    {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("applications-menu.commands", "background"),
+     "B", NULL, "applications-menu.commands"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("applications-menu.commands", "edit"),
      "E", NULL, "applications-menu.commands"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("applications-menu.commands", "cancel"),
@@ -275,8 +279,25 @@ static void ReportApplicationLaunchFailure(ViewContext *ctx,
                          strerror(error_code != 0 ? error_code : EIO));
 }
 
+static int ExecuteBackgroundEntry(ViewContext *ctx,
+                                  const ApplicationMenuEntry *entry,
+                                  char *command_line, const char *launch_dir) {
+  if (ApplicationBackgroundStart(command_line, launch_dir, entry->label) == 0) {
+    UI_ShowStatusLineNotice(ctx, "Background started: %s", entry->label);
+    return APPLICATIONS_MENU_EXEC_CLOSE;
+  }
+  if (errno == EBUSY)
+    UI_ShowStatusLineError(ctx, "A background application is already running.");
+  else if (errno == EINVAL)
+    UI_ShowStatusLineError(ctx, "Background requires a command with literal arguments.");
+  else
+    ReportApplicationLaunchFailure(ctx, entry, errno);
+  return APPLICATIONS_MENU_EXEC_STAY;
+}
+
 static int ExecuteApplicationEntry(ViewContext *ctx,
-                                   const ApplicationMenuEntry *entry) {
+                                   const ApplicationMenuEntry *entry,
+                                   BOOL background_mode) {
   char launch_dir[PATH_LENGTH + 1];
   char selection_path[PATH_LENGTH + 1];
   char prompt_buffer[COMMAND_LINE_LENGTH + 1];
@@ -359,6 +380,9 @@ static int ExecuteApplicationEntry(ViewContext *ctx,
     return APPLICATIONS_MENU_EXEC_STAY;
   }
 
+  if (background_mode)
+    return ExecuteBackgroundEntry(ctx, entry, command_line, launch_dir);
+
   stats = &ctx->active->vol->vol_stats;
   if (LaunchDetachedCommand(ctx, command_line, launch_dir, stats) != 0) {
     ReportApplicationLaunchFailure(ctx, entry, errno);
@@ -366,6 +390,29 @@ static int ExecuteApplicationEntry(ViewContext *ctx,
   }
   UI_ShowStatusLineNotice(ctx, "launched: %s", entry->label);
   return APPLICATIONS_MENU_EXEC_CLOSE;
+}
+
+static void DisplayBackgroundApplication(WINDOW *win, int width) {
+  char text[PATH_LENGTH + 80];
+  const char *label;
+
+  ApplicationBackgroundPoll();
+  label = ApplicationBackgroundLabel();
+  if (*label == '\0')
+    return;
+
+  (void)snprintf(text, sizeof(text), "%s: %s", ApplicationBackgroundStatus(),
+                 label);
+  UI_RenderClippedText(win, 2, 2, width - 4, text, COLOR_PAIR(UI_ROLE_PICKER));
+}
+
+static int ApplicationMenuLabelWidth(const ApplicationMenuEntry *entries,
+                                     int entry_count) {
+  int width = 0;
+
+  for (int index = 0; index < entry_count; ++index)
+    width = MAXIMUM(width, StrVisualLength(entries[index].label));
+  return width;
 }
 
 int UI_OpenApplicationsMenu(ViewContext *ctx) {
@@ -400,20 +447,13 @@ int UI_OpenApplicationsMenu(ViewContext *ctx) {
   }
 
   do {
-    int max_label_len = 0;
     int visible_lines;
 
     restart_menu = FALSE;
     menu_active = TRUE;
     scroll_offset = 0;
 
-    for (i = 0; i < (size_t)entry_count; i++) {
-      int len = StrVisualLength(entries[i].label);
-      if (len > max_label_len)
-        max_label_len = len;
-    }
-
-    win_width = MAXIMUM((int)(strlen(title) + 4), max_label_len + 6);
+    win_width = MAXIMUM((int)(strlen(title) + 4), ApplicationMenuLabelWidth(entries, entry_count) + 6);
     win_width =
         MAXIMUM(win_width, APPLICATIONS_MENU_COMMAND_STRIP_X + 2 +
                                UI_CommandStripVisualLength(
@@ -464,6 +504,7 @@ int UI_OpenApplicationsMenu(ViewContext *ctx) {
       wattroff(win, COLOR_PAIR(UI_ROLE_PICKER));
 #endif
       mvwprintw(win, 1, (win_width - (int)strlen(title)) / 2, "%s", title);
+      DisplayBackgroundApplication(win, win_width);
       UI_RenderCommandStrip(win, win_height - 2, APPLICATIONS_MENU_COMMAND_STRIP_X,
                             applications_menu_commands,
                             sizeof(applications_menu_commands) /
@@ -486,6 +527,7 @@ int UI_OpenApplicationsMenu(ViewContext *ctx) {
       }
 
       wrefresh(win);
+      wtimeout(win, ApplicationBackgroundActive() ? APPLICATIONS_STATUS_POLL_MS : -1);
       ch = WGetch(ctx, win);
 
       if (ctx->resize_request) {
@@ -537,9 +579,12 @@ int UI_OpenApplicationsMenu(ViewContext *ctx) {
         restart_menu = TRUE;
         menu_active = FALSE;
         break;
+      case 'b':
+      case 'B':
       case LF:
       case CR:
-        if (ExecuteApplicationEntry(ctx, &entries[selected_index]) ==
+        if (ExecuteApplicationEntry(ctx, &entries[selected_index],
+                                    ch == 'b' || ch == 'B') ==
             APPLICATIONS_MENU_EXEC_CLOSE) {
           result = 0;
           menu_active = FALSE;

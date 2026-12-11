@@ -1,5 +1,6 @@
 #include "ytnova_appstate_render.h"
 #include "ytnova_compare.h"
+#include "ytnova_cmd.h"
 #include "ytnova_runtime_launch.h"
 #include "ytnova_fs.h"
 #include "ytnova_ui.h"
@@ -500,6 +501,58 @@ static void DrawPane(const ViewContext *ctx, const CompareDocument *doc, int sid
   delwin(pane);
 }
 
+static void DrawCompareFooter(const ViewContext *ctx) {
+  char footer[COMPARE_WIDTH_MAX + 1];
+  static const CompareBindingAction actions[] = {
+      COMPARE_BINDING_NEXT, COMPARE_BINDING_PREVIOUS, COMPARE_BINDING_LAYOUT,
+      COMPARE_BINDING_HELP, COMPARE_BINDING_QUIT};
+  size_t written = 0;
+
+  if (!HasCompareViewBindings(ctx)) {
+    mvaddnstr(LINES - 1, 0, _("n/p diff  o layout  F1 help  q quit"), COLS - 1);
+    return;
+  }
+  footer[0] = '\0';
+  for (size_t i = 0; i < sizeof(actions) / sizeof(actions[0]); ++i) {
+    int count = snprintf(footer + written, sizeof(footer) - written, "%s%s %s",
+                         i ? "  " : "", CompareViewBindingToken(ctx, actions[i]),
+                         _(CompareViewBindingLabel(ctx, actions[i])));
+    if (count < 0 || (size_t)count >= sizeof(footer) - written)
+      break;
+    written += (size_t)count;
+  }
+  mvaddnstr(LINES - 1, 0, footer, COLS - 1);
+}
+
+static void DrawCompareHelp(const ViewContext *ctx) {
+  char line[COMPARE_WIDTH_MAX + 1];
+  BOOL customized = HasCompareViewBindings(ctx);
+
+  mvaddstr(2, 0, _("COMPARISON HELP"));
+  if (customized) {
+    (void)I18n_Format(line, sizeof(line),
+                      "%s/%s: next/previous difference. %s: change orientation.",
+                      CompareViewBindingToken(ctx, COMPARE_BINDING_NEXT),
+                      CompareViewBindingToken(ctx, COMPARE_BINDING_PREVIOUS),
+                      CompareViewBindingToken(ctx, COMPARE_BINDING_LAYOUT));
+    mvaddnstr(4, 0, line, COLS - 1);
+  } else {
+    mvaddnstr(4, 0, _("n/p: next/previous difference. o: change orientation."), COLS - 1);
+  }
+  mvaddnstr(5, 0, _("Up/Down: line. PgUp/PgDn: page. Home/End: first/last."), COLS - 1);
+  mvaddnstr(6, 0, _("Left/Right: horizontal scroll (also file identities)."), COLS - 1);
+  mvaddnstr(7, 0, _("= equal, ! changed, - removed, + added. Files are read-only."), COLS - 1);
+  if (customized) {
+    (void)I18n_Format(line, sizeof(line),
+                      "%s or Esc: return to comparison. %s: quit comparison.",
+                      CompareViewBindingToken(ctx, COMPARE_BINDING_HELP),
+                      CompareViewBindingToken(ctx, COMPARE_BINDING_QUIT));
+    mvaddnstr(8, 0, line, COLS - 1);
+  } else {
+    mvaddnstr(8, 0, _("F1 or Esc: return to comparison. q: quit comparison."), COLS - 1);
+  }
+}
+
 static void ShowDocument(ViewContext *ctx, const CompareDocument *doc,
                           const char *left, const char *right) {
   size_t top = 0, horizontal = 0;
@@ -527,17 +580,15 @@ static void ShowDocument(ViewContext *ctx, const CompareDocument *doc,
       addstr(_(" | identical"));
     if (help) {
       SetRole(ctx, stdscr, UI_ROLE_HELP, A_NORMAL);
-      mvaddstr(2, 0, _("COMPARISON HELP"));
-      mvaddstr(4, 0, _("n/p: next/previous difference. o: change orientation."));
-      mvaddstr(5, 0, _("Up/Down: line. PgUp/PgDn: page. Home/End: first/last."));
-      mvaddstr(6, 0, _("Left/Right: horizontal scroll (also file identities)."));
-      mvaddstr(7, 0, _("= equal, ! changed, - removed, + added. Files are read-only."));
-      mvaddstr(8, 0, _("F1 or Esc: return to comparison. q: quit comparison."));
+      DrawCompareHelp(ctx);
     } else if (pane_width < COMPARE_PANE_MIN_WIDTH || pane_width > COMPARE_WIDTH_MAX || pane_height < COMPARE_PANE_MIN_HEIGHT) {
-      mvaddnstr(2, 0, _("Terminal too small for comparison; o orientation, q quit."), COLS - 1);
+      const char *message = HasCompareViewBindings(ctx)
+                                ? _("Terminal too small for comparison. See footer keys.")
+                                : _("Terminal too small for comparison; o orientation, q quit.");
+      mvaddnstr(2, 0, message, COLS - 1);
     }
     SetRole(ctx, stdscr, UI_ROLE_FOOTER, A_NORMAL);
-    mvaddnstr(LINES - 1, 0, _("n/p diff  o layout  F1 help  q quit"), COLS - 1);
+    DrawCompareFooter(ctx);
     SetRole(ctx, stdscr, UI_ROLE_BOX_LINES, A_NORMAL);
     if (!stacked && !help && pane_width >= COMPARE_PANE_MIN_WIDTH && pane_width <= COMPARE_WIDTH_MAX && pane_height >= COMPARE_PANE_MIN_HEIGHT)
       for (int i = 0; i < pane_height - COMPARE_PANE_CHROME && top + (size_t)i < doc->count; ++i)
@@ -551,7 +602,7 @@ static void ShowDocument(ViewContext *ctx, const CompareDocument *doc,
       DrawPane(ctx, doc, 1, &second, top, horizontal, right);
     }
     doupdate();
-    key = NormalizeViKey(ctx, Getch(ctx));
+    key = NormalizeViKey(ctx, ResolveCompareViewKey(ctx, Getch(ctx)));
     if (ctx->resize_request || key == KEY_RESIZE) {
       (void)AppStateClearResizeRequest(ctx);
       clearok(stdscr, TRUE);

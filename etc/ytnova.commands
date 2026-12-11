@@ -134,6 +134,11 @@ Y | Y | Pathcopy | ACTION_CMD_Y |
 / | / | Jump | ACTION_LIST_JUMP |
 ` | ` | Dotfiles | ACTION_TOGGLE_HIDDEN |
 
+# Optional modal aliases use the same row syntax. Stock comparison keys remain available.
+# [COMPARE]
+# B | B | Next change | ACTION_COMPARE_NEXT_CHANGE |
+# F11 | F11 | Help | ACTION_HELP |
+
 # Example custom shell-command row:
 # [FILE]
 # K | K | Disk usage | user-command | du %s | less

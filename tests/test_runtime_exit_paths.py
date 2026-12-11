@@ -18,6 +18,7 @@ def runtime_exit_edit_driver(tmp_path_factory):
         "-Iinclude",
         str(driver_src),
         "src/cmd/edit.c",
+        "src/cmd/helper_theme.c",
         "src/util/path_utils.c",
         "-Wl,--wrap=malloc",
         "-o",

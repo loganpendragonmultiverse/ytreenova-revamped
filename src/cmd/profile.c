@@ -72,6 +72,7 @@ static Profile profile[] = {
     {"FILE_SIZE_UNITS", DEFAULT_FILE_SIZE_UNITS, NULL, NULL},
     {"FORCE_INTERNAL_VIEWER", "0", NULL, NULL},
     {"GNUUNZIP", DEFAULT_GNUUNZIP, NULL, NULL},
+    {"HELPER_THEME", "0", NULL, NULL},
     {"HEXDUMP", DEFAULT_HEXDUMP, NULL, NULL},
     {"HEXEDITOFFSET", DEFAULT_HEXEDITOFFSET, NULL, NULL},
     {"HIDEDOTFILES", DEFAULT_HIDEDOTFILES, NULL, NULL},
@@ -84,6 +85,7 @@ static Profile profile[] = {
     {"NUMBERSEP", DEFAULT_NUMBERSEP, NULL, NULL},
     {"PAGER", DEFAULT_PAGER, "PAGER", NULL},
     {"PATH_BREADCRUMBS", "0", NULL, NULL},
+    {"PREVIEW_HELPER", "", NULL, NULL},
     {"SEARCHCOMMAND", DEFAULT_SEARCHCOMMAND, NULL, NULL},
     {"SEPARATE_DIR_FILE_VIEWS", DEFAULT_SEPARATE_DIR_FILE_VIEWS, NULL, NULL},
     {"SMALLWINDOWSKIP", DEFAULT_SMALLWINDOWSKIP, NULL, NULL},
@@ -168,6 +170,7 @@ struct _profile_runtime_snapshot {
   CommandPresentationOverride
       archive_file_command_presentations[COMMAND_PRESENTATION_OVERRIDES_MAX];
   size_t archive_file_command_presentation_count;
+  CommandPresentationOverride compare_command_bindings[COMPARE_BINDING_COUNT];
 };
 
 static const char *CurrentCommandContextName(BOOL is_dir, int view_mode) {
@@ -256,6 +259,7 @@ void FreeProfileRuntimeData(ViewContext *ctx) {
     ctx->archive_dir_command_presentation_count = 0;
     ctx->file_command_presentation_count = 0;
     ctx->archive_file_command_presentation_count = 0;
+    memset(ctx->compare_command_bindings, 0, sizeof(ctx->compare_command_bindings));
   }
 }
 
@@ -482,6 +486,8 @@ ProfileRuntimeSnapshot *ProfileRuntimeSnapshot_Create(ViewContext *ctx) {
            sizeof(snapshot->archive_file_command_presentations));
     snapshot->archive_file_command_presentation_count =
         ctx->archive_file_command_presentation_count;
+    memcpy(snapshot->compare_command_bindings, ctx->compare_command_bindings,
+           sizeof(snapshot->compare_command_bindings));
   }
 
   return snapshot;
@@ -535,6 +541,8 @@ void ProfileRuntimeSnapshot_Restore(ViewContext *ctx,
            sizeof(ctx->archive_file_command_presentations));
     ctx->archive_file_command_presentation_count =
         snapshot->archive_file_command_presentation_count;
+    memcpy(ctx->compare_command_bindings, snapshot->compare_command_bindings,
+           sizeof(ctx->compare_command_bindings));
   }
   BindProfileRuntimeData(ctx);
 }
@@ -592,6 +600,7 @@ void Profile_ClearCommandRuntime(ViewContext *ctx) {
   ctx->archive_dir_command_presentation_count = 0;
   ctx->file_command_presentation_count = 0;
   ctx->archive_file_command_presentation_count = 0;
+  memset(ctx->compare_command_bindings, 0, sizeof(ctx->compare_command_bindings));
 }
 
 void ProfileRuntimeSnapshot_Free(ProfileRuntimeSnapshot *snapshot) {
@@ -692,7 +701,8 @@ static BOOL ValidateProfileGlobalValue(const char *name, const char *value,
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
   if (!strcmp(name, "LISTJUMPSEARCH"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
-  if (!strcmp(name, "COMPARE_REMEMBER_OPTIONS") ||
+  if (!strcmp(name, "HELPER_THEME") ||
+      !strcmp(name, "COMPARE_REMEMBER_OPTIONS") ||
       !strcmp(name, "PATH_BREADCRUMBS") ||
       !strcmp(name, "SORT_CASE_SENSITIVE"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
