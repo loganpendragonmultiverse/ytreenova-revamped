@@ -538,7 +538,14 @@ def _assert_collapse_action_clears_panel_local_tags(tmp_path, ytnova_binary, key
         tui.send_keystroke(Keys.RIGHT, wait=0.4)
         tui.send_keystroke(Keys.ENTER, wait=0.4)
 
-        tui.send_keystroke("t", wait=0.3)
+        assert tui.wait_for_text("file view"), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            "t",
+            lambda lines: any(
+                "panel_tag_0.txt" in row and _line_marks_file_as_tagged(row, "panel_tag_0.txt")
+                for row in lines
+            ),
+        ), _screen_text(tui)
         line = _find_line_with_text(tui, "panel_tag_0.txt")
         assert line is not None, _screen_text(tui)
         assert _line_marks_file_as_tagged(line, "panel_tag_0.txt"), _screen_text(tui)
@@ -1685,6 +1692,10 @@ def test_smallwindowskip_release_active_volume_switch_keeps_stats_anchor_safe(
         assert tui.wait_for_content("Select Volume", timeout=1.0), _screen_text(tui)
 
         tui.send_keystroke(Keys.ENTER, wait=1.0)
+        assert tui.wait_for_condition(
+            lambda lines: volume_visible(lines, "zz_work_vol"),
+            description="remaining work volume after release",
+        ), _screen_text(tui)
         assert active_volume_name() == "zz_work_vol", _screen_text(tui)
 
         if "hex invert j compare" not in _footer_text(tui):
@@ -2580,6 +2591,10 @@ def test_delete_visible_child_restores_tree_viewport_origin_with_hidden_prefix(
         )
         tui.send_keystroke("y", wait=1.2)
 
+        assert tui.wait_for_condition(
+            lambda lines: _tree_panel_selected_label(lines) == "wikiteam3_utilities",
+            description="parent selected after deleting a child",
+        ), _screen_text(tui)
         after_lines = tui.get_screen_dump()
         after_screen = "\n".join(after_lines)
         assert not (root / "wikiteam3_utilities" / "for later").exists()
@@ -2694,8 +2709,11 @@ def test_delete_first_visible_dir_keeps_visible_selection(
         )
 
         tui.send_keystroke("d", wait=0.3)
-        if tui.wait_for_content("Delete this directory", timeout=0.4):
-            tui.send_keystroke("y", wait=0.8)
+        assert tui.wait_for_content("Delete this directory"), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            "y", lambda lines: _stats_current_dir_contains(lines, "rob")
+            and not (home / "00").exists(),
+        ), _screen_text(tui)
 
         after_lines = tui.get_screen_dump()
         assert _stats_current_dir_contains(after_lines, "rob"), (

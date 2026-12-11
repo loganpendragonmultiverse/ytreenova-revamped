@@ -1076,8 +1076,8 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
         if (GetCommandLine(ctx, command_template) == 0) {
           (void)Execute(ctx, dir_entry, NULL, command_template,
                         &ctx->active->vol->vol_stats, UI_ArchiveCallback);
-          dir_entry = RefreshTreeSafe(
-              ctx, ctx->active, dir_entry); /* Auto-Refresh after command */
+          if (!ExecuteIsDiskUsageQuery(command_template))
+            dir_entry = RefreshTreeSafe(ctx, ctx->active, dir_entry);
           RefreshView(ctx, dir_entry);
         }
       }

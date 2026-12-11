@@ -10,6 +10,7 @@
 
 #ifdef __linux__
 #include <errno.h>
+#include <string.h>
 #include <sys/inotify.h>
 #include <unistd.h>
 
@@ -79,7 +80,7 @@ int Watcher_GetFD(const ViewContext *ctx) {
   return ctx->inotify_fd;
 }
 
-BOOL Watcher_ProcessEvents(ViewContext *ctx) {
+static BOOL DrainEvents(ViewContext *ctx, const char *created) {
   /* Buffer for inotify events. alignof ensures safety for struct casting. */
   char buf[4096] __attribute__((aligned(__alignof__(struct inotify_event))));
   ssize_t len;
@@ -96,6 +97,17 @@ BOOL Watcher_ProcessEvents(ViewContext *ctx) {
     for (ptr = buf; ptr < buf + len;
          ptr += sizeof(struct inotify_event) + event->len) {
       event = (const struct inotify_event *)ptr;
+
+      /* The tree already contains our new child. Preserve all other events,
+       * even another creation of the same name in this batch. */
+      if (created && event->wd == ctx->current_wd &&
+          event->mask == (IN_CREATE | IN_ISDIR) && event->len &&
+          strcmp(event->name, created) == 0) {
+        created = NULL;
+        continue;
+      }
+      if (event->mask & IN_Q_OVERFLOW)
+        valid_event = TRUE;
 
       /* Handle ignored events (watch removed/deleted) */
       if (event->mask & IN_IGNORED) {
@@ -131,6 +143,16 @@ BOOL Watcher_ProcessEvents(ViewContext *ctx) {
   return valid_event;
 }
 
+BOOL Watcher_ProcessEvents(ViewContext *ctx) {
+  return DrainEvents(ctx, NULL);
+}
+
+BOOL Watcher_AfterMkdir(ViewContext *ctx, const char *parent, const char *name) {
+  if (!ctx || !parent || !name || strcmp(parent, ctx->current_watch_path))
+    return FALSE;
+  return DrainEvents(ctx, name);
+}
+
 void Watcher_Close(ViewContext *ctx) {
   if (!ctx)
     return;
@@ -149,6 +171,13 @@ void Watcher_Close(ViewContext *ctx) {
 #else /* !__linux__ */
 
 /* Non-Linux Stubs */
+
+BOOL Watcher_AfterMkdir(ViewContext *ctx, const char *parent, const char *name) {
+  (void)ctx;
+  (void)parent;
+  (void)name;
+  return FALSE;
+}
 
 void Watcher_Init(ViewContext *ctx) { (void)ctx; }
 

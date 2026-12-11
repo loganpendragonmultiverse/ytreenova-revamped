@@ -1096,6 +1096,10 @@ void HandleDirMakeDirectory(ViewContext *ctx, DirEntry *dir_entry,
       }
       dir_entry = ResolveActiveDirEntry(ctx, s);
       if (dir_entry) {
+        if ((ctx->refresh_mode & REFRESH_WATCHER) &&
+            (s->log_mode == DISK_MODE || s->log_mode == USER_MODE) &&
+            Watcher_AfterMkdir(ctx, active_anchor_path, dir_name))
+          dir_entry = RefreshTreeSafe(ctx, ctx->active, dir_entry);
         RefreshView(ctx, dir_entry);
         DebugLogSplitState("HandleDirMakeDirectory:after_refresh", ctx);
       }
@@ -1233,6 +1237,10 @@ void HandleShowAll(ViewContext *ctx, BOOL tagged_only, BOOL all_volumes,
      */
     flushinp();
     result = HandleFileWindow(ctx, dir_entry);
+    /* Tab from Showall can hand control to a different tree. Bind its
+     * windows before the next navigation redraw. */
+    if (!AppStateSyncActiveWindowHandles(ctx))
+      return;
     if (!AppStateCommitPanelFocus(ctx, ctx->active, FOCUS_TREE))
       return;
 

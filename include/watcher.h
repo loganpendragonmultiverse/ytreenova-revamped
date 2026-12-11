@@ -18,6 +18,7 @@ void Watcher_Init(ViewContext *ctx);
 void Watcher_SetDir(ViewContext *ctx, const char *path);
 int Watcher_GetFD(const ViewContext *ctx);
 BOOL Watcher_ProcessEvents(ViewContext *ctx);
+BOOL Watcher_AfterMkdir(ViewContext *ctx, const char *parent, const char *name);
 void Watcher_Close(ViewContext *ctx);
 
 #endif /* WATCHER_H */

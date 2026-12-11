@@ -354,7 +354,9 @@ jobs:
         ccache --zero-stats
 
     - name: Run sanitizer QA gate
-      run: make qa-sanitize 2>&1 | tee qa-sanitize.log
+      run: |
+        set -euo pipefail
+        make qa-sanitize 2>&1 | tee qa-sanitize.log
 
     - name: Upload qa-sanitize log artifact
       if: always() && hashFiles('qa-sanitize.log') != ''

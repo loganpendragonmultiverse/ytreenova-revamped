@@ -913,6 +913,14 @@ def test_archive_directory_move_to_filesystem_removes_source(ytnova_binary, tmp_
             timeout=5.0,
             description="recursive archive directory copy",
         )
+        # Destination publication precedes replacement of the source archive.
+        def source_updated(_lines):
+            with tarfile.open(archive_path, "r") as archive:
+                return "bundle/nested/value.txt" not in archive.getnames()
+
+        assert tui.wait_for_condition(
+            source_updated, description="moved member removed from source archive"
+        )
         with tarfile.open(archive_path, "r") as tf:
             assert "bundle/nested/value.txt" not in tf.getnames()
     finally:
