@@ -1093,52 +1093,52 @@ msgstr ""
 msgid "Catalog"
 msgstr ""
 
-#: src/ui/link_prompt.c:18
+#: src/ui/link_prompt.c:19
 msgid "hard link"
 msgstr ""
 
-#: src/ui/link_prompt.c:18
+#: src/ui/link_prompt.c:19
 msgid "symbolic link"
 msgstr ""
 
-#: src/ui/link_prompt.c:19
+#: src/ui/link_prompt.c:20
 #, c-format
 msgid "LINK TARGET [%s]:"
 msgstr ""
 
-#: src/ui/link_prompt.c:59
+#: src/ui/link_prompt.c:60
 msgctxt "prompt.hints"
 msgid "symbolic"
 msgstr ""
 
-#: src/ui/link_prompt.c:61
+#: src/ui/link_prompt.c:62
 msgctxt "prompt.hints"
 msgid "hard"
 msgstr ""
 
-#: src/ui/link_prompt.c:63
+#: src/ui/link_prompt.c:64
 msgctxt "prompt.hints"
 msgid "type"
 msgstr ""
 
-#: src/ui/link_prompt.c:65
+#: src/ui/link_prompt.c:66
 msgctxt "prompt.hints"
 msgid "clear"
 msgstr ""
 
-#: src/ui/link_prompt.c:102
+#: src/ui/link_prompt.c:103
 msgid "LINK NAME:"
 msgstr ""
 
-#: src/ui/link_prompt.c:108
+#: src/ui/link_prompt.c:109
 msgid "Link destination already exists"
 msgstr ""
 
-#: src/ui/link_prompt.c:110
+#: src/ui/link_prompt.c:111
 msgid "Enter a name within the selected directory"
 msgstr ""
 
-#: src/ui/link_prompt.c:112
+#: src/ui/link_prompt.c:113
 #, c-format
 msgid "Cannot create link*%s"
 msgstr ""

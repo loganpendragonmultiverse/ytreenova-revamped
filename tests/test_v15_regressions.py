@@ -30,6 +30,7 @@ def test_path_prompt_advertises_completion_and_browse(tmp_path, ytnova_binary, a
 
 def test_hardcopy_from_file_prompt_uses_raw_output(tmp_path, ytnova_binary):
     payload = "plain print payload"
+    (tmp_path / ".ytnova").write_text("[GLOBAL]\nCONFIRMQUIT=0\n")
     (tmp_path / "report.txt").write_text(payload)
     destination = tmp_path / "printed.txt"
     tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
@@ -45,6 +46,12 @@ def test_hardcopy_from_file_prompt_uses_raw_output(tmp_path, ytnova_binary):
         assert tui.wait_for_condition(lambda _lines: destination.exists() and destination.stat().st_size)
         assert destination.read_text().strip() == payload
         tui.send_keystroke(Keys.ENTER, wait=0)
+        assert tui.wait_for_text("J compare")
+        tui.send_keystroke(Keys.QUIT)
+        assert tui.wait_for_exit()
+        tui.child.close()
+        assert tui.child.exitstatus == 0
+        assert tui.child.signalstatus is None
     finally:
         tui.quit()
 

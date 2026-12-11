@@ -1,6 +1,7 @@
 #include "ytnova_appstate_actions.h"
 #include "ytnova_appstate_volume.h"
 #include "ytnova_cmd.h"
+#include "ytnova_fs.h"
 #include "ytnova_ui.h"
 
 #include <errno.h>
