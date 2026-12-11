@@ -6,6 +6,18 @@ import signal
 import tempfile
 from ytnova_keys import Keys
 
+class _ScreenReadLog:
+    """Observe decoded PTY reads once, including reads owned by expect()."""
+    def __init__(self, stream):
+        self.stream = stream
+
+    def write(self, data):
+        self.stream.feed(data)
+
+    def flush(self):
+        pass
+
+
 class YtreeNovaController:
     def __init__(self, binary_path, cwd):
         self.time_scale = self._read_time_scale()
@@ -31,6 +43,7 @@ class YtreeNovaController:
         self.child.logfile = self.log_file
         self.screen = pyte.Screen(160, 24)
         self.stream = pyte.Stream(self.screen)
+        self.child.logfile_read = _ScreenReadLog(self.stream)
         self.last_wait_diagnostic = None
 
     def __del__(self):
@@ -60,7 +73,6 @@ class YtreeNovaController:
             read_timeout = self._scaled(timeout)
             while True:
                 data = self.child.read_nonblocking(size=4096, timeout=read_timeout)
-                self.stream.feed(data)
                 self._mirror_child_buffers(data)
                 read_timeout = 0
         except (pexpect.TIMEOUT, pexpect.EOF):
