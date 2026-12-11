@@ -11060,7 +11060,7 @@ int main(void) {
 def test_get_event_or_key_event_boundary_routes_synthetic_events() -> None:
     source = Path("src/ui/key_engine.c").read_text(encoding="utf-8")
     start = source.index("int GetEventOrKey(")
-    end = source.index("\nint UI_AskConflict(", start)
+    end = source.index("\n}\n", start) + len("\n}\n")
     body = source[start:end]
 
     resize_blocks = re.findall(

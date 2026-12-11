@@ -8,6 +8,7 @@
 #define YTNOVA_CMD_H
 
 #include "ytnova_defs.h"
+#include "ytnova_transfer.h"
 
 /* Conflict Resolution Codes */
 #define CONFLICT_SKIP 0
@@ -16,8 +17,9 @@
 #define CONFLICT_ABORT -1
 
 /* Callback Type Definition */
-typedef int (*ConflictCallback)(ViewContext *ctx, const char *src_path,
-                                const char *dst_path, int *mode_flags);
+typedef int (*ConflictCallback)(ViewContext *ctx,
+                                const TransferConflictRequest *request,
+                                int *mode_flags);
 typedef int (*ChoiceCallback)(ViewContext *ctx, const char *prompt,
                               const char *choices);
 

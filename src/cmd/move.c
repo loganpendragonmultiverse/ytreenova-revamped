@@ -117,6 +117,19 @@ static int MoveLogDestination(ViewContext *ctx, const char *to_path,
   return 0;
 }
 
+static int MoveResolveConflict(ViewContext *ctx, const Statistic *stats,
+                                FileEntry *source, const char *destination,
+                                int *mode_flags, ConflictCallback callback) {
+  TransferConflictRequest request;
+
+  if (TransferEndpoint_FromFile(&request.source, stats, source) != 0 ||
+      TransferEndpoint_FromDisk(&request.destination, destination) != 0) {
+    MESSAGE(ctx, "Cannot resolve transfer conflict endpoints");
+    return CONFLICT_ABORT;
+  }
+  return callback(ctx, &request, mode_flags);
+}
+
 static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
                             const CopyRequest *request,
                             FileEntry **new_fe_ptr, BOOL *source_removed) {
@@ -132,7 +145,6 @@ static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
   char to_path[PATH_LENGTH + 1];
   FileEntry *dest_file_entry;
   int result;
-  /* New variables for EnsureDirectoryExists */
   char abs_path[PATH_LENGTH + 1];
   char from_dir[PATH_LENGTH + 1];
   int force = 1; /* Force delete for overwrite */
@@ -247,7 +259,8 @@ static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
       /* file exists */
       /*-------------*/
       if (!(overwrite_mode && *overwrite_mode == CONFLICT_ALL) && cb) {
-        conflict_res = cb(ctx, from_path, to_path, overwrite_mode);
+        conflict_res = MoveResolveConflict(ctx, s, fe_ptr, to_path,
+                                            overwrite_mode, cb);
         if (conflict_res == CONFLICT_ABORT) {
           result = -1;
           ESCAPE;
@@ -271,7 +284,8 @@ static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
       close(existing_fd);
 
       if (!(overwrite_mode && *overwrite_mode == CONFLICT_ALL) && cb) {
-        conflict_res = cb(ctx, from_path, to_path, overwrite_mode);
+        conflict_res = MoveResolveConflict(ctx, s, fe_ptr, to_path,
+                                            overwrite_mode, cb);
         if (conflict_res == CONFLICT_ABORT) {
           result = -1;
           ESCAPE;

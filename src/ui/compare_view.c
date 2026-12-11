@@ -541,7 +541,7 @@ static void ShowDocument(ViewContext *ctx, const CompareDocument *doc,
 }
 
 void CompareView_Open(ViewContext *ctx, const char *source, const char *target,
-                       const char *target_identity) {
+                       const char *source_identity, const char *target_identity) {
   CompareDocument doc = {0};
   char *output = NULL;
   int exit_code = 0;
@@ -553,7 +553,7 @@ void CompareView_Open(ViewContext *ctx, const char *source, const char *target,
   if (!error)
     error = ParseProvider(&doc, output, exit_code);
   if (!error)
-    ShowDocument(ctx, &doc, source, target_identity);
+    ShowDocument(ctx, &doc, source_identity, target_identity);
   free(output);
   FreeDocument(&doc);
   if (error)

@@ -11,6 +11,7 @@
 #include "ytnova_defs.h"
 #include "ytnova_dialog.h"
 #include "ytnova_i18n.h"
+#include "ytnova_transfer.h"
 
 #ifdef WITH_UTF8
 /* In UTF-8 mode, let ncurses handle bytes directly. */
@@ -426,6 +427,8 @@ extern void FileInfoGitDescribe(const YtreeNovaPanel *panel,
 /* key_engine.c */
 extern int Getch(ViewContext *ctx);
 extern void HitReturnToContinue(void);
+extern int InputChoiceWithDetail(ViewContext *ctx, const char *message,
+                                  const char *detail, const char *terms);
 extern int InputChoice(ViewContext *ctx, const char *msg, const char *term);
 extern int InputChoiceWithHelp(ViewContext *ctx, const char *msg,
                                const char *term,
@@ -436,8 +439,9 @@ extern int InputChoiceLiteral(ViewContext *ctx, const char *msg,
 extern int InputChoiceCommandStrip(ViewContext *ctx,
                                    const UICommandStripCommand *commands,
                                    size_t command_count, const char *term);
-extern int UI_AskConflict(ViewContext *ctx, const char *src_path,
-                          const char *dst_path, int *mode_flags);
+extern int UI_AskConflict(ViewContext *ctx,
+                           const TransferConflictRequest *request,
+                           int *mode_flags);
 
 /* input_line.c */
 typedef BOOL (*UIPromptActionHandler)(ViewContext *ctx, YtreeNovaPanel *panel,
@@ -665,8 +669,9 @@ extern const char *UI_CompareBasisName(CompareBasis basis);
 extern const char *UI_CompareTagResultName(CompareTagResult tag_result);
 extern const char *UI_GetCompareHelperCommand(const ViewContext *ctx,
                                               CompareFlowType flow_type);
-extern int UI_ConflictResolverWrapper(ViewContext *ctx, const char *src_path,
-                                      const char *dst_path, int *mode_flags);
+extern int UI_ConflictResolverWrapper(ViewContext *ctx,
+                                      const TransferConflictRequest *request,
+                                      int *mode_flags);
 extern void DirCompare_RunInternalDirectory(ViewContext *ctx,
                                             DirEntry *source_dir,
                                             const CompareRequest *request);

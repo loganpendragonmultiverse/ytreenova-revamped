@@ -216,6 +216,7 @@ Split mode may seed the inactive-panel directory as the default target, but you 
 Archive-backed copy/move keeps the same destination model even when extraction or archive-aware paths are involved.
 Only real safety prompts may follow the name and destination prompts, such as overwrite/replace conflicts or creating a missing destination directory.
 Overwrite/replace conflicts show source and destination size/time facts when available so you can see whether the destination is newer/older or bigger/smaller before answering.
+These facts describe the original files or archive members. `Y` replaces one file, `N` skips it, `A` replaces all conflicts in the current batch, and `Q` or `Esc` aborts. `J` compares the exact pending pair and returns to the same unresolved decision, preserving names and tagged selection.
 Directory copy/move starts after the destination is accepted; there is no extra copy-now or move-now confirmation.
 
 ## topic:vi-keys
@@ -452,7 +453,8 @@ Finally choose which result class to tag on the source side.
 * Set `FILEDIFF` to an external command to use that helper. `%1` and `%2` expand the two paths. When those placeholders are missing, ytnova appends source and target paths.
 * From a filesystem file, enter the path to a member of a logged archive to compare its contents. Comparison receives a temporary copy, and changes to that copy do not change the archive.
 * External directory/tree compare launches `DIRDIFF` or `TREEDIFF` instead of tagging runtime results.
-* There is no separate compare-tagged-files mode.
+* At an overwrite conflict, `J` compares the exact pending source and destination without another target prompt, then returns to that decision. Both inputs are temporary snapshots even for external `FILEDIFF` helpers.
+* There is no separate compare-tagged-files mode. During tagged copy/move, conflict comparison covers only the current item.
 
 ## topic:compare-target
 

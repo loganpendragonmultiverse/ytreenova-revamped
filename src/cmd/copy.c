@@ -51,12 +51,10 @@ typedef struct CopyOperation {
   char from_dir[PATH_LENGTH + 1];
   char to_path[PATH_LENGTH + 1];
   char abs_path[PATH_LENGTH + 1];
-  char conflict_src_path[PATH_LENGTH + 1];
-  BOOL conflict_src_extracted;
 } CopyOperation;
 
 #define COPY_ARCHIVE_SKIPPED 2
-static int CopyHandleConflict(CopyOperation *op, const char *destination);
+static int CopyHandleConflict(CopyOperation *op, const TransferEndpoint *destination);
 
 static int CopyAssignPath(char *dest, size_t dest_size, const char *src) {
   int written = snprintf(dest, dest_size, "%s", src);
@@ -382,7 +380,7 @@ static int CopyArchiveConflict(CopyOperation *op,
                                 const char *member) {
   struct stat metadata;
   ArchiveEntryStatus status;
-  char destination[PATH_LENGTH + 1];
+  TransferEndpoint destination;
 
   if (CopyArchiveIsSameMember(op, target, member)) {
     MESSAGE(op->ctx, "Cannot copy a file onto itself");
@@ -407,12 +405,13 @@ static int CopyArchiveConflict(CopyOperation *op,
     MESSAGE(op->ctx, "Unsupported archive destination type");
     return -1;
   }
-  if (Path_Join(destination, sizeof(destination), target->root_path, member) != 0)
+  if (TransferEndpoint_FromArchive(&destination, target->log_path, member,
+                                    target->root_path, &metadata) != 0)
     return -1;
   if (!op->conflict_cb &&
       !(op->overwrite_mode && *op->overwrite_mode == CONFLICT_ALL))
     return -1;
-  return CopyHandleConflict(op, destination);
+  return CopyHandleConflict(op, &destination);
 }
 #endif
 
@@ -577,48 +576,19 @@ static int CopyEnsureFilesystemDestination(CopyOperation *op) {
   return 0;
 }
 
-static const char *CopyPrepareConflictSourcePath(CopyOperation *op) {
-  const char *src_path = op->from_path;
-
-  if (op->conflict_src_extracted) {
-    return op->conflict_src_path;
-  }
-
-  op->conflict_src_path[0] = '\0';
-  if (CopyPrepareArchiveSourceFile(op, &src_path, op->conflict_src_path,
-                                   sizeof(op->conflict_src_path),
-                                   &op->conflict_src_extracted) != 0) {
-    op->conflict_src_extracted = FALSE;
-    op->conflict_src_path[0] = '\0';
-    return op->from_path;
-  }
-
-  if (op->conflict_src_extracted) {
-    return op->conflict_src_path;
-  }
-
-  return src_path;
-}
-
-static void CopyCleanupConflictSourcePath(CopyOperation *op) {
-  if (!op->conflict_src_extracted || !op->conflict_src_path[0]) {
-    return;
-  }
-
-  (void)unlink(op->conflict_src_path);
-  op->conflict_src_extracted = FALSE;
-  op->conflict_src_path[0] = '\0';
-}
-
-static int CopyHandleConflict(CopyOperation *op, const char *destination) {
+static int CopyHandleConflict(CopyOperation *op, const TransferEndpoint *destination) {
   if (!(op->overwrite_mode && *op->overwrite_mode == CONFLICT_ALL) &&
       op->conflict_cb) {
-    int conflict_res = op->conflict_cb(op->ctx,
-                                       CopyPrepareConflictSourcePath(op),
-                                       destination,
-                                       op->overwrite_mode);
+    TransferConflictRequest request;
+    int conflict_res;
 
-    CopyCleanupConflictSourcePath(op);
+    if (TransferEndpoint_FromFile(&request.source, op->source_stats,
+                                   op->source_file) != 0) {
+      MESSAGE(op->ctx, "Cannot resolve transfer conflict endpoints");
+      return -1;
+    }
+    request.destination = *destination;
+    conflict_res = op->conflict_cb(op->ctx, &request, op->overwrite_mode);
 
     if (conflict_res == CONFLICT_ABORT) {
       return COPY_CONFLICT_ABORTED;
@@ -632,6 +602,10 @@ static int CopyHandleConflict(CopyOperation *op, const char *destination) {
 }
 
 static int CopyReplaceExistingDestination(CopyOperation *op) {
+  TransferEndpoint destination;
+
+  if (TransferEndpoint_FromDisk(&destination, op->to_path) != 0)
+    return -1;
   if (op->target.dest_dir_entry) {
     FileEntry *dest_file_entry;
     int conflict_res;
@@ -642,7 +616,7 @@ static int CopyReplaceExistingDestination(CopyOperation *op) {
       return 0;
     }
 
-    conflict_res = CopyHandleConflict(op, op->to_path);
+    conflict_res = CopyHandleConflict(op, &destination);
     if (conflict_res != 0) {
       return conflict_res;
     }
@@ -666,7 +640,7 @@ static int CopyReplaceExistingDestination(CopyOperation *op) {
     }
     close(existing_fd);
 
-    conflict_res = CopyHandleConflict(op, op->to_path);
+    conflict_res = CopyHandleConflict(op, &destination);
     if (conflict_res != 0) {
       return conflict_res;
     }
@@ -757,8 +731,6 @@ CopyOutcome CopyFileDetailed(ViewContext *ctx, Statistic *statistic_ptr,
   op.conflict_cb = request->conflict_cb;
   op.choice_cb = request->choice_cb;
   op.path_copy = request->path_copy;
-  op.conflict_src_path[0] = '\0';
-  op.conflict_src_extracted = FALSE;
 
   (void)GetFileNamePath(fe_ptr, op.from_path);
   (void)GetPath(fe_ptr->dir_entry, op.from_dir);

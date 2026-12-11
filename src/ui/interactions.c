@@ -270,9 +270,10 @@ static void DrawSortPrompt(ViewContext *ctx, WINDOW *win, BOOL ascending) {
   doupdate();
 }
 
-int UI_ConflictResolverWrapper(ViewContext *ctx, const char *src_path,
-                               const char *dst_path, int *mode_flags) {
-  return UI_AskConflict(ctx, src_path, dst_path, mode_flags);
+int UI_ConflictResolverWrapper(ViewContext *ctx,
+                               const TransferConflictRequest *request,
+                               int *mode_flags) {
+  return UI_AskConflict(ctx, request, mode_flags);
 }
 
 int UI_ChoiceResolver(ViewContext *ctx, const char *prompt,
