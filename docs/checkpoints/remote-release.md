@@ -586,3 +586,23 @@ navigation but did not complete resize validation. Its initial raw-output and
 startup synchronization attempts are preserved as invalid driver evidence; the
 screen-aware resize result is not called passed. It does not replace the
 successful deep scripted gate or normal functional resize checks.
+
+## Comparison normal-exit coverage closure
+
+A separate ordinary-exit regression now leaves J, returns to the file manager,
+and quits with the existing no-confirmation setting. It verifies exit status
+zero, no signal, and unchanged file hashes. It passed locally in 0.76 seconds;
+code-quality and unsafe-API checks passed afterward. A fixture initially assumed
+confirmation was enabled; the default is disabled, and the final test uses that
+established path. Confirmation-setting behavior is not newly certified here.
+
+The isolated source-export coverage probe kept the existing `-O2`, compiler
+flags, lcov commands and consistency checks. On GCC/gcov 13.3 with lcov 2.0,
+the existing force-close comparison test produced `FNDA:0,RunProvider` while its
+child lines had hits. The ordinary-exit test completed the parent's real
+cleanup and changed that record to `FNDA:1,RunProvider`. Both local lcov
+collection/filter steps returned zero; the stricter hosted GCC 15.2 error was
+not reproduced by this older local toolchain. Fresh hosted coverage remains
+required to confirm the closure. No counter was synthesized, no check was
+ignored, and no compiler optimization setting was changed. Probe receipt:
+server job `53f9b59859654e93a8cd55199c36c6fb` and its preserved result JSON/logs.
