@@ -28,7 +28,8 @@
         "transition.filesystem-mutation-result.mkdir-copy-delete",
         "transition.rebuild-rebind-callback.panel-anchor",
         "transition.keybinding.swap-panels",
-        "transition.refresh-rebuild.explicit-log"
+        "transition.refresh-rebuild.explicit-log",
+        "transition.keybinding.selection-seek"
       ],
       "advances_on_transition_ids": [
         "transition.keybinding.navigate-tree",
@@ -41,7 +42,8 @@
         "transition.terminal-signal-resize",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
         "transition.rebuild-rebind-callback.panel-anchor",
-        "transition.refresh-rebuild.explicit-log"
+        "transition.refresh-rebuild.explicit-log",
+        "transition.keybinding.selection-seek"
       ],
       "stale_snapshot_policy": "Reject snapshots whose saved panel_generation does not match the panel-local generation marker before restore authority is applied.",
       "fail_closed_fallback": "Re-resolve by stable identity, then nearest visible ancestor, next visible sibling, previous visible sibling, and finally root visible node.",
@@ -104,7 +106,8 @@
         "transition.filesystem-mutation-result.mkdir-copy-delete",
         "transition.volume-operation.release-cycle",
         "transition.rebuild-rebind-callback.panel-anchor",
-        "transition.refresh-rebuild.explicit-log"
+        "transition.refresh-rebuild.explicit-log",
+        "transition.keybinding.selection-seek"
       ],
       "advances_on_transition_ids": [
         "transition.refresh-rebuild.manual-refresh",
@@ -119,7 +122,8 @@
       "restore_boundary": "Directory rebind runs through panel-anchor helpers after the shared topology generation has settled.",
       "enforcement_status": "covered_by_runtime_registry",
       "migration_notes": [
-        "Directory identity runtime metadata is registered with volume.volume_generation as the authoritative invalidation owner for topology changes."
+        "Directory identity runtime metadata is registered with volume.volume_generation as the authoritative invalidation owner for topology changes.",
+        "Selection seek is read-only for the shared directory namespace and payload; visible selection commits advance panel_generation while volume_generation remains unchanged."
       ]
     },
     {
@@ -138,7 +142,8 @@
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
         "transition.rebuild-rebind-callback.panel-anchor",
-        "transition.refresh-rebuild.explicit-log"
+        "transition.refresh-rebuild.explicit-log",
+        "transition.keybinding.selection-seek"
       ],
       "advances_on_transition_ids": [
         "transition.refresh-rebuild.manual-refresh",
@@ -152,7 +157,8 @@
       "restore_boundary": "File identity restore is committed with the panel snapshot after topology or payload mutation has settled.",
       "enforcement_status": "covered_by_runtime_registry",
       "migration_notes": [
-        "File identity runtime metadata is registered with volume.volume_generation as the authoritative owner for payload and namespace invalidation."
+        "File identity runtime metadata is registered with volume.volume_generation as the authoritative owner for payload and namespace invalidation.",
+        "Selection seek is read-only for the shared file namespace and payload; visible selection commits advance panel_generation while volume_generation remains unchanged."
       ]
     },
     {

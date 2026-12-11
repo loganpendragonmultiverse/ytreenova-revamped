@@ -7,6 +7,8 @@
 
 #include "ytnova_ui.h"
 #include "ytnova_appstate_panel.h"
+#include "ytnova_appstate_render.h"
+#include "ytnova_appstate_focus.h"
 #include "ytnova_fs.h"
 
 static int GetSafeMaxDispFiles(const ViewContext *ctx) {
@@ -51,12 +53,12 @@ void FileNav_UpdateHeaderPath(ViewContext *ctx, DirEntry *dir_entry) {
 
 static void RefreshFileSelection(ViewContext *ctx, DirEntry *dir_entry,
                                  int start_x) {
+  (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
+                                        dir_entry->cursor_pos);
   DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
                dir_entry->start_file + dir_entry->cursor_pos, start_x,
                ctx->ctx_file_window);
   FileNav_UpdateHeaderPath(ctx, dir_entry);
-  (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
-                                        dir_entry->cursor_pos);
   CapturePanelSelectionAnchor(ctx, ctx->active, dir_entry);
 }
 
@@ -95,6 +97,7 @@ void FileNav_MoveRight(ViewContext *ctx, DirEntry *dir_entry, int *start_x) {
   int cursor_pos;
   int start_file;
   int x_step;
+  BOOL redraw;
 
   if (!ctx || !ctx->active || !dir_entry || !start_x)
     return;
@@ -102,13 +105,9 @@ void FileNav_MoveRight(ViewContext *ctx, DirEntry *dir_entry, int *start_x) {
   cursor_pos = dir_entry->cursor_pos;
   start_file = dir_entry->start_file;
   x_step = GetSafeXStep(ctx);
+  redraw = x_step == 1;
   if (x_step == 1) {
     (*start_x)++;
-    DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
-                 dir_entry->start_file + dir_entry->cursor_pos, *start_x,
-                 ctx->ctx_file_window);
-    if (ctx->ctrl_file_hide_right <= 0)
-      (*start_x)--;
   } else {
     int current_index = start_file + cursor_pos;
     int file_count = (int)ctx->active->file_count;
@@ -120,18 +119,22 @@ void FileNav_MoveRight(ViewContext *ctx, DirEntry *dir_entry, int *start_x) {
         start_file += x_step;
       }
 
+      redraw = TRUE;
       if (!AppStateCommitDirEntryFileViewport(dir_entry, start_file,
                                               cursor_pos))
         return;
-      DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
-                   dir_entry->start_file + dir_entry->cursor_pos, *start_x,
-                   ctx->ctx_file_window);
     }
   }
 
   FileNav_UpdateHeaderPath(ctx, dir_entry);
   (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
                                         dir_entry->cursor_pos);
+  if (redraw)
+    DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
+                 dir_entry->start_file + dir_entry->cursor_pos, *start_x,
+                 ctx->ctx_file_window);
+  if (x_step == 1 && ctx->ctrl_file_hide_right <= 0)
+    (*start_x)--;
   CapturePanelSelectionAnchor(ctx, ctx->active, dir_entry);
 }
 
@@ -139,6 +142,7 @@ void FileNav_MoveLeft(ViewContext *ctx, DirEntry *dir_entry, int *start_x) {
   int cursor_pos;
   int start_file;
   int x_step;
+  BOOL redraw;
 
   if (!ctx || !ctx->active || !dir_entry || !start_x)
     return;
@@ -146,12 +150,10 @@ void FileNav_MoveLeft(ViewContext *ctx, DirEntry *dir_entry, int *start_x) {
   cursor_pos = dir_entry->cursor_pos;
   start_file = dir_entry->start_file;
   x_step = GetSafeXStep(ctx);
+  redraw = x_step == 1;
   if (x_step == 1) {
     if (*start_x > 0)
       (*start_x)--;
-    DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
-                 dir_entry->start_file + dir_entry->cursor_pos, *start_x,
-                 ctx->ctx_file_window);
   } else {
     int current_index = start_file + cursor_pos;
 
@@ -164,18 +166,20 @@ void FileNav_MoveLeft(ViewContext *ctx, DirEntry *dir_entry, int *start_x) {
           start_file = 0;
       }
 
+      redraw = TRUE;
       if (!AppStateCommitDirEntryFileViewport(dir_entry, start_file,
                                               cursor_pos))
         return;
-      DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
-                   dir_entry->start_file + dir_entry->cursor_pos, *start_x,
-                   ctx->ctx_file_window);
     }
   }
 
   FileNav_UpdateHeaderPath(ctx, dir_entry);
   (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
                                         dir_entry->cursor_pos);
+  if (redraw)
+    DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
+                 dir_entry->start_file + dir_entry->cursor_pos, *start_x,
+                 ctx->ctx_file_window);
   CapturePanelSelectionAnchor(ctx, ctx->active, dir_entry);
 }
 
@@ -234,20 +238,30 @@ void FileNav_SyncGridMetrics(ViewContext *ctx) {
 void FileNav_RereadWindowSize(ViewContext *ctx, DirEntry *dir_entry) {
   int start_file;
   int cursor_pos;
+  BOOL owns_file_viewport;
 
   if (!ctx || !ctx->active || !dir_entry)
     return;
 
   FileNav_SyncGridMetrics(ctx);
+  owns_file_viewport = AppStateResolveActivePanelFocus(ctx) == FOCUS_FILE;
 
   start_file = dir_entry->start_file;
   cursor_pos = dir_entry->cursor_pos;
-  if (dir_entry->start_file + dir_entry->cursor_pos <
-      (int)ctx->active->file_count) {
+  if (owns_file_viewport) {
+    start_file = ctx->active->start_file;
+    cursor_pos = ctx->active->file_cursor_pos;
+  }
+  if (start_file + cursor_pos < (int)ctx->active->file_count) {
     while (cursor_pos >= GetSafeMaxDispFiles(ctx)) {
       start_file += GetSafeXStep(ctx);
       cursor_pos -= GetSafeXStep(ctx);
     }
   }
+  if (owns_file_viewport)
+    AppStateClampRenderFileViewport(ctx->active->file_count, &start_file,
+                                     &cursor_pos);
   (void)AppStateCommitDirEntryFileViewport(dir_entry, start_file, cursor_pos);
+  if (owns_file_viewport)
+    (void)AppStateCommitPanelFileViewport(ctx->active, start_file, cursor_pos);
 }

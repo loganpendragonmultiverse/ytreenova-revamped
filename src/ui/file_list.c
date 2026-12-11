@@ -221,9 +221,11 @@ void DisplayFileWindow(ViewContext *ctx, YtreeNovaPanel *panel,
 
   render_start = 0;
   render_cursor = 0;
-  if (dir_entry) {
-    render_start = dir_entry->start_file;
-    render_cursor = dir_entry->cursor_pos;
+  /* Tree summaries have no file-scroll authority. File panes project their
+   * own viewport rather than the shared directory's compatibility mirror. */
+  if (panel->saved_focus == FOCUS_FILE) {
+    render_start = panel->start_file;
+    render_cursor = panel->file_cursor_pos;
   }
   {
     int original_start = render_start;
@@ -238,12 +240,10 @@ void DisplayFileWindow(ViewContext *ctx, YtreeNovaPanel *panel,
     }
   }
 
-  (void)AppStateCommitPanelFileViewport(panel, render_start, render_cursor);
-
   highlight_idx = AppStateResolveRenderFileHighlight(panel->file_count,
                                                      render_start,
                                                      render_cursor);
-  if (AppStateResolveActivePanelFocus(ctx) != FOCUS_FILE)
+  if (panel->saved_focus != FOCUS_FILE)
     highlight_idx = -1;
 
   DisplayFiles(ctx, panel, dir_entry, render_start, highlight_idx, 0,

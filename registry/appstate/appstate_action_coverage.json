@@ -473,7 +473,7 @@
     },
     {
       "action": "ACTION_HOME",
-      "transition_id": "transition.keybinding.navigate-tree",
+      "transition_id": "transition.keybinding.selection-seek",
       "category": "keybinding",
       "owner": "YtreeNovaPanel(active)",
       "declared_write_set": [
@@ -481,41 +481,37 @@
         "panel.tree_cursor_pos",
         "panel.tree_viewport_origin",
         "panel.focus_shape",
-        "panel.panel_generation"
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin"
       ],
       "owner_field_refs": [
         "panel.tree_selection_key",
         "panel.tree_cursor_pos",
         "panel.tree_viewport_origin",
         "panel.focus_shape",
-        "panel.panel_generation"
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin"
       ],
       "boundary_status": "covered_by_transition_record",
       "migration_notes": [
-        "Runtime action coverage is validated through the shared keybinding transition record and decoded-action dispatch metadata."
+        "Home and End publish the selected file identity and viewport before paint; tree focus preserves frozen file selection."
       ],
       "transition_sequence_refs": [
-        "sequence.dotfile-reveal-conceal",
-        "sequence.enter-directory-file-transition",
-        "sequence.file-small-big-transitions",
-        "sequence.search-jump",
-        "sequence.showall-global-tagged-only",
-        "sequence.split-close-reopen",
-        "sequence.split-toggle-f8",
-        "sequence.tab-panel-switch"
+        "sequence.search-jump"
       ],
       "dispatch_surface_refs": [
-        "surface.key-decode-input-dispatch",
-        "surface.directory-window-action-dispatch",
-        "surface.file-window-action-dispatch"
+        "surface.file-selection-seek",
+        "surface.directory-home-seek"
       ],
       "invariant_refs": [
         "invariant.inactive-panel-frozen"
       ],
       "generation_domain_refs": [
         "generation.panel.local-authority",
-        "shape.panel.focus",
-        "state.visibility-filter.panel-volume"
+        "identity.directory.stable-key",
+        "identity.file.stable-key"
       ],
       "diff_harness_refs": [
         "harness.transition-before-after-snapshot",
@@ -525,7 +521,7 @@
     },
     {
       "action": "ACTION_END",
-      "transition_id": "transition.keybinding.navigate-tree",
+      "transition_id": "transition.keybinding.selection-seek",
       "category": "keybinding",
       "owner": "YtreeNovaPanel(active)",
       "declared_write_set": [
@@ -533,41 +529,37 @@
         "panel.tree_cursor_pos",
         "panel.tree_viewport_origin",
         "panel.focus_shape",
-        "panel.panel_generation"
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin"
       ],
       "owner_field_refs": [
         "panel.tree_selection_key",
         "panel.tree_cursor_pos",
         "panel.tree_viewport_origin",
         "panel.focus_shape",
-        "panel.panel_generation"
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin"
       ],
       "boundary_status": "covered_by_transition_record",
       "migration_notes": [
-        "Runtime action coverage is validated through the shared keybinding transition record and decoded-action dispatch metadata."
+        "Home and End publish the selected file identity and viewport before paint; tree focus preserves frozen file selection."
       ],
       "transition_sequence_refs": [
-        "sequence.dotfile-reveal-conceal",
-        "sequence.enter-directory-file-transition",
-        "sequence.file-small-big-transitions",
-        "sequence.search-jump",
-        "sequence.showall-global-tagged-only",
-        "sequence.split-close-reopen",
-        "sequence.split-toggle-f8",
-        "sequence.tab-panel-switch"
+        "sequence.search-jump"
       ],
       "dispatch_surface_refs": [
-        "surface.key-decode-input-dispatch",
-        "surface.directory-window-action-dispatch",
-        "surface.file-window-action-dispatch"
+        "surface.file-selection-seek",
+        "surface.directory-end-seek"
       ],
       "invariant_refs": [
         "invariant.inactive-panel-frozen"
       ],
       "generation_domain_refs": [
         "generation.panel.local-authority",
-        "shape.panel.focus",
-        "state.visibility-filter.panel-volume"
+        "identity.directory.stable-key",
+        "identity.file.stable-key"
       ],
       "diff_harness_refs": [
         "harness.transition-before-after-snapshot",
@@ -3192,7 +3184,7 @@
     },
     {
       "action": "ACTION_LIST_JUMP",
-      "transition_id": "transition.keybinding.navigate-tree",
+      "transition_id": "transition.keybinding.selection-seek",
       "category": "keybinding",
       "owner": "YtreeNovaPanel(active)",
       "declared_write_set": [
@@ -3200,41 +3192,37 @@
         "panel.tree_cursor_pos",
         "panel.tree_viewport_origin",
         "panel.focus_shape",
-        "panel.panel_generation"
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin"
       ],
       "owner_field_refs": [
         "panel.tree_selection_key",
         "panel.tree_cursor_pos",
         "panel.tree_viewport_origin",
         "panel.focus_shape",
-        "panel.panel_generation"
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin"
       ],
       "boundary_status": "covered_by_transition_record",
       "migration_notes": [
-        "Runtime action coverage is validated through the shared keybinding transition record and decoded-action dispatch metadata."
+        "File list jump commits the selected file identity and viewport before paint; tree list jump preserves frozen file selection."
       ],
       "transition_sequence_refs": [
-        "sequence.dotfile-reveal-conceal",
-        "sequence.enter-directory-file-transition",
-        "sequence.file-small-big-transitions",
-        "sequence.search-jump",
-        "sequence.showall-global-tagged-only",
-        "sequence.split-close-reopen",
-        "sequence.split-toggle-f8",
-        "sequence.tab-panel-switch"
+        "sequence.search-jump"
       ],
       "dispatch_surface_refs": [
-        "surface.key-decode-input-dispatch",
-        "surface.directory-window-action-dispatch",
-        "surface.file-window-action-dispatch"
+        "surface.file-list-jump",
+        "surface.directory-list-jump"
       ],
       "invariant_refs": [
         "invariant.inactive-panel-frozen"
       ],
       "generation_domain_refs": [
         "generation.panel.local-authority",
-        "shape.panel.focus",
-        "state.visibility-filter.panel-volume"
+        "identity.directory.stable-key",
+        "identity.file.stable-key"
       ],
       "diff_harness_refs": [
         "harness.transition-before-after-snapshot",

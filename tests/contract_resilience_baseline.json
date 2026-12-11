@@ -6760,18 +6760,6 @@
     {
       "disposition": "retained",
       "evidence": "assert (",
-      "id": "exact-prose-assertion:tests/test_appstate_contract_guard.py:7974:3b4b03c2de9ab183",
-      "line": 7974,
-      "owner": "generated AppState ownership and transition contracts",
-      "path": "tests/test_appstate_contract_guard.py",
-      "pattern_id": "exact-prose-assertion",
-      "reason": "The named AppState registry or source-boundary invariant prevents unregistered writes, stale state reuse, or fail-open dispatch; runtime execution cannot safely prove their global absence across every generated registry and call path.",
-      "removal_condition": "Remove this exception when the test is replaced by an observable behavioural contract or the underlying stable external contract is retired.",
-      "symbol": "test_panel_file_viewport_commits_route_through_appstate_helper"
-    },
-    {
-      "disposition": "retained",
-      "evidence": "assert (",
       "id": "exact-prose-assertion:tests/test_appstate_contract_guard.py:7995:87df37c7335fbbe0",
       "line": 7995,
       "owner": "generated AppState ownership and transition contracts",

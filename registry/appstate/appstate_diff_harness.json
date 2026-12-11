@@ -23,7 +23,8 @@
         "transition.volume-operation.release-cycle",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
         "transition.rebuild-rebind-callback.panel-anchor",
-        "transition.refresh-rebuild.explicit-log"
+        "transition.refresh-rebuild.explicit-log",
+        "transition.keybinding.selection-seek"
       ],
       "owner_field_refs": [
         "ctx.active",
@@ -38,7 +39,8 @@
         "panel.panel_generation",
         "volume.dir_tree",
         "volume.logged_state",
-        "volume.volume_generation"
+        "volume.volume_generation",
+        "panel.focus_shape"
       ],
       "invariant_ids": [
         "invariant.inactive-panel-frozen",
@@ -80,7 +82,8 @@
         "transition.modal-action.dismiss",
         "transition.modal-action.completion",
         "transition.command-completion.user-command",
-        "transition.refresh-rebuild.explicit-log"
+        "transition.refresh-rebuild.explicit-log",
+        "transition.keybinding.selection-seek"
       ],
       "owner_field_refs": [
         "ctx.active",
@@ -98,7 +101,9 @@
         "panel.file_display_state",
         "panel.focus_shape",
         "panel.restore_snapshot",
-        "panel.panel_generation"
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin"
       ],
       "invariant_ids": [
         "invariant.panel-local-focus-restore",
@@ -237,7 +242,8 @@
         "transition.modal-action.completion",
         "transition.volume-operation.release-cycle",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
-        "transition.command-completion.user-command"
+        "transition.command-completion.user-command",
+        "transition.keybinding.selection-seek"
       ],
       "owner_field_refs": [
         "ctx.message_state",
@@ -247,7 +253,11 @@
         "panel.file_selection_key",
         "panel.panel_generation",
         "volume.dir_tree",
-        "volume.volume_generation"
+        "volume.volume_generation",
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.focus_shape",
+        "panel.file_viewport_origin"
       ],
       "invariant_ids": [
         "invariant.blocked-transition-determinism",

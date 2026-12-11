@@ -241,15 +241,15 @@ DirEntry *RefreshFileView(ViewContext *ctx, DirEntry *dir_entry) {
   if (!AppStateCommitDirEntryFileViewport(dir_entry, start_file, cursor_pos))
     return dir_entry;
 
+  (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
+                                        dir_entry->cursor_pos);
+
   /* 5. Update Display */
   UpdateStatsPanel(ctx, dir_entry, s);
 
   DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
                dir_entry->start_file + dir_entry->cursor_pos, start_x,
                ctx->ctx_file_window);
-
-  (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
-                                        dir_entry->cursor_pos);
 
   return dir_entry;
 }
@@ -1036,6 +1036,9 @@ static void ListJump(ViewContext *ctx, DirEntry *dir_entry, char *str) {
   if (!ctx || !ctx->active || !dir_entry)
     return;
 
+  if (!AppStateValidatedDispatchSurface("surface.file-list-jump"))
+    return;
+
   max_disp_files = FileNav_GetMaxDispFiles(ctx);
   original_start_file = dir_entry->start_file;
   original_cursor_pos = dir_entry->cursor_pos;
@@ -1060,6 +1063,11 @@ static void ListJump(ViewContext *ctx, DirEntry *dir_entry, char *str) {
       if (!AppStateCommitDirEntryFileViewport(
               dir_entry, original_start_file, original_cursor_pos))
         return;
+      if (!AppStateCommitPanelFileViewport(ctx->active,
+                                            dir_entry->start_file,
+                                            dir_entry->cursor_pos))
+        return;
+      CapturePanelSelectionAnchor(ctx, ctx->active, dir_entry);
       DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
                    dir_entry->start_file + dir_entry->cursor_pos, start_x,
                    ctx->ctx_file_window);
@@ -1104,6 +1112,11 @@ static void ListJump(ViewContext *ctx, DirEntry *dir_entry, char *str) {
         if (!AppStateCommitDirEntryFileViewport(dir_entry, start_file,
                                                 cursor_pos))
           return;
+        if (!AppStateCommitPanelFileViewport(ctx->active,
+                                              dir_entry->start_file,
+                                              dir_entry->cursor_pos))
+          return;
+        CapturePanelSelectionAnchor(ctx, ctx->active, dir_entry);
         DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
                      dir_entry->start_file + dir_entry->cursor_pos, start_x,
                      ctx->ctx_file_window);
@@ -1135,6 +1148,11 @@ static void ListJump(ViewContext *ctx, DirEntry *dir_entry, char *str) {
           if (!AppStateCommitDirEntryFileViewport(dir_entry, start_file,
                                                   cursor_pos))
             return;
+          if (!AppStateCommitPanelFileViewport(ctx->active,
+                                                dir_entry->start_file,
+                                                dir_entry->cursor_pos))
+            return;
+          CapturePanelSelectionAnchor(ctx, ctx->active, dir_entry);
           DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
                        dir_entry->start_file + dir_entry->cursor_pos, start_x,
                        ctx->ctx_file_window);

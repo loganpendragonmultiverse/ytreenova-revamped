@@ -347,6 +347,11 @@ BOOL handle_file_window_navigation_action(
   if (!ctx || !dir_entry || !start_x_ptr)
     return FALSE;
 
+  if ((action == ACTION_HOME || action == ACTION_END) &&
+      (AppStateValidatedKeyAction(action) != action ||
+       !AppStateValidatedDispatchSurface("surface.file-selection-seek")))
+    return FALSE;
+
   switch (action) {
   case ACTION_MOVE_DOWN:
     FileNav_MoveDown(ctx, dir_entry, *start_x_ptr);
@@ -401,12 +406,13 @@ BOOL handle_file_window_navigation_action(
             (int)ctx->active->file_count, FileNav_GetMaxDispFiles(ctx));
     if (!AppStateCommitDirEntryFileViewport(dir_entry, start_file, cursor_pos))
       return FALSE;
+    (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
+                                          dir_entry->cursor_pos);
+    CapturePanelSelectionAnchor(ctx, ctx->active, dir_entry);
     UI_RenderFilePanel(ctx, dir_entry, *start_x_ptr);
     FileNav_UpdateHeaderPath(ctx, dir_entry);
     ResetPreviewAfterNavigation(ctx, dir_entry, preview_line_offset_ptr,
                                 update_preview);
-    (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
-                                          dir_entry->cursor_pos);
     return TRUE;
 
   case ACTION_HOME:
@@ -415,12 +421,13 @@ BOOL handle_file_window_navigation_action(
     Nav_Home(&cursor_pos, &start_file);
     if (!AppStateCommitDirEntryFileViewport(dir_entry, start_file, cursor_pos))
       return FALSE;
+    (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
+                                          dir_entry->cursor_pos);
+    CapturePanelSelectionAnchor(ctx, ctx->active, dir_entry);
     UI_RenderFilePanel(ctx, dir_entry, *start_x_ptr);
     FileNav_UpdateHeaderPath(ctx, dir_entry);
     ResetPreviewAfterNavigation(ctx, dir_entry, preview_line_offset_ptr,
                                 update_preview);
-    (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
-                                          dir_entry->cursor_pos);
     return TRUE;
 
   case ACTION_LIST_JUMP:

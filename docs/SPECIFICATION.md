@@ -107,7 +107,7 @@ The behavior of the `Enter` key on a directory node is governed by the configura
 ### 3.2 Directory Protocols
 *   **Logging vs. Entry:** "Logging" is the act of scanning a directory branch. Any directory can be logged and exist in the Tree. However, **Entry** (transitioning focus from Tree to File View) is strictly prohibited if the directory contains zero files.
 *   **Selection Memory (Breadcrumbs):** When returning from File Mode to Tree Mode and later re-entering the same directory, the panel must restore the cursor to the **last highlighted file**.
-*   **Split-Panel File Ownership:** In split mode, each panel preserves its own file-view snapshot (`start_file`, `cursor_pos`, and file-selection anchors). `F8` seeds the new peer from the active panel's current file cursor, and `Tab` can switch panes without importing or resetting the inactive pane's file cursor.
+*   **Split-Panel File Ownership:** In split mode, each panel preserves its own file-view snapshot (`start_file`, `cursor_pos`, and file-selection anchors). `F8` seeds the new peer from the active panel's current file cursor, and `Tab` can switch panes without importing or resetting the inactive pane's file cursor. File-focused painting uses that pane's viewport without changing its selection or generation. Tree-focused bottom summaries start at the first file and preserve the remembered file viewport and identity for file-view re-entry.
     *   Exiting file mode returns only the active panel to tree focus.
     *   The inactive panel keeps its file snapshot intact for later reactivation.
 

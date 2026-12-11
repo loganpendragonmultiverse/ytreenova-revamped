@@ -6,6 +6,7 @@
  ***************************************************************************/
 
 #include "ytnova_fs.h"
+#include "ytnova_appstate_actions.h"
 #include "ytnova_appstate_panel.h"
 #include "ytnova_ui.h"
 
@@ -296,6 +297,10 @@ void DirNav_MoveEnd(ViewContext *ctx, DirEntry **dir_entry, YtreeNovaPanel *p) {
   const Statistic *s = &p->vol->vol_stats;
   int idx;
 
+  if (AppStateValidatedKeyAction(ACTION_END) != ACTION_END ||
+      !AppStateValidatedDispatchSurface("surface.directory-end-seek"))
+    return;
+
   if (p->hide_dot_files) {
     idx = PanelFindLastVisibleDirIndex(p);
     if (idx >= 0)
@@ -340,6 +345,10 @@ void DirNav_MoveEnd(ViewContext *ctx, DirEntry **dir_entry, YtreeNovaPanel *p) {
 
 void DirNav_MoveHome(ViewContext *ctx, DirEntry **dir_entry, YtreeNovaPanel *p) {
   const Statistic *s = &p->vol->vol_stats;
+
+  if (AppStateValidatedKeyAction(ACTION_HOME) != ACTION_HOME ||
+      !AppStateValidatedDispatchSurface("surface.directory-home-seek"))
+    return;
 
   Nav_Home(&p->cursor_pos, &p->disp_begin_pos);
   {

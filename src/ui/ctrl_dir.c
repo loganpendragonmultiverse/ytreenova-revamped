@@ -1294,6 +1294,9 @@ static void DirListJump(ViewContext *ctx, DirEntry **dir_entry_ptr,
     return;
   }
 
+  if (!AppStateValidatedDispatchSurface("surface.directory-list-jump"))
+    return;
+
   height = getmaxy(ctx->ctx_dir_window);
   if (height <= 0)
     return;

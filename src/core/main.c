@@ -196,6 +196,7 @@ static const char *const kAppStateRequiredTransitionIds[] = {
   "transition.keybinding.swap-panels",
   "transition.keybinding.preview-state",
   "transition.refresh-rebuild.explicit-log",
+  "transition.keybinding.selection-seek",
 };
 
 static const char *const kAppStateRequiredOwnerFieldIds[] = {
@@ -243,6 +244,11 @@ static const char *const kAppStateRequiredGenerationDomainIds[] = {
 };
 
 static const char *const kAppStateRequiredDispatchSurfaceIds[] = {
+  "surface.file-selection-seek",
+  "surface.directory-home-seek",
+  "surface.directory-end-seek",
+  "surface.file-list-jump",
+  "surface.directory-list-jump",
   "surface.split-panel-position-swap",
   "surface.key-decode-input-dispatch",
   "surface.directory-window-action-dispatch",

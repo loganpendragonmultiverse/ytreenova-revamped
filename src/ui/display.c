@@ -2057,7 +2057,7 @@ void RenderInactivePanel(ViewContext *ctx, YtreeNovaPanel *panel) {
   }
 
   {
-    int render_start = panel->start_file;
+    int render_start = 0;
     int render_cursor = 0;
     int render_begin = begin;
     int render_tree_cursor = cursor;
@@ -2089,7 +2089,6 @@ void RenderInactivePanel(ViewContext *ctx, YtreeNovaPanel *panel) {
       /* Inactive-panel rendering must not rewrite the frozen snapshot. Keep
        * the anchor local and rebuild cache only when the saved directory is
        * genuinely missing or stale. */
-      DirOps_ReloadPanelFileAnchorIfMissing(ctx, panel, render_dir);
       if (panel->file_entry_list == NULL ||
           strcmp(panel->file_selection_dir_path, render_dir_path) != 0) {
         refresh_file_cache = TRUE;
@@ -2105,7 +2104,6 @@ void RenderInactivePanel(ViewContext *ctx, YtreeNovaPanel *panel) {
     if (render_dir)
       de = render_dir;
 
-    render_cursor = de->cursor_pos;
     if (panel->saved_focus == FOCUS_FILE) {
       render_start = panel->start_file;
       render_cursor = panel->file_cursor_pos;

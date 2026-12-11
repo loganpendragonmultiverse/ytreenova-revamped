@@ -828,6 +828,7 @@ static const char *const kAppStateGenerationDomainCoverageTransitionIds0[] = {
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.keybinding.swap-panels",
   "transition.refresh-rebuild.explicit-log",
+  "transition.keybinding.selection-seek",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds1[] = {
   "transition.refresh-rebuild.manual-refresh",
@@ -843,6 +844,7 @@ static const char *const kAppStateGenerationDomainCoverageTransitionIds2[] = {
   "transition.volume-operation.release-cycle",
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.refresh-rebuild.explicit-log",
+  "transition.keybinding.selection-seek",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds3[] = {
   "transition.refresh-rebuild.manual-refresh",
@@ -850,6 +852,7 @@ static const char *const kAppStateGenerationDomainCoverageTransitionIds3[] = {
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.refresh-rebuild.explicit-log",
+  "transition.keybinding.selection-seek",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds4[] = {
   "transition.keybinding.navigate-tree",
@@ -912,6 +915,7 @@ static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds0[] = {
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.refresh-rebuild.explicit-log",
+  "transition.keybinding.selection-seek",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds1[] = {
   "transition.refresh-rebuild.manual-refresh",
@@ -990,9 +994,11 @@ static const char *const kAppStateGenerationDomainMigrationNotes1[] = {
 };
 static const char *const kAppStateGenerationDomainMigrationNotes2[] = {
   "Directory identity runtime metadata is registered with volume.volume_generation as the authoritative invalidation owner for topology changes.",
+  "Selection seek is read-only for the shared directory namespace and payload; visible selection commits advance panel_generation while volume_generation remains unchanged.",
 };
 static const char *const kAppStateGenerationDomainMigrationNotes3[] = {
   "File identity runtime metadata is registered with volume.volume_generation as the authoritative owner for payload and namespace invalidation.",
+  "Selection seek is read-only for the shared file namespace and payload; visible selection commits advance panel_generation while volume_generation remains unchanged.",
 };
 static const char *const kAppStateGenerationDomainMigrationNotes4[] = {
   "Focus-shape runtime metadata is registered with panel.panel_generation as the current invalidation owner until a narrower focus-shape generation exists.",
@@ -1216,6 +1222,7 @@ static const char *const kAppStateDiffHarnessTransitionIds0[] = {
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.refresh-rebuild.explicit-log",
+  "transition.keybinding.selection-seek",
 };
 
 static const char *const kAppStateDiffHarnessOwnerFieldRefs0[] = {
@@ -1232,6 +1239,7 @@ static const char *const kAppStateDiffHarnessOwnerFieldRefs0[] = {
   "volume.dir_tree",
   "volume.logged_state",
   "volume.volume_generation",
+  "panel.focus_shape",
 };
 
 static const char *const kAppStateDiffHarnessInvariantIds0[] = {
@@ -1273,6 +1281,7 @@ static const char *const kAppStateDiffHarnessTransitionIds1[] = {
   "transition.modal-action.completion",
   "transition.command-completion.user-command",
   "transition.refresh-rebuild.explicit-log",
+  "transition.keybinding.selection-seek",
 };
 
 static const char *const kAppStateDiffHarnessOwnerFieldRefs1[] = {
@@ -1292,6 +1301,8 @@ static const char *const kAppStateDiffHarnessOwnerFieldRefs1[] = {
   "panel.focus_shape",
   "panel.restore_snapshot",
   "panel.panel_generation",
+  "panel.file_selection_key",
+  "panel.file_viewport_origin",
 };
 
 static const char *const kAppStateDiffHarnessInvariantIds1[] = {
@@ -1430,6 +1441,7 @@ static const char *const kAppStateDiffHarnessTransitionIds4[] = {
   "transition.volume-operation.release-cycle",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.command-completion.user-command",
+  "transition.keybinding.selection-seek",
 };
 
 static const char *const kAppStateDiffHarnessOwnerFieldRefs4[] = {
@@ -1441,6 +1453,10 @@ static const char *const kAppStateDiffHarnessOwnerFieldRefs4[] = {
   "panel.panel_generation",
   "volume.dir_tree",
   "volume.volume_generation",
+  "panel.tree_cursor_pos",
+  "panel.tree_viewport_origin",
+  "panel.focus_shape",
+  "panel.file_viewport_origin",
 };
 
 static const char *const kAppStateDiffHarnessInvariantIds4[] = {
@@ -2178,10 +2194,81 @@ static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTr
   {"generation.panel.local-authority", "Validate panel generation before and after the step; advance only when the transition declares panel-local writes."},
 };
 
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs30_0[] = {
+  "ACTION_MOVE_DOWN",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations30_0[] = {
+  {"generation.panel.local-authority", "Validate panel generation before and after the step; advance only when the transition declares panel-local writes."},
+};
+
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs30_1[] = {
+  "ACTION_HOME",
+};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs30_2[] = {
+  "ACTION_END",
+};
+
 static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceSteps7[] = {
   {1,
-   "list-jump-visible-target",
+   "select-visible-search-context",
    "transition.keybinding.navigate-tree",
+   "ACTION_MOVE_DOWN",
+   NULL,
+   kAppStateTransitionSequenceStepActionCoverageRefs30_0,
+   sizeof(kAppStateTransitionSequenceStepActionCoverageRefs30_0) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs30_0[0]),
+   NULL,
+   0,
+   "allowed",
+   kAppStateTransitionSequenceStepInvariantIds7_0,
+   sizeof(kAppStateTransitionSequenceStepInvariantIds7_0) / sizeof(kAppStateTransitionSequenceStepInvariantIds7_0[0]),
+   kAppStateTransitionSequenceStepDiffHarnessIds7_0,
+   sizeof(kAppStateTransitionSequenceStepDiffHarnessIds7_0) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds7_0[0]),
+   kAppStateTransitionSequenceStepGenerationExpectations30_0,
+   sizeof(kAppStateTransitionSequenceStepGenerationExpectations30_0) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations30_0[0]),
+   NULL,
+   NULL,
+   NULL},
+  {2,
+   "selection-home-visible-target",
+   "transition.keybinding.selection-seek",
+   "ACTION_HOME",
+   NULL,
+   kAppStateTransitionSequenceStepActionCoverageRefs30_1,
+   sizeof(kAppStateTransitionSequenceStepActionCoverageRefs30_1) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs30_1[0]),
+   NULL,
+   0,
+   "allowed",
+   kAppStateTransitionSequenceStepInvariantIds7_0,
+   sizeof(kAppStateTransitionSequenceStepInvariantIds7_0) / sizeof(kAppStateTransitionSequenceStepInvariantIds7_0[0]),
+   kAppStateTransitionSequenceStepDiffHarnessIds7_0,
+   sizeof(kAppStateTransitionSequenceStepDiffHarnessIds7_0) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds7_0[0]),
+   kAppStateTransitionSequenceStepGenerationExpectations7_0,
+   sizeof(kAppStateTransitionSequenceStepGenerationExpectations7_0) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations7_0[0]),
+   NULL,
+   NULL,
+   NULL},
+  {3,
+   "selection-end-visible-target",
+   "transition.keybinding.selection-seek",
+   "ACTION_END",
+   NULL,
+   kAppStateTransitionSequenceStepActionCoverageRefs30_2,
+   sizeof(kAppStateTransitionSequenceStepActionCoverageRefs30_2) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs30_2[0]),
+   NULL,
+   0,
+   "allowed",
+   kAppStateTransitionSequenceStepInvariantIds7_0,
+   sizeof(kAppStateTransitionSequenceStepInvariantIds7_0) / sizeof(kAppStateTransitionSequenceStepInvariantIds7_0[0]),
+   kAppStateTransitionSequenceStepDiffHarnessIds7_0,
+   sizeof(kAppStateTransitionSequenceStepDiffHarnessIds7_0) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds7_0[0]),
+   kAppStateTransitionSequenceStepGenerationExpectations7_0,
+   sizeof(kAppStateTransitionSequenceStepGenerationExpectations7_0) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations7_0[0]),
+   NULL,
+   NULL,
+   NULL},
+  {4,
+   "list-jump-visible-target",
+   "transition.keybinding.selection-seek",
    "ACTION_LIST_JUMP",
    NULL,
    kAppStateTransitionSequenceStepActionCoverageRefs7_0,
@@ -2198,7 +2285,7 @@ static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceS
    NULL,
    NULL,
    NULL},
-  {2,
+  {5,
    "search-command-completion",
    "transition.command-completion.user-command",
    NULL,
@@ -3091,7 +3178,127 @@ static const char *const kAppStateDispatchSurfaceMigrationNotes22[] = {
   "Capture both bound panes before prompting; cancel restores original keys without a topology-generation advance; same-path success rebinds fresh identities; other accepted paths use generic volume loading.",
 };
 
+static const char *const kAppStateDispatchSurfaceAllowedDirectWrites30[] = {
+  "panel.file_selection_key",
+  "panel.file_viewport_origin",
+  "panel.panel_generation",
+};
+static const char *const kAppStateDispatchSurfaceTransitionSequenceRefs30[] = {
+  "sequence.search-jump",
+};
+static const char *const kAppStateDispatchSurfaceMigrationNotes30[] = {
+  "The jump input owner publishes its own selection before painting; tree preview leaves frozen file selection unchanged.",
+};
+
+static const char *const kAppStateDispatchSurfaceAllowedDirectWrites31[] = {
+  "panel.tree_cursor_pos",
+  "panel.tree_viewport_origin",
+  "panel.panel_generation",
+};
+static const char *const kAppStateDispatchSurfaceTransitionSequenceRefs31[] = {
+  "sequence.search-jump",
+};
+static const char *const kAppStateDispatchSurfaceMigrationNotes31[] = {
+  "The jump input owner publishes its own selection before painting; tree preview leaves frozen file selection unchanged.",
+};
+
+static const char *const kAppStateDispatchSurfaceAllowedDirectWrites32[] = {
+  "panel.file_selection_key",
+  "panel.file_viewport_origin",
+  "panel.panel_generation",
+};
+static const char *const kAppStateDispatchSurfaceTransitionSequenceRefs32[] = {
+  "sequence.search-jump",
+};
+static const char *const kAppStateDispatchSurfaceMigrationNotes32[] = {
+  "The selection-seek input owner publishes its own selection before painting; tree focus preserves frozen file authority.",
+};
+
+static const char *const kAppStateDispatchSurfaceAllowedDirectWrites33[] = {
+  "panel.tree_cursor_pos",
+  "panel.tree_viewport_origin",
+  "panel.panel_generation",
+};
+static const char *const kAppStateDispatchSurfaceTransitionSequenceRefs33[] = {
+  "sequence.search-jump",
+};
+static const char *const kAppStateDispatchSurfaceMigrationNotes33[] = {
+  "The selection-seek input owner publishes its own selection before painting; tree focus preserves frozen file authority.",
+};
+
+static const char *const kAppStateDispatchSurfaceAllowedDirectWrites34[] = {
+  "panel.tree_cursor_pos",
+  "panel.tree_viewport_origin",
+  "panel.panel_generation",
+};
+static const char *const kAppStateDispatchSurfaceTransitionSequenceRefs34[] = {
+  "sequence.search-jump",
+};
+static const char *const kAppStateDispatchSurfaceMigrationNotes34[] = {
+  "The selection-seek input owner publishes its own selection before painting; tree focus preserves frozen file authority.",
+};
+
 static const AppStateDispatchSurfaceMetadata kAppStateDispatchSurfaces[] = {
+  {"surface.directory-end-seek",
+   "directory_window_action_dispatch",
+   "src/ui/dir_nav.c",
+   "DirNav_MoveEnd",
+   "transition.keybinding.selection-seek",
+   "covered_by_transition_record",
+   kAppStateDispatchSurfaceAllowedDirectWrites34,
+   sizeof(kAppStateDispatchSurfaceAllowedDirectWrites34) / sizeof(kAppStateDispatchSurfaceAllowedDirectWrites34[0]),
+   kAppStateDispatchSurfaceTransitionSequenceRefs34,
+   sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs34) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs34[0]),
+   kAppStateDispatchSurfaceMigrationNotes34,
+   sizeof(kAppStateDispatchSurfaceMigrationNotes34) / sizeof(kAppStateDispatchSurfaceMigrationNotes34[0])},
+  {"surface.directory-home-seek",
+   "directory_window_action_dispatch",
+   "src/ui/dir_nav.c",
+   "DirNav_MoveHome",
+   "transition.keybinding.selection-seek",
+   "covered_by_transition_record",
+   kAppStateDispatchSurfaceAllowedDirectWrites33,
+   sizeof(kAppStateDispatchSurfaceAllowedDirectWrites33) / sizeof(kAppStateDispatchSurfaceAllowedDirectWrites33[0]),
+   kAppStateDispatchSurfaceTransitionSequenceRefs33,
+   sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs33) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs33[0]),
+   kAppStateDispatchSurfaceMigrationNotes33,
+   sizeof(kAppStateDispatchSurfaceMigrationNotes33) / sizeof(kAppStateDispatchSurfaceMigrationNotes33[0])},
+  {"surface.file-selection-seek",
+   "file_window_action_dispatch",
+   "src/ui/ctrl_file_ops.c",
+   "handle_file_window_navigation_action",
+   "transition.keybinding.selection-seek",
+   "covered_by_transition_record",
+   kAppStateDispatchSurfaceAllowedDirectWrites32,
+   sizeof(kAppStateDispatchSurfaceAllowedDirectWrites32) / sizeof(kAppStateDispatchSurfaceAllowedDirectWrites32[0]),
+   kAppStateDispatchSurfaceTransitionSequenceRefs32,
+   sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs32) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs32[0]),
+   kAppStateDispatchSurfaceMigrationNotes32,
+   sizeof(kAppStateDispatchSurfaceMigrationNotes32) / sizeof(kAppStateDispatchSurfaceMigrationNotes32[0])},
+  {"surface.directory-list-jump",
+   "directory_window_action_dispatch",
+   "src/ui/ctrl_dir.c",
+   "DirListJump",
+   "transition.keybinding.selection-seek",
+   "covered_by_transition_record",
+   kAppStateDispatchSurfaceAllowedDirectWrites31,
+   sizeof(kAppStateDispatchSurfaceAllowedDirectWrites31) / sizeof(kAppStateDispatchSurfaceAllowedDirectWrites31[0]),
+   kAppStateDispatchSurfaceTransitionSequenceRefs31,
+   sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs31) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs31[0]),
+   kAppStateDispatchSurfaceMigrationNotes31,
+   sizeof(kAppStateDispatchSurfaceMigrationNotes31) / sizeof(kAppStateDispatchSurfaceMigrationNotes31[0])},
+  {"surface.file-list-jump",
+   "file_window_action_dispatch",
+   "src/ui/ctrl_file.c",
+   "ListJump",
+   "transition.keybinding.selection-seek",
+   "covered_by_transition_record",
+   kAppStateDispatchSurfaceAllowedDirectWrites30,
+   sizeof(kAppStateDispatchSurfaceAllowedDirectWrites30) / sizeof(kAppStateDispatchSurfaceAllowedDirectWrites30[0]),
+   kAppStateDispatchSurfaceTransitionSequenceRefs30,
+   sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs30) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs30[0]),
+   kAppStateDispatchSurfaceMigrationNotes30,
+   sizeof(kAppStateDispatchSurfaceMigrationNotes30) / sizeof(kAppStateDispatchSurfaceMigrationNotes30[0])},
   {"surface.split-panel-position-swap",
    "directory_window_action_dispatch",
    "src/ui/split_transition.c",
@@ -3323,6 +3530,7 @@ static const char *const kAppStateInvariantTransitionIds0[] = {
   "transition.volume-operation.release-cycle",
   "transition.terminal-signal-resize",
   "transition.keybinding.preview-state",
+  "transition.keybinding.selection-seek",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds0[] = {
@@ -3334,6 +3542,11 @@ static const char *const kAppStateInvariantDispatchSurfaceIds0[] = {
   "surface.refresh-rebuild-rebind",
   "surface.volume-operation",
   "surface.resize-signal-handling",
+  "surface.file-list-jump",
+  "surface.directory-list-jump",
+  "surface.file-selection-seek",
+  "surface.directory-home-seek",
+  "surface.directory-end-seek",
 };
 
 static const char *const kAppStateInvariantMigrationNotes0[] = {
@@ -3390,6 +3603,7 @@ static const char *const kAppStateInvariantTransitionIds2[] = {
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.keybinding.preview-state",
   "transition.refresh-rebuild.explicit-log",
+  "transition.keybinding.selection-seek",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds2[] = {
@@ -3398,6 +3612,11 @@ static const char *const kAppStateInvariantDispatchSurfaceIds2[] = {
   "surface.panel-anchor-rebind",
   "surface.watcher-live-refresh",
   "surface.explicit-log-transaction",
+  "surface.file-list-jump",
+  "surface.directory-list-jump",
+  "surface.file-selection-seek",
+  "surface.directory-home-seek",
+  "surface.directory-end-seek",
 };
 
 static const char *const kAppStateInvariantMigrationNotes2[] = {
@@ -3422,6 +3641,7 @@ static const char *const kAppStateInvariantTransitionIds3[] = {
   "transition.modal-action.completion",
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.keybinding.preview-state",
+  "transition.keybinding.selection-seek",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds3[] = {
@@ -3430,6 +3650,11 @@ static const char *const kAppStateInvariantDispatchSurfaceIds3[] = {
   "surface.menu-modal-completion",
   "surface.modal-completion-event",
   "surface.volume-operation",
+  "surface.file-list-jump",
+  "surface.directory-list-jump",
+  "surface.file-selection-seek",
+  "surface.directory-home-seek",
+  "surface.directory-end-seek",
 };
 
 static const char *const kAppStateInvariantMigrationNotes3[] = {
@@ -3780,7 +4005,37 @@ static const char *const kAppStateTransitionSideEffects9[] = {
 static const char *const kAppStateTransitionSideEffects10[] = {
   "Ncurses window recreation in main loop only.",
 };
+static const char *const kAppStateTransitionWriteSet30[] = {
+  "panel.tree_selection_key",
+  "panel.tree_cursor_pos",
+  "panel.tree_viewport_origin",
+  "panel.focus_shape",
+  "panel.panel_generation",
+  "panel.file_selection_key",
+  "panel.file_viewport_origin",
+};
+static const char *const kAppStateTransitionSideEffects30[] = {
+  "Read the current visible list without modifying filesystem contents.",
+};
+
 static const AppStateTransitionMetadata kAppStateTransitions[] = {
+  {"transition.keybinding.selection-seek",
+   "keybinding",
+   "AppState.panel[active].focus_shape=tree_or_file",
+   "canonical_key:list_jump_home_end",
+   "Home, End, or list jump resolves a visible target in the active panel list.",
+   "Commit the active tree viewport or the active file viewport and selected file identity before drawing the selection seek result.",
+   "Keep the current selection for an unmatched prefix; Escape restores the original jump selection.",
+   "Selected-file commands resolve the identity displayed by file selection seek; tree navigation preserves frozen file intent.",
+   "YtreeNovaPanel(active)",
+   "Advance panel_generation for explicit active-panel selection and viewport commits; leave the inactive panel and volume generation unchanged.",
+   kAppStateTransitionSideEffects30,
+   sizeof(kAppStateTransitionSideEffects30) / sizeof(kAppStateTransitionSideEffects30[0]),
+   "tree_view,file_view,footer",
+   "covered_by_transition_record",
+   "File selection seek is settled by its input owner before paint; tree summary painting preserves frozen file authority.",
+   kAppStateTransitionWriteSet30,
+   sizeof(kAppStateTransitionWriteSet30) / sizeof(kAppStateTransitionWriteSet30[0])},
   {"transition.keybinding.navigate-tree",
    "keybinding",
    "AppState.panel[active].focus_shape=tree",
@@ -4055,8 +4310,8 @@ static const AppStateActionTransitionMetadata
   {ACTION_MOVE_RIGHT, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_PAGE_UP, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_PAGE_DOWN, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_HOME, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_END, "transition.keybinding.navigate-tree", "keybinding"},
+  {ACTION_HOME, "transition.keybinding.selection-seek", "keybinding"},
+  {ACTION_END, "transition.keybinding.selection-seek", "keybinding"},
   {ACTION_TREE_EXPAND, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_TREE_COLLAPSE, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_TREE_EXPAND_LEVEL, "transition.keybinding.navigate-tree", "keybinding"},
@@ -4173,7 +4428,7 @@ static const AppStateActionTransitionMetadata
   {ACTION_CMD_TAGGED_PRINT,
    "transition.command-completion.user-command",
    "command_completion"},
-  {ACTION_LIST_JUMP, "transition.keybinding.navigate-tree", "keybinding"},
+  {ACTION_LIST_JUMP, "transition.keybinding.selection-seek", "keybinding"},
   {ACTION_TO_DIR, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_TOGGLE_TAGGED_MODE, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_TOGGLE_STATS, "transition.keybinding.navigate-tree", "keybinding"},
@@ -5035,6 +5290,55 @@ static const char *const kAppStateActionCoverageMigrationNotes22[] = {
   "Capture both bound panes before prompting; cancel restores original keys without a topology-generation advance; same-path success rebinds fresh identities; other accepted paths use generic volume loading.",
 };
 
+static const char *const kAppStateActionCoverageOwnerFieldRefs30[] = {
+  "panel.tree_selection_key",
+  "panel.tree_cursor_pos",
+  "panel.tree_viewport_origin",
+  "panel.focus_shape",
+  "panel.panel_generation",
+  "panel.file_selection_key",
+  "panel.file_viewport_origin",
+};
+static const char *const kAppStateActionCoverageTransitionSequenceRefs30[] = {
+  "sequence.search-jump",
+};
+static const char *const kAppStateActionCoverageDispatchSurfaceRefs30[] = {
+  "surface.file-list-jump",
+  "surface.directory-list-jump",
+};
+static const char *const kAppStateActionCoverageInvariantRefs30[] = {
+  "invariant.inactive-panel-frozen",
+};
+static const char *const kAppStateActionCoverageGenerationDomainRefs30[] = {
+  "generation.panel.local-authority",
+  "identity.directory.stable-key",
+  "identity.file.stable-key",
+};
+static const char *const kAppStateActionCoverageDiffHarnessRefs30[] = {
+  "harness.transition-before-after-snapshot",
+  "harness.declared-write-set-diff",
+  "harness.blocked-transition-no-unrelated-mutation",
+};
+static const char *const kAppStateActionCoverageMigrationNotes30[] = {
+  "File list jump commits the selected file identity and viewport before paint; tree list jump preserves frozen file selection.",
+};
+
+static const char *const kAppStateActionCoverageDispatchSurfaceRefs31[] = {
+  "surface.file-selection-seek",
+  "surface.directory-home-seek",
+};
+static const char *const kAppStateActionCoverageMigrationNotes31[] = {
+  "Home and End publish the selected file identity and viewport before paint; tree focus preserves frozen file selection.",
+};
+
+static const char *const kAppStateActionCoverageDispatchSurfaceRefs32[] = {
+  "surface.file-selection-seek",
+  "surface.directory-end-seek",
+};
+static const char *const kAppStateActionCoverageMigrationNotes32[] = {
+  "Home and End publish the selected file identity and viewport before paint; tree focus preserves frozen file selection.",
+};
+
 static const AppStateActionCoverageMetadata
     kAppStateActionCoverages[APPSTATE_ACTION_COVERAGE_COUNT] = {
   {ACTION_NONE,
@@ -5237,48 +5541,48 @@ static const AppStateActionCoverageMetadata
    sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
   {ACTION_HOME,
    "ACTION_HOME",
-   "transition.keybinding.navigate-tree",
+   "transition.keybinding.selection-seek",
    "keybinding",
    "YtreeNovaPanel(active)",
-   kAppStateTransitionWriteSet0,
-   sizeof(kAppStateTransitionWriteSet0) / sizeof(kAppStateTransitionWriteSet0[0]),
-   kAppStateActionCoverageOwnerFieldRefs0,
-   sizeof(kAppStateActionCoverageOwnerFieldRefs0) / sizeof(kAppStateActionCoverageOwnerFieldRefs0[0]),
-   kAppStateActionCoverageTransitionSequenceRefs0,
-   sizeof(kAppStateActionCoverageTransitionSequenceRefs0) / sizeof(kAppStateActionCoverageTransitionSequenceRefs0[0]),
-   kAppStateActionCoverageDispatchSurfaceRefs0,
-   sizeof(kAppStateActionCoverageDispatchSurfaceRefs0) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs0[0]),
-   kAppStateActionCoverageInvariantRefs0,
-   sizeof(kAppStateActionCoverageInvariantRefs0) / sizeof(kAppStateActionCoverageInvariantRefs0[0]),
-   kAppStateActionCoverageGenerationDomainRefs0,
-   sizeof(kAppStateActionCoverageGenerationDomainRefs0) / sizeof(kAppStateActionCoverageGenerationDomainRefs0[0]),
-   kAppStateActionCoverageDiffHarnessRefs0,
-   sizeof(kAppStateActionCoverageDiffHarnessRefs0) / sizeof(kAppStateActionCoverageDiffHarnessRefs0[0]),
+   kAppStateTransitionWriteSet30,
+   sizeof(kAppStateTransitionWriteSet30) / sizeof(kAppStateTransitionWriteSet30[0]),
+   kAppStateActionCoverageOwnerFieldRefs30,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs30) / sizeof(kAppStateActionCoverageOwnerFieldRefs30[0]),
+   kAppStateActionCoverageTransitionSequenceRefs30,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs30) / sizeof(kAppStateActionCoverageTransitionSequenceRefs30[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs31,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs31) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs31[0]),
+   kAppStateActionCoverageInvariantRefs30,
+   sizeof(kAppStateActionCoverageInvariantRefs30) / sizeof(kAppStateActionCoverageInvariantRefs30[0]),
+   kAppStateActionCoverageGenerationDomainRefs30,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs30) / sizeof(kAppStateActionCoverageGenerationDomainRefs30[0]),
+   kAppStateActionCoverageDiffHarnessRefs30,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs30) / sizeof(kAppStateActionCoverageDiffHarnessRefs30[0]),
    "covered_by_transition_record",
-   kAppStateActionCoverageMigrationNotes0,
-   sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
+   kAppStateActionCoverageMigrationNotes31,
+   sizeof(kAppStateActionCoverageMigrationNotes31) / sizeof(kAppStateActionCoverageMigrationNotes31[0])},
   {ACTION_END,
    "ACTION_END",
-   "transition.keybinding.navigate-tree",
+   "transition.keybinding.selection-seek",
    "keybinding",
    "YtreeNovaPanel(active)",
-   kAppStateTransitionWriteSet0,
-   sizeof(kAppStateTransitionWriteSet0) / sizeof(kAppStateTransitionWriteSet0[0]),
-   kAppStateActionCoverageOwnerFieldRefs0,
-   sizeof(kAppStateActionCoverageOwnerFieldRefs0) / sizeof(kAppStateActionCoverageOwnerFieldRefs0[0]),
-   kAppStateActionCoverageTransitionSequenceRefs0,
-   sizeof(kAppStateActionCoverageTransitionSequenceRefs0) / sizeof(kAppStateActionCoverageTransitionSequenceRefs0[0]),
-   kAppStateActionCoverageDispatchSurfaceRefs0,
-   sizeof(kAppStateActionCoverageDispatchSurfaceRefs0) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs0[0]),
-   kAppStateActionCoverageInvariantRefs0,
-   sizeof(kAppStateActionCoverageInvariantRefs0) / sizeof(kAppStateActionCoverageInvariantRefs0[0]),
-   kAppStateActionCoverageGenerationDomainRefs0,
-   sizeof(kAppStateActionCoverageGenerationDomainRefs0) / sizeof(kAppStateActionCoverageGenerationDomainRefs0[0]),
-   kAppStateActionCoverageDiffHarnessRefs0,
-   sizeof(kAppStateActionCoverageDiffHarnessRefs0) / sizeof(kAppStateActionCoverageDiffHarnessRefs0[0]),
+   kAppStateTransitionWriteSet30,
+   sizeof(kAppStateTransitionWriteSet30) / sizeof(kAppStateTransitionWriteSet30[0]),
+   kAppStateActionCoverageOwnerFieldRefs30,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs30) / sizeof(kAppStateActionCoverageOwnerFieldRefs30[0]),
+   kAppStateActionCoverageTransitionSequenceRefs30,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs30) / sizeof(kAppStateActionCoverageTransitionSequenceRefs30[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs32,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs32) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs32[0]),
+   kAppStateActionCoverageInvariantRefs30,
+   sizeof(kAppStateActionCoverageInvariantRefs30) / sizeof(kAppStateActionCoverageInvariantRefs30[0]),
+   kAppStateActionCoverageGenerationDomainRefs30,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs30) / sizeof(kAppStateActionCoverageGenerationDomainRefs30[0]),
+   kAppStateActionCoverageDiffHarnessRefs30,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs30) / sizeof(kAppStateActionCoverageDiffHarnessRefs30[0]),
    "covered_by_transition_record",
-   kAppStateActionCoverageMigrationNotes0,
-   sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
+   kAppStateActionCoverageMigrationNotes32,
+   sizeof(kAppStateActionCoverageMigrationNotes32) / sizeof(kAppStateActionCoverageMigrationNotes32[0])},
   {ACTION_TREE_EXPAND,
    "ACTION_TREE_EXPAND",
    "transition.keybinding.navigate-tree",
@@ -6469,26 +6773,26 @@ static const AppStateActionCoverageMetadata
    sizeof(kAppStateActionCoverageMigrationNotes3) / sizeof(kAppStateActionCoverageMigrationNotes3[0])},
   {ACTION_LIST_JUMP,
    "ACTION_LIST_JUMP",
-   "transition.keybinding.navigate-tree",
+   "transition.keybinding.selection-seek",
    "keybinding",
    "YtreeNovaPanel(active)",
-   kAppStateTransitionWriteSet0,
-   sizeof(kAppStateTransitionWriteSet0) / sizeof(kAppStateTransitionWriteSet0[0]),
-   kAppStateActionCoverageOwnerFieldRefs0,
-   sizeof(kAppStateActionCoverageOwnerFieldRefs0) / sizeof(kAppStateActionCoverageOwnerFieldRefs0[0]),
-   kAppStateActionCoverageTransitionSequenceRefs0,
-   sizeof(kAppStateActionCoverageTransitionSequenceRefs0) / sizeof(kAppStateActionCoverageTransitionSequenceRefs0[0]),
-   kAppStateActionCoverageDispatchSurfaceRefs0,
-   sizeof(kAppStateActionCoverageDispatchSurfaceRefs0) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs0[0]),
-   kAppStateActionCoverageInvariantRefs0,
-   sizeof(kAppStateActionCoverageInvariantRefs0) / sizeof(kAppStateActionCoverageInvariantRefs0[0]),
-   kAppStateActionCoverageGenerationDomainRefs0,
-   sizeof(kAppStateActionCoverageGenerationDomainRefs0) / sizeof(kAppStateActionCoverageGenerationDomainRefs0[0]),
-   kAppStateActionCoverageDiffHarnessRefs0,
-   sizeof(kAppStateActionCoverageDiffHarnessRefs0) / sizeof(kAppStateActionCoverageDiffHarnessRefs0[0]),
+   kAppStateTransitionWriteSet30,
+   sizeof(kAppStateTransitionWriteSet30) / sizeof(kAppStateTransitionWriteSet30[0]),
+   kAppStateActionCoverageOwnerFieldRefs30,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs30) / sizeof(kAppStateActionCoverageOwnerFieldRefs30[0]),
+   kAppStateActionCoverageTransitionSequenceRefs30,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs30) / sizeof(kAppStateActionCoverageTransitionSequenceRefs30[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs30,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs30) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs30[0]),
+   kAppStateActionCoverageInvariantRefs30,
+   sizeof(kAppStateActionCoverageInvariantRefs30) / sizeof(kAppStateActionCoverageInvariantRefs30[0]),
+   kAppStateActionCoverageGenerationDomainRefs30,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs30) / sizeof(kAppStateActionCoverageGenerationDomainRefs30[0]),
+   kAppStateActionCoverageDiffHarnessRefs30,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs30) / sizeof(kAppStateActionCoverageDiffHarnessRefs30[0]),
    "covered_by_transition_record",
-   kAppStateActionCoverageMigrationNotes0,
-   sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
+   kAppStateActionCoverageMigrationNotes30,
+   sizeof(kAppStateActionCoverageMigrationNotes30) / sizeof(kAppStateActionCoverageMigrationNotes30[0])},
   {ACTION_TO_DIR,
    "ACTION_TO_DIR",
    "transition.keybinding.navigate-tree",

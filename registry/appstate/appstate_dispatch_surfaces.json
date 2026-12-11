@@ -325,6 +325,101 @@
       "transition_sequence_refs": [
         "sequence.refresh-rebuild"
       ]
+    },
+    {
+      "surface_id": "surface.file-list-jump",
+      "category": "file_window_action_dispatch",
+      "source_path": "src/ui/ctrl_file.c",
+      "entry_symbol_or_path": "ListJump",
+      "transition_id": "transition.keybinding.selection-seek",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "migration_notes": [
+        "The jump input owner publishes its own selection before painting; tree preview leaves frozen file selection unchanged."
+      ],
+      "transition_sequence_refs": [
+        "sequence.search-jump"
+      ]
+    },
+    {
+      "surface_id": "surface.directory-list-jump",
+      "category": "directory_window_action_dispatch",
+      "source_path": "src/ui/ctrl_dir.c",
+      "entry_symbol_or_path": "DirListJump",
+      "transition_id": "transition.keybinding.selection-seek",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "migration_notes": [
+        "The jump input owner publishes its own selection before painting; tree preview leaves frozen file selection unchanged."
+      ],
+      "transition_sequence_refs": [
+        "sequence.search-jump"
+      ]
+    },
+    {
+      "surface_id": "surface.file-selection-seek",
+      "category": "file_window_action_dispatch",
+      "source_path": "src/ui/ctrl_file_ops.c",
+      "entry_symbol_or_path": "handle_file_window_navigation_action",
+      "transition_id": "transition.keybinding.selection-seek",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "migration_notes": [
+        "The selection-seek input owner publishes its own selection before painting; tree focus preserves frozen file authority."
+      ],
+      "transition_sequence_refs": [
+        "sequence.search-jump"
+      ]
+    },
+    {
+      "surface_id": "surface.directory-home-seek",
+      "category": "directory_window_action_dispatch",
+      "source_path": "src/ui/dir_nav.c",
+      "entry_symbol_or_path": "DirNav_MoveHome",
+      "transition_id": "transition.keybinding.selection-seek",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "migration_notes": [
+        "The selection-seek input owner publishes its own selection before painting; tree focus preserves frozen file authority."
+      ],
+      "transition_sequence_refs": [
+        "sequence.search-jump"
+      ]
+    },
+    {
+      "surface_id": "surface.directory-end-seek",
+      "category": "directory_window_action_dispatch",
+      "source_path": "src/ui/dir_nav.c",
+      "entry_symbol_or_path": "DirNav_MoveEnd",
+      "transition_id": "transition.keybinding.selection-seek",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "migration_notes": [
+        "The selection-seek input owner publishes its own selection before painting; tree focus preserves frozen file authority."
+      ],
+      "transition_sequence_refs": [
+        "sequence.search-jump"
+      ]
     }
   ]
 }

@@ -685,8 +685,108 @@
       "steps": [
         {
           "ordinal": 1,
-          "step_id": "list-jump-visible-target",
+          "step_id": "select-visible-search-context",
           "transition_id": "transition.keybinding.navigate-tree",
+          "stimulus": {
+            "action_id": "ACTION_MOVE_DOWN"
+          },
+          "action_coverage_refs": [
+            "ACTION_MOVE_DOWN"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore"
+          ],
+          "diff_harness_ids": [
+            "harness.transition-before-after-snapshot",
+            "harness.declared-write-set-diff"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Validate panel generation before and after the step; advance only when the transition declares panel-local writes."
+            }
+          ]
+        },
+        {
+          "ordinal": 2,
+          "step_id": "selection-home-visible-target",
+          "transition_id": "transition.keybinding.selection-seek",
+          "stimulus": {
+            "action_id": "ACTION_HOME"
+          },
+          "action_coverage_refs": [
+            "ACTION_HOME"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore"
+          ],
+          "diff_harness_ids": [
+            "harness.transition-before-after-snapshot",
+            "harness.declared-write-set-diff"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Validate panel generation before and after the step; advance only when the transition declares panel-local writes."
+            },
+            {
+              "domain_id": "identity.directory.stable-key",
+              "expectation": "Directory identity remains durable across rebuild/rebind."
+            },
+            {
+              "domain_id": "identity.file.stable-key",
+              "expectation": "File identity remains durable across payload or view-shape changes."
+            }
+          ]
+        },
+        {
+          "ordinal": 3,
+          "step_id": "selection-end-visible-target",
+          "transition_id": "transition.keybinding.selection-seek",
+          "stimulus": {
+            "action_id": "ACTION_END"
+          },
+          "action_coverage_refs": [
+            "ACTION_END"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore"
+          ],
+          "diff_harness_ids": [
+            "harness.transition-before-after-snapshot",
+            "harness.declared-write-set-diff"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Validate panel generation before and after the step; advance only when the transition declares panel-local writes."
+            },
+            {
+              "domain_id": "identity.directory.stable-key",
+              "expectation": "Directory identity remains durable across rebuild/rebind."
+            },
+            {
+              "domain_id": "identity.file.stable-key",
+              "expectation": "File identity remains durable across payload or view-shape changes."
+            }
+          ]
+        },
+        {
+          "ordinal": 4,
+          "step_id": "list-jump-visible-target",
+          "transition_id": "transition.keybinding.selection-seek",
           "stimulus": {
             "action_id": "ACTION_LIST_JUMP"
           },
@@ -720,7 +820,7 @@
           ]
         },
         {
-          "ordinal": 2,
+          "ordinal": 5,
           "step_id": "search-command-completion",
           "transition_id": "transition.command-completion.user-command",
           "stimulus": {

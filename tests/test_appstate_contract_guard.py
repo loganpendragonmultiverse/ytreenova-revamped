@@ -7971,9 +7971,9 @@ def test_panel_file_viewport_commits_route_through_appstate_helper() -> None:
     build_start = file_list.index("\nvoid BuildFileEntryList(", display_start)
     display_body = file_list[display_start:build_start]
     assert not direct_viewport_write.search(display_body)
-    assert (
-        "AppStateCommitPanelFileViewport(panel, render_start, render_cursor)"
-        in display_body
+    assert not re.search(
+        r"\bAppStateCommit[A-Za-z0-9_]*\s*\(",
+        display_body,
     )
 
     rebuild_start = ctrl_file_ops.index(
@@ -10144,7 +10144,7 @@ def test_render_footer_focus_reads_project_from_panel_state() -> None:
 
     for source in [display, error, file_list]:
         assert 'include "ytnova_appstate_focus.h"' in source
-        assert "AppStateResolveActivePanelFocus(ctx)" in source
+        assert ("panel->saved_focus" if source == file_list else "AppStateResolveActivePanelFocus(ctx)") in source
         assert "ctx->focused_window" not in source
 
     assert "ResolveFooterCommandList(" in display

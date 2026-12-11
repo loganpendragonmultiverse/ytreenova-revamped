@@ -389,6 +389,33 @@
       "render_invalidation": "layout,tree_view,file_view,stats,footer",
       "boundary_status": "covered_by_transition_record",
       "notes_follow_up": "Capture both bound panes before prompting; cancel restores original keys without a topology-generation advance; same-path success rebinds fresh identities; other accepted paths use generic volume loading."
+    },
+    {
+      "id": "transition.keybinding.selection-seek",
+      "category": "keybinding",
+      "source_state": "AppState.panel[active].focus_shape=tree_or_file",
+      "event": "canonical_key:list_jump_home_end",
+      "guard": "Home, End, or list jump resolves a visible target in the active panel list.",
+      "allowed_result": "Commit the active tree viewport or the active file viewport and selected file identity before drawing the selection seek result.",
+      "blocked_result": "Keep the current selection for an unmatched prefix; Escape restores the original jump selection.",
+      "target_state": "Selected-file commands resolve the identity displayed by file selection seek; tree navigation preserves frozen file intent.",
+      "owner": "YtreeNovaPanel(active)",
+      "declared_write_set": [
+        "panel.tree_selection_key",
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.focus_shape",
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin"
+      ],
+      "generation_effect": "Advance panel_generation for explicit active-panel selection and viewport commits; leave the inactive panel and volume generation unchanged.",
+      "side_effects": [
+        "Read the current visible list without modifying filesystem contents."
+      ],
+      "render_invalidation": "tree_view,file_view,footer",
+      "boundary_status": "covered_by_transition_record",
+      "notes_follow_up": "File selection seek is settled by its input owner before paint; tree summary painting preserves frozen file authority."
     }
   ]
 }

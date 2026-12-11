@@ -30,7 +30,8 @@
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.volume-operation.release-cycle",
         "transition.terminal-signal-resize",
-        "transition.keybinding.preview-state"
+        "transition.keybinding.preview-state",
+        "transition.keybinding.selection-seek"
       ],
       "dispatch_surface_ids": [
         "surface.directory-window-action-dispatch",
@@ -40,7 +41,12 @@
         "surface.modal-completion-event",
         "surface.refresh-rebuild-rebind",
         "surface.volume-operation",
-        "surface.resize-signal-handling"
+        "surface.resize-signal-handling",
+        "surface.file-list-jump",
+        "surface.directory-list-jump",
+        "surface.file-selection-seek",
+        "surface.directory-home-seek",
+        "surface.directory-end-seek"
       ],
       "failure_mode": "Fail if an active-only transition mutates inactive panel-local identity, viewport, focus, restore, or generation fields outside an explicitly targeted transition.",
       "enforcement_status": "covered_by_runtime_registry",
@@ -105,14 +111,20 @@
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.rebuild-rebind-callback.panel-anchor",
         "transition.keybinding.preview-state",
-        "transition.refresh-rebuild.explicit-log"
+        "transition.refresh-rebuild.explicit-log",
+        "transition.keybinding.selection-seek"
       ],
       "dispatch_surface_ids": [
         "surface.directory-window-action-dispatch",
         "surface.refresh-rebuild-rebind",
         "surface.panel-anchor-rebind",
         "surface.watcher-live-refresh",
-        "surface.explicit-log-transaction"
+        "surface.explicit-log-transaction",
+        "surface.file-list-jump",
+        "surface.directory-list-jump",
+        "surface.file-selection-seek",
+        "surface.directory-home-seek",
+        "surface.directory-end-seek"
       ],
       "failure_mode": "Fail if visible navigation lands on a hidden entry or resurrects a concealed identity after visibility/topology changes.",
       "enforcement_status": "covered_by_runtime_registry",
@@ -141,14 +153,20 @@
         "transition.modal-action.dismiss",
         "transition.modal-action.completion",
         "transition.rebuild-rebind-callback.panel-anchor",
-        "transition.keybinding.preview-state"
+        "transition.keybinding.preview-state",
+        "transition.keybinding.selection-seek"
       ],
       "dispatch_surface_ids": [
         "surface.directory-window-action-dispatch",
         "surface.file-window-action-dispatch",
         "surface.menu-modal-completion",
         "surface.modal-completion-event",
-        "surface.volume-operation"
+        "surface.volume-operation",
+        "surface.file-list-jump",
+        "surface.directory-list-jump",
+        "surface.file-selection-seek",
+        "surface.directory-home-seek",
+        "surface.directory-end-seek"
       ],
       "failure_mode": "Fail if focus restoration imports another panel's shape, briefly renders a different shape, or restores focus from session mirrors instead of panel-local records.",
       "enforcement_status": "covered_by_runtime_registry",
