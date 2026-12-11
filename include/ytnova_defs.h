@@ -521,7 +521,8 @@ typedef struct {
 typedef enum {
   PRINT_FORMAT_RAW = 0,
   PRINT_FORMAT_FRAMED,
-  PRINT_FORMAT_PAGEBREAK
+  PRINT_FORMAT_PAGEBREAK,
+  PRINT_FORMAT_CATALOG
 } PrintFormat;
 
 typedef enum {

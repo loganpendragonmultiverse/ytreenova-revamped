@@ -32,6 +32,8 @@ static const UICommandStripCommand output_file_hint_commands[] = {
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("output-destination.hints", "cancel"),
      "Esc", NULL, "output-destination.hints"}};
 static const UICommandStripCommand output_command_hint_commands[] = {
+    {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("output-command.hints", "format"),
+     "F3", NULL, "output-command.hints"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("output-command.hints", "history"),
      "Up", NULL, "output-command.hints"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("output-command.hints", "OK"), "Enter",
@@ -72,6 +74,8 @@ static PrintFormat NextOutputFormat(PrintFormat format) {
   case PRINT_FORMAT_FRAMED:
     return PRINT_FORMAT_PAGEBREAK;
   case PRINT_FORMAT_PAGEBREAK:
+    return PRINT_FORMAT_CATALOG;
+  case PRINT_FORMAT_CATALOG:
   default:
     return PRINT_FORMAT_RAW;
   }
@@ -83,6 +87,8 @@ static const char *OutputFormatName(PrintFormat format) {
     return _("Framed");
   case PRINT_FORMAT_PAGEBREAK:
     return _("Page break");
+  case PRINT_FORMAT_CATALOG:
+    return _("Catalog");
   case PRINT_FORMAT_RAW:
   default:
     return _("Raw");
@@ -95,7 +101,12 @@ static void UpdateOutputDestinationPromptLabel(
     return;
 
   if (state->config->destination == PRINT_DESTINATION_COMMAND) {
-    snprintf(state->prompt, sizeof(state->prompt), "Printer command:");
+    if (state->config->format == PRINT_FORMAT_CATALOG) {
+      snprintf(state->prompt, sizeof(state->prompt), _("Printer command [%s]:"),
+               OutputFormatName(state->config->format));
+    } else {
+      snprintf(state->prompt, sizeof(state->prompt), "%s", _("Printer command:"));
+    }
   } else if (state->output_dir[0] != '\0') {
     snprintf(state->prompt, sizeof(state->prompt),
              "Output file [%s] (CWD: %.180s):",
@@ -152,7 +163,13 @@ static BOOL HandleOutputDestinationPromptAction(
 #ifdef KEY_F
   case KEY_F(OUTPUT_FORMAT_CYCLE_KEY):
 #endif
-    next_format = NextOutputFormat(state->config->format);
+    if (state->config->destination == PRINT_DESTINATION_COMMAND) {
+      next_format = state->config->format == PRINT_FORMAT_CATALOG
+                        ? PRINT_FORMAT_RAW
+                        : PRINT_FORMAT_CATALOG;
+    } else {
+      next_format = NextOutputFormat(state->config->format);
+    }
     if ((next_format != PRINT_FORMAT_PAGEBREAK || state->file_count > 1) &&
         PromptOutputSeparator(ctx, state->config, next_format) == ESC)
       return TRUE;
@@ -199,10 +216,8 @@ static int PromptOutputDestination(ViewContext *ctx, DirEntry *dir_entry,
   options.help_data = (void *)(config->destination == PRINT_DESTINATION_FILE
                                    ? output_file_help_context
                                    : output_command_help_context);
-  if (config->destination == PRINT_DESTINATION_FILE) {
-    options.action_handler = HandleOutputDestinationPromptAction;
-    options.action_data = &state;
-  }
+  options.action_handler = HandleOutputDestinationPromptAction;
+  options.action_data = &state;
 
   return UI_ReadStringWithPromptOptions(ctx, ctx->active, state.prompt,
                                         config->print_to, PATH_LENGTH,

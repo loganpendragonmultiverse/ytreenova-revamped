@@ -613,20 +613,20 @@ contexts: none
 
 #### Überblick
 
-Output exportiert eine oder mehrere Dateien zu einem Ziel, als Raw, Framed oder Page break.
+Output exportiert Dateiinhalte oder einen Katalog von Namen in eine Datei oder an einen Druckerbefehl.
 Die zugehörigen Output-Themen beschreiben Format-, Trennzeichen- und Zielprompts.
 
 #### Output-Modell
 
 `Output` ist ein Batch-Export und kein Viewer.
-Er schreibt die aktuelle Datei oder den markierten Satz als `Raw`, `Framed` oder `Page break` oder sendet denselben Strom an einen Druckerbefehl.
+Im Format `Catalog` gibt die Verzeichnisansicht sortierte Pfade relativ zum aktuellen Verzeichnis aus. Die Ausgabe umfasst bereits erfasste Inhalte auf dem Datenträger oder im Archiv. Ein abschließender `/` markiert ein Verzeichnis. Kataloge für einzelne oder markierte Dateien geben deren Namen aus.
 
 #### Ablauf
 
 Wähle zuerst die Zielklasse: Dateipfad oder Hardcopy.
-Bei Dateizielen schaltet `F3` vor der endgültigen Zielangabe zwischen `Raw`, `Framed` und `Page break` um.
+Bei Dateizielen schaltet `F3` zwischen `Raw`, `Framed`, `Page break` und `Catalog` um.
 Für `Framed` und `Page break` fragt ytnova zuerst das Trennzeichen ab und kehrt dann zum Zielprompt zurück.
-Hardcopy fragt nur nach dem Druckerbefehl, weil dort immer roher Ausgabestrom gesendet wird.
+Bei Hardcopy schaltet `F3` vor der Eingabe des Druckbefehls zwischen `Raw` und `Catalog` um.
 
 ## topic:output-format
 
@@ -638,7 +638,7 @@ contexts: none
 #### Überblick
 
 Output Format bestimmt, wie jede exportierte Datei im Batch eingerahmt wird.
-Raw, Framed und Page break dienen verschiedenen Nachbearbeitern oder Lesern.
+Catalog schreibt einen Namen pro Zeile in Bytereihenfolge.
 
 #### Formatwahl
 
@@ -656,12 +656,12 @@ contexts: prompt.output-destination
 
 Output Destination wählt zuerst Dateiausgabe oder Hardcopy und sammelt dann den endgültigen Zielwert.
 Für Dateiausgabe ist `CWD` das aktuelle Arbeitsverzeichnis für nackte Dateinamen.
-`F3` schaltet nur im Dateiziel-Prompt zwischen `Raw`, `Framed` und `Page break` um.
+`F3` wechselt am Pfad- oder Druckerbefehl-Prompt das Format.
 
 #### Zielwahl
 
 Dateiausgabe schreibt exportierten Text in einen Pfad.
-Hardcopy sendet rohen Exporttext an einen Shell-Druckerbefehl wie `lpr`, `lp` oder `cat > /dev/lp1`.
+Hardcopy sendet die gewählte Ausgabe an einen Shell-Druckerbefehl wie `lpr`, `lp` oder `cat > /dev/lp1`.
 
 ## topic:output-separator
 

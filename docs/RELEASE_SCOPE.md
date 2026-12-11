@@ -75,6 +75,22 @@ Start from `v4.0.0` at `254bb5801365f4d8b7f9c5982bf9c418fab99dd4` and work in re
 | R45-04 | Verify defensive QA and source portability. | Review archive and command boundaries, sanitizer and fuzz coverage, and cleanup on failure. Record tested platforms and installation evidence. Incorporate available native BSD and illumos reports and state any remaining gaps. |
 | R45-05 | Reconcile the roadmap and release evidence. | Give every package verified evidence or an explicit maintainer-approved deferral. Verify the exact tag, checksum, changelog, Forge listing and public download. Retain attribution, selective tree logging, the `ytnova` command and configuration compatibility. |
 
+#### Rob's report against `a88c008`
+
+Reproduce each sequence on the 4.3 release before changing code for 4.5.
+Use a shared logged tree for the F8 cases and check the idle panel as well as
+the focused panel. Use a disposable fixture for mutations. Measure actual
+WSL `/mnt/c` timing when a suitable test host is available.
+
+| ID | Report | Expected result |
+| --- | --- | --- |
+| ROB-01 | Press Esc in the tree. Rob saw Down navigation and a directory/file display-mode change. | Escape follows the current mode's cancel/return behavior. It preserves selection and view settings when there is no navigation action. |
+| ROB-02 | Log `/mnt/c` and create directory `00`. | The new directory appears without blocking input for a whole-volume refresh. |
+| ROB-03 | Press F8 and set the left filter with `f`. Tab right and open `f`. | The right filter prompt starts with the right panel's own pattern, or `*` for a new panel. |
+| ROB-04 | Press F8, End, `f`, set `*.h`, then Tab, End, `f`, set `*.c`, press `s` for Showall, and Tab back. | The left panel retains its filter, projection, directory and file selection. |
+| ROB-05 | Continue ROB-04 with Up. Rob saw the path and small file window change while the tree cursor stayed put. | Tree highlight, displayed path, and selected directory's file list move together. |
+| ROB-06 | Log `/mnt/c`, press `x`, enter `df -f`, and return from the command. | The file manager responds after a read-only command without waiting for a full-volume rescan. |
+
 4.1 is mainly verification and state fixes. 4.3 adds the largest group of new
 user workflows. 4.5 has the most uncertainty because sync recovery must work
 after partial failure and native verification depends on available platforms.

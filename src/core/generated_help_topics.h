@@ -218,19 +218,19 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "output",
         "Output Help",
         NULL,
-        "`Output` exports the selected file, or the tagged set when you use its `Ctrl+` form.\nThe prompt identifies the output scope. Directory output lists matching names, file output reads the selection, and tagged output reads each tagged file from its logged disk or archive.\nChoose File or Hardcopy in [Output Destination](topic:output-destination).\nFor file output, `F3` cycles [Raw, Framed, and Page break](topic:output-format).\nFramed output asks for a [separator](topic:output-separator). Page break asks for a separator when exporting multiple files.\nHardcopy asks for a printer command and always sends raw output.\n`Enter` accepts each choice; `Esc` cancels the current prompt.",
+        "`Output` exports the selected file, or the tagged set when you use its `Ctrl+` form.\nThe prompt identifies the output scope. Directory output lists matching names, file output reads the selection, and tagged output reads each tagged file from its logged disk or archive.\nChoose File or Hardcopy in [Output Destination](topic:output-destination).\nFor a file destination, `F3` cycles [Raw, Framed, Page break, and Catalog](topic:output-format).\nFramed output asks for a [separator](topic:output-separator). Page break asks for a separator when exporting multiple files.\nFor Hardcopy, `F3` switches between Raw and Catalog before you enter a printer command.\n`Enter` accepts each choice; `Esc` cancels the current prompt.",
     },
     {
         "output-format",
         "Output Format Help",
         NULL,
-        "Use `F3` on the file-destination prompt to choose the output format.\n`Raw` joins the exported file contents without presentation framing.\n`Framed` separates files with the text entered at the separator prompt.\n`Page break` separates files for page-oriented output.\nPress `Enter` to continue. Hardcopy always uses Raw and does not offer this choice. See [Output](topic:output) for the full flow.",
+        "Use `F3` at the path or printer-command prompt to choose the format.\n`Raw` joins the exported file contents without presentation framing.\n`Framed` separates files with the text entered at the separator prompt.\n`Page break` separates files for page-oriented output.\n`Catalog` writes sorted names, one per line. In directory mode it lists paths already logged under the current directory and marks directories with a trailing `/`.\nPress `Enter` to continue. See [Output](topic:output) for the full flow.",
     },
     {
         "output-destination",
         "Output Destination Help",
         "prompt.output-destination",
-        "Choose File with `F` to write to a path or Hardcopy with `H` to send raw output to a printer command.\nPress `Esc` to cancel.",
+        "Choose File with `F` to write to a path or Hardcopy with `H` to send output to a printer command.\nPress `Esc` to cancel.",
     },
     {
         "output-file",
@@ -248,7 +248,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "output-separator",
         "Output Separator Help",
         "prompt.output-separator",
-        "Enter the text placed between exported files when the format is Framed or Page break.\nThe separator is inserted between files, not after the last one.\n`Up` reuses an earlier separator.\n`Enter` returns to the destination prompt.\n`Esc` cancels. Raw and Hardcopy output skip this prompt. See [Output](topic:output) for the full flow.",
+        "Enter the text placed between exported files when the format is Framed or Page break.\nThe separator is inserted between files, not after the last one.\n`Up` reuses an earlier separator.\n`Enter` returns to the destination prompt.\n`Esc` cancels. Raw, Catalog, and Hardcopy skip this prompt. See [Output](topic:output) for the full flow.",
     },
     {
         "showall",
@@ -511,13 +511,13 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "output",
         "Ausgabehilfe",
         NULL,
-        "`Output` exportiert die ausgewählte Datei oder bei der `Ctrl+`-Variante die markierte Menge.\nWähle ein [Ziel](topic:output-destination): einen Dateipfad oder Hardcopy.\nBei Dateiausgabe wechselt `F3` zwischen [Raw, Framed und Page break](topic:output-format).\nFramed fragt nach einem [Trenner](topic:output-separator). Page break fragt bei mehreren Dateien nach einem Trenner.\nHardcopy fragt nach einem Druckbefehl und sendet immer Rohdaten.\n`Enter` übernimmt jede Auswahl; `Esc` bricht den aktuellen Prompt ab.",
+        "`Output` exportiert die ausgewählte Datei oder bei der `Ctrl+`-Variante die markierte Menge.\nWähle ein [Ziel](topic:output-destination): einen Dateipfad oder Hardcopy.\nBei Dateiausgabe wechselt `F3` zwischen [Raw, Framed, Page break und Catalog](topic:output-format).\nFramed fragt nach einem [Trenner](topic:output-separator). Page break fragt bei mehreren Dateien nach einem Trenner.\nBei Hardcopy wechselt `F3` vor der Eingabe des Druckbefehls zwischen Raw und Catalog.\n`Enter` übernimmt jede Auswahl; `Esc` bricht den aktuellen Prompt ab.",
     },
     {
         "output-format",
         "Ausgabeformat",
         NULL,
-        "Mit `F3` wählst du im Dateiziel-Prompt das Ausgabeformat.\n`Raw` verbindet die exportierten Dateiinhalte ohne Darstellungsrahmen.\n`Framed` trennt Dateien mit dem Text aus dem Trenner-Prompt.\n`Page break` trennt Dateien für eine seitenorientierte Ausgabe.\nDrücke `Enter`, um fortzufahren. Hardcopy verwendet immer Raw und bietet diese Wahl nicht an. Unter [Ausgabe](topic:output) steht der gesamte Ablauf.",
+        "Mit `F3` wählst du im Dateiziel-Prompt das Ausgabeformat.\n`Raw` verbindet die exportierten Dateiinhalte ohne Darstellungsrahmen.\n`Framed` trennt Dateien mit dem Text aus dem Trenner-Prompt.\n`Page break` trennt Dateien für eine seitenorientierte Ausgabe.\n`Catalog` schreibt sortierte Namen, einen pro Zeile. In der Verzeichnisansicht listet es bereits erfasste Pfade unterhalb des aktuellen Verzeichnisses auf und markiert Verzeichnisse mit einem abschließenden `/`.\nDrücke `Enter`, um fortzufahren. Unter [Ausgabe](topic:output) steht der gesamte Ablauf.",
     },
     {
         "output-destination",
@@ -541,7 +541,7 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "output-separator",
         "Ausgabetrenner",
         "prompt.output-separator",
-        "Gib den Text ein, der bei Framed oder Page break zwischen exportierten Dateien steht.\nDer Trenner wird zwischen Dateien und nicht hinter der letzten Datei eingefügt.\n`Up` verwendet einen früheren Trenner.\n`Enter` kehrt zum Zielprompt zurück.\n`Esc` bricht ab. Raw und Hardcopy überspringen diesen Prompt. Unter [Ausgabe](topic:output) steht der gesamte Ablauf.",
+        "Gib den Text ein, der bei Framed oder Page break zwischen exportierten Dateien steht.\nDer Trenner wird zwischen Dateien und nicht hinter der letzten Datei eingefügt.\n`Up` verwendet einen früheren Trenner.\n`Enter` kehrt zum Zielprompt zurück.\n`Esc` bricht ab. Raw, Catalog und Hardcopy überspringen diesen Prompt. Unter [Ausgabe](topic:output) steht der gesamte Ablauf.",
     },
     {
         "showall",

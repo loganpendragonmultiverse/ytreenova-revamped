@@ -416,18 +416,18 @@ The tagged-only toggle is offered only when tags already exist in the current sc
 ### Output Help
 
 #### Overview
-Output exports one or more files to a destination using raw, framed, or page-break formats.
+Output exports file contents or a catalog of names to a file or printer command.
 The related output topics cover format, separator, and destination prompts.
 
 #### Output model
 `Output` is a batch export flow, not a viewer.
-Directory output lists the matching names. File output reads the selected file. Tagged output reads each tagged file from its logged disk or archive. File destinations use `Raw`, `Framed`, or `Page break`. Printer commands receive raw output.
+Ordinary directory output lists matching names in the current directory. In `Catalog` mode, directory output lists sorted paths relative to the current directory, using only logged contents on disk or in an archive. A trailing `/` marks a directory. File and tagged catalogs list names from the selection instead of reading the files.
 
 #### Output order
 Choose the destination class first: file path or Hardcopy.
-When the destination is a file, `F3` cycles `Raw`, `Framed`, and `Page break` before the final path is accepted.
+When the destination is a file, `F3` cycles `Raw`, `Framed`, `Page break`, and `Catalog` before the final path is accepted.
 Framed output asks for the separator string. Page break asks for a separator when exporting multiple files.
-Hardcopy asks only for the printer command because it always streams raw output.
+When the destination is Hardcopy, `F3` switches between `Raw` and `Catalog` before you accept the printer command.
 # SUPPORT TOPICS
 
 ### Command-line Editing

@@ -636,20 +636,20 @@ contexts: none
 
 #### Overview
 
-Output exports one or more files to a destination using raw, framed, or page-break formats.
+Output exports file contents or a catalog of names to a file or printer command.
 The related output topics cover format, separator, and destination prompts.
 
 #### Output model
 
 `Output` is a batch export flow, not a viewer.
-Directory output lists the matching names. File output reads the selected file. Tagged output reads each tagged file from its logged disk or archive. File destinations use `Raw`, `Framed`, or `Page break`. Printer commands receive raw output.
+Ordinary directory output lists matching names in the current directory. In `Catalog` mode, directory output lists sorted paths relative to the current directory, using only logged contents on disk or in an archive. A trailing `/` marks a directory. File and tagged catalogs list names from the selection instead of reading the files.
 
 #### Output order
 
 Choose the destination class first: file path or Hardcopy.
-When the destination is a file, `F3` cycles `Raw`, `Framed`, and `Page break` before the final path is accepted.
+When the destination is a file, `F3` cycles `Raw`, `Framed`, `Page break`, and `Catalog` before the final path is accepted.
 Framed output asks for the separator string. Page break asks for a separator when exporting multiple files.
-Hardcopy asks only for the printer command because it always streams raw output.
+When the destination is Hardcopy, `F3` switches between `Raw` and `Catalog` before you accept the printer command.
 
 ## topic:output-format
 
@@ -661,7 +661,7 @@ contexts: none
 #### Overview
 
 Output format chooses how each exported file is framed in the batch.
-Raw, framed, and page-break output serve different downstream readers.
+Catalog writes one name per line in byte order.
 
 #### Format choices
 
@@ -679,14 +679,14 @@ contexts: prompt.output-destination
 
 Output destination chooses file output versus Hardcopy first, then collects the final destination value.
 For file output, `CWD` is the current working directory for bare filenames.
-Press `F3` only on the file destination prompt to cycle `Raw`, `Framed`, and `Page break`.
+Press `F3` at the path or printer-command prompt to change the available format.
 Framed output asks for a separator. Page break asks for a separator when exporting multiple files.
-Hardcopy sends raw output to a shell printer command such as `lpr`, `lp`, or `cat > /dev/lp1`.
+Hardcopy sends the chosen output to a shell printer command such as `lpr`, `lp`, or `cat > /dev/lp1`.
 
 #### Destination choices
 
 File output writes exported text to a path.
-Hardcopy sends raw exported text to the chosen printer command.
+Hardcopy sends the exported data to the chosen printer command.
 
 ## topic:output-separator
 
