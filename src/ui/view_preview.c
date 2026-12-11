@@ -63,6 +63,7 @@ void RenderFilePreview(ViewContext *ctx, WINDOW *win, char *filename,
   int i;
   int max_y, max_x;
   long line_offset = *line_offset_ptr;
+  struct stat file_stat;
 
   if (!win || !filename)
     return;
@@ -76,10 +77,17 @@ void RenderFilePreview(ViewContext *ctx, WINDOW *win, char *filename,
 #endif
   werase(win);
 
-  fd = open(filename, O_RDONLY);
+  fd = open(filename, O_RDONLY | O_NONBLOCK);
   if (fd == -1) {
     mvwprintw(win, 0, 0, "Error opening file:");
     mvwprintw(win, 1, 0, "%.*s", max_x, strerror(errno));
+    wnoutrefresh(win);
+    return;
+  }
+
+  if (fstat(fd, &file_stat) != 0 || !S_ISREG(file_stat.st_mode)) {
+    close(fd);
+    mvwaddstr(win, 0, 0, "Preview requires a regular file.");
     wnoutrefresh(win);
     return;
   }

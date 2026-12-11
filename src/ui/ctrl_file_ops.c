@@ -1235,7 +1235,7 @@ BOOL handle_file_window_misc_dispatch_action(
         ctx->active
             ->file_entry_list[dir_entry->start_file + dir_entry->cursor_pos]
             .file;
-    if (ctx->view_mode == ARCHIVE_MODE) {
+    if (ctx->view_mode == ARCHIVE_MODE && !UI_ForceInternalViewer(ctx)) {
       (void)View(ctx, dir_entry, fe_ptr->name);
     } else {
       char full_path[PATH_LENGTH + 1];

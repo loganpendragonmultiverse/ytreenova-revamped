@@ -40,6 +40,13 @@ static int ViewFile(ViewContext *ctx, DirEntry *dir_entry, char *file_path) {
     return (-1);
   }
 
+  if (UI_ForceInternalViewer(ctx)) {
+    result = UI_ViewInternalTextFile(ctx, file_path, file_path);
+    if (dir_entry != NULL)
+      RefreshView(ctx, dir_entry);
+    return result;
+  }
+
   pager = GetProfileValue(ctx, "PAGER");
   if (Path_BuildCommandLine(pager, file_path, NULL, NULL, NULL, NULL,
                             command_line, sizeof(command_line)) != 0) {
@@ -85,6 +92,11 @@ static int ViewArchiveFile(ViewContext *ctx, char *file_path) {
   }
   close(fd);
   fd = -1;
+
+  if (UI_ForceInternalViewer(ctx)) {
+    result = UI_ViewInternalTextFile(ctx, temp_filename, file_path);
+    goto cleanup;
+  }
 
   pager = GetProfileValue(ctx, "PAGER");
   if (Path_BuildCommandLine(pager, temp_filename, NULL, NULL, NULL, NULL,

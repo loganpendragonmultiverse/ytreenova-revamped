@@ -1706,12 +1706,27 @@ void ClearHelp(ViewContext *ctx) {
   }
 }
 
-/*
- * DisplayHeaderPath
- * Prints the current path in the top-left header area.
- * This function is designed to be called whenever the path changes,
- * ensuring immediate visual feedback.
- */
+static void DisplaySplitHeaderPath(WINDOW *window, int x, int width,
+                                   const char *path, const char *label) {
+  int color = COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT);
+  int path_width = width - 3;
+  size_t length = strlen(path);
+
+  UI_RenderClippedText(window, 0, x, width, label, color);
+  if (length <= (size_t)path_width) {
+    UI_RenderClippedText(window, 0, x + 3, path_width, path, color);
+  } else {
+    const char *suffix = path + length - (path_width - 3);
+
+    /* Preserve the tail of long paths without starting inside a UTF-8 character. */
+    while (((unsigned char)*suffix & 0xc0U) == 0x80U)
+      suffix++;
+    UI_RenderClippedText(window, 0, x + 3, 3, "...", color);
+    UI_RenderClippedText(window, 0, x + 6, path_width - 3, suffix, color);
+  }
+}
+
+/* Render the active directory path, or both paths when requested in split view. */
 void DisplayHeaderPath(ViewContext *ctx, const char *path) {
   char display_buffer[PATH_LENGTH + 1];
   int available_width;
@@ -1721,15 +1736,39 @@ void DisplayHeaderPath(ViewContext *ctx, const char *path) {
 
   available_width = getmaxx(ctx->ctx_path_window);
 
-  CutPathname(display_buffer, path, available_width);
-
-  DEBUG_LOG("DisplayHeaderPath: path='%s' cut='%s' avail=%d", path,
-            display_buffer, available_width);
-
   WbkgdSet(ctx, ctx->ctx_path_window, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
   wattrset(ctx->ctx_path_window, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
   werase(ctx->ctx_path_window);
-  mvwaddstr(ctx->ctx_path_window, 0, 0, display_buffer);
+
+  if (ctx->is_split_screen && ctx->left && ctx->right &&
+      (ctx->active == ctx->left || ctx->active == ctx->right) &&
+      ctx->left->vol && ctx->right->vol && available_width >= 14 &&
+      !strcmp(GetProfileValue(ctx, "SPLIT_HEADER_PATHS"), "both")) {
+    BOOL left_active = ctx->active == ctx->left;
+    YtreeNovaPanel *inactive = left_active ? ctx->right : ctx->left;
+    DirEntry *inactive_dir = GetPanelDirEntry(inactive);
+    const char *other_path = "";
+    int right_x = available_width / 2;
+
+    if (inactive->saved_focus == FOCUS_FILE &&
+        inactive->file_selection_dir_path[0]) {
+      other_path = inactive->file_selection_dir_path;
+    } else if (inactive_dir) {
+      other_path = GetPath(inactive_dir, display_buffer);
+    }
+    DisplaySplitHeaderPath(ctx->ctx_path_window, 0, right_x - 1,
+                           left_active ? path : other_path,
+                           left_active ? "L* " : "L: ");
+    DisplaySplitHeaderPath(ctx->ctx_path_window, right_x,
+                           available_width - right_x - 1,
+                           left_active ? other_path : path,
+                           left_active ? "R: " : "R* ");
+  } else {
+    if (available_width > PATH_LENGTH)
+      available_width = PATH_LENGTH;
+    CutPathname(display_buffer, path, available_width);
+    mvwaddstr(ctx->ctx_path_window, 0, 0, display_buffer);
+  }
   wnoutrefresh(ctx->ctx_path_window);
 }
 

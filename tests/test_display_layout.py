@@ -123,6 +123,41 @@ def test_file_detail_rows_do_not_wrap_attributes_into_next_line(ytnova_binary, t
     tui.quit()
 
 
+def test_split_header_tracks_both_paths_and_the_active_panel(ytnova_binary, tmp_path):
+    (tmp_path / "child-panel").mkdir()
+    (tmp_path / ".ytnova").write_text(
+        "[GLOBAL]\nSPLIT_HEADER_PATHS=both\n", encoding="utf-8"
+    )
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path), dimensions=(36, 240))
+    try:
+        assert tui.wait_for_text("Path:")
+        tui.send_keystroke(Keys.F8)
+        assert tui.wait_for_condition(
+            lambda lines: "L* " in lines[0] and "R: " in lines[0],
+            description="both split header labels with the left panel active",
+        )
+        tui.send_keystroke(Keys.DOWN)
+        assert tui.wait_for_condition(
+            lambda lines: "child-panel" in lines[0].split("R: ", 1)[0],
+            description="left path changes as the child directory is selected",
+        )
+        tui.send_keystroke(Keys.TAB)
+        assert tui.wait_for_condition(
+            lambda lines: "R* " in lines[0]
+            and "child-panel" in lines[0].split("R* ", 1)[0]
+            and "child-panel" not in lines[0].split("R* ", 1)[1],
+            description="left path stays visible when the right panel becomes active",
+        )
+        tui.send_keystroke(Keys.F8)
+        assert tui.wait_for_condition(
+            lambda lines: lines[0].startswith("Path:")
+            and "R* " not in lines[0] and "L: " not in lines[0],
+            description="single-panel header after closing split view",
+        )
+    finally:
+        tui.quit()
+
+
 
 
 def test_global_repeat_key_is_noop_in_global_view(ytnova_binary, tmp_path):

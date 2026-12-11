@@ -7,10 +7,10 @@ from tui_harness import YtreeNovaTUI
 from ytnova_keys import Keys
 
 
-def _create_archive(root, archive_name="sample.tar"):
+def _create_archive(root, archive_name="sample.tar", contents="inside"):
     archive_source = root / "_archive_src"
     archive_source.mkdir()
-    (archive_source / "inside.txt").write_text("inside", encoding="utf-8")
+    (archive_source / "inside.txt").write_text(contents, encoding="utf-8")
 
     archive_path = root / archive_name
     with tarfile.open(archive_path, "w") as tf:
@@ -69,6 +69,40 @@ def test_internal_viewer_return_restores_full_ui_frame(tmp_path, ytnova_binary):
 
         screen = _screen_text(tui)
         assert "alpha.txt" in screen, screen
+    finally:
+        tui.quit()
+
+
+def test_force_internal_viewer_for_single_and_tagged_files(tmp_path, ytnova_binary):
+    root = tmp_path / "workspace"
+    root.mkdir()
+    (root / "alpha.txt").write_text("viewer sample content\n", encoding="utf-8")
+    marker = tmp_path / "pager-started"
+    pager = tmp_path / "pager.sh"
+    pager.write_text(f"#!/bin/sh\ntouch '{marker}'\n", encoding="utf-8")
+    pager.chmod(0o755)
+    (root / ".ytnova").write_text(
+        f"[GLOBAL]\nPAGER={pager}\nTAGGEDVIEWER=external\nFORCE_INTERNAL_VIEWER=1\n",
+        encoding="utf-8",
+    )
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    try:
+        assert tui.wait_for_text("alpha.txt"), _screen_text(tui)
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text("file view"), _screen_text(tui)
+        tui.send_keystroke("v")
+        assert tui.wait_for_text("viewer sample content"), _screen_text(tui)
+        tui.send_keystroke(Keys.F1)
+        assert tui.wait_for_text("Built-in Text Viewer"), _screen_text(tui)
+        tui.send_keystroke(Keys.ESC)
+        tui.send_keystroke("q")
+        assert tui.wait_for_text("file view"), _screen_text(tui)
+        tui.send_keystroke("T")
+        tui.send_keystroke(Keys.CTRL_V)
+        assert tui.wait_for_text("View tagged files"), _screen_text(tui)
+        assert tui.wait_for_text("viewer sample content"), _screen_text(tui)
+        assert not marker.exists()
+        tui.send_keystroke("q")
     finally:
         tui.quit()
 
@@ -139,5 +173,31 @@ def test_internal_viewer_return_in_archive_mode_restores_full_ui_frame(
             "Archive file footer not restored after internal viewer.\n"
             f"Footer:\n{footer}\n\nScreen:\n{screen}"
         )
+    finally:
+        tui.quit()
+
+
+def test_forced_internal_viewer_reads_a_nested_archive_member(tmp_path, ytnova_binary):
+    contents = "nested archive member payload"
+    _create_archive(tmp_path, "archive.tar", contents=contents)
+    (tmp_path / ".ytnova").write_text(
+        "[GLOBAL]\nFORCE_INTERNAL_VIEWER=1\n", encoding="utf-8"
+    )
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
+    try:
+        assert tui.wait_for_text("archive.tar")
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text("file view")
+        assert tui.send_and_wait_for_screen_change(Keys.LOG, timeout=2.0), _screen_text(tui)
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_content("ARCHIVE"), _screen_text(tui)
+        assert tui.send_and_wait_for_screen_change(Keys.DOWN, timeout=2.0)
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text("inside.txt"), _screen_text(tui)
+        tui.send_keystroke("v")
+        assert tui.wait_for_text("View file"), _screen_text(tui)
+        assert tui.wait_for_text(contents), _screen_text(tui)
+        tui.send_keystroke("q")
+        assert tui.wait_for_content("ARCHIVE"), _screen_text(tui)
     finally:
         tui.quit()
