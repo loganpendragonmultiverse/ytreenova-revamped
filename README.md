@@ -7,7 +7,7 @@ Before opening an issue or suggesting a feature, please check [BUGS.md](docs/BUG
 ## Quick links
 
 - [CHANGELOG.md](CHANGELOG.md) — Forge release history
-- [Release scope](docs/RELEASE_SCOPE.md) — what 2.7.0 includes and what remains
+- [Release scope](docs/RELEASE_SCOPE.md) — what is available and what remains
 - [USAGE.md](docs/USAGE.md) — user guide and key reference
 - [quickstart.md](docs/quickstart.md) — developer setup
 - [CONTRIBUTING.md](docs/CONTRIBUTING.md) — contribution guidelines
@@ -87,14 +87,14 @@ sudo make uninstall
 
 ## Platform verification
 
-Linux is the release-validation target for 2.7.0. Build and stage the source with the dependencies above; [packaging guidance](docs/PACKAGING.md) explains `PREFIX`, `DESTDIR` and runtime data paths.
+Linux is the release-validation target. Build and stage the source with the dependencies above. [Source installation guidance](docs/PACKAGING.md) explains `PREFIX`, `DESTDIR` and runtime data paths.
 
 A FreeBSD 15.1 guest passed a clean build, staged installation and 41 selected core entrypoint tests on the preceding matching core source. The final help and release composition has not completed native FreeBSD verification. OmniOS/illumos verification remains incomplete. These results do not establish native binary packages, all-BSD support or distribution acceptance.
 
 <details>
 <summary>Earlier development and build reports</summary>
 
-The project previously recorded VScodium/Codex development on WSL Ubuntu 24.04.4 LTS with GCC 13.3.0, and WSL build reports for Arch Linux (GCC 16.1.1), Fedora Linux 45 prerelease (GCC 16.1.1), and Ubuntu 26.04 LTS (GCC 15.2.0). These reports are retained as history; they do not validate the 2.7.0 release composition.
+Earlier development and build reports cover WSL Ubuntu 24.04.4 LTS with GCC 13.3.0, Arch Linux with GCC 16.1.1, Fedora Linux 45 prerelease with GCC 16.1.1, and Ubuntu 26.04 LTS with GCC 15.2.0.
 
 </details>
 

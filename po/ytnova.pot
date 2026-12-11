@@ -669,16 +669,38 @@ msgstr ""
 msgid "I N F O"
 msgstr ""
 
-#: src/ui/error.c:133 src/ui/error.c:172 src/ui/error.c:188 src/ui/error.c:224
-msgid "             PRESS ENTER              "
+#: src/ui/error.c
+msgid "PRESS ENTER"
 msgstr ""
 
 #: src/ui/error.c:151
 msgid "N O T I C E"
 msgstr ""
 
-#: src/ui/error.c:151
-msgid "             PLEASE WAIT              "
+#: src/ui/error.c
+msgid "PLEASE WAIT"
+msgstr ""
+
+#: src/ui/input_line.c
+msgid "Log Path:"
+msgstr ""
+
+#: src/ui/input_line.c
+msgid "Root only"
+msgstr ""
+
+#: src/ui/input_line.c
+msgid "Profile"
+msgstr ""
+
+#: src/ui/input_line.c
+msgctxt "prompt.hints"
+msgid "method"
+msgstr ""
+
+#: src/ui/input_line.c
+msgctxt "prompt.hints"
+msgid "complete"
 msgstr ""
 
 #: src/ui/error.c:172

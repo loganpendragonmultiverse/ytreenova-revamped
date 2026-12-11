@@ -1,8 +1,8 @@
 # Release scope and remaining work
 
-Version 2.7.0 includes the verified comparison, pane-preview, transfer,
-help and installation work. It does not claim completion of the original
-roadmap. Implementation, local tests and passing release gates are separate.
+Version 2.8.0 adds resize-aware notification dialogs, terminal-width text
+wrapping, themed status banners, and German Log controls. It builds on the
+comparison, pane-preview, transfer, help and installation work in 2.7.0.
 
 | Original handoff | Included code | Work left for a later thread |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ roadmap. Implementation, local tests and passing release gates are separate.
 | Split state and redraw | Current-volume relog anchors, pure file projections, selection ownership and the existing directory-creation flicker fix. | Watcher/F5/lazy-scan transactions, reentry/failure ordering, complete F8 ownership metadata and the full release/rebuild/visibility/navigation matrix. |
 | Files and archives | Applied-only move deletion, skip/cancel preservation, overwrite comparison/time facts, tagged archive moves, nested destinations and cache replacement. | Capacity-safe/generated names and complete parity evidence for nested/read-only archives, multiple selected directories, editable names and Enter-to-log. |
 | Filters and navigation | Existing filespec and pane-local filters retained; targeted unlogging and navigation regressions covered. | Held gitignore integration; directory sorting, breadcrumbs, volume identity, directory tagging/batch and complete expansion/parent-jump coverage. |
-| Interface and help | Consistent Ctrl hints, Unicode command fitting and contextual main-view F1 keys from the footer binding model, with English/German slot parity. | The held notification-formatting candidate, notification resize/readability closure, complete translations and independent theme coverage. Fixed controls outside the modeled action set remain authored. |
+| Interface and help | Notifications reflow on resize and use the active theme's severity colors. German Log controls, Unicode command fitting and contextual main-view F1 keys are available. | Broader translation and theme coverage, including supported external helpers. |
 | Longer-term engineering | Audited captured-provider lifecycle and FileInfo summary preparation ownership. | Bounded F7/F9 interfaces, broader event/state ordering, complete configurable keymaps, advanced batch rename and sync preview/conflict/recovery. |
 | Source portability | Correct catalog installation, owned-file uninstall and staged source checks. | Build and run the exact release source on supported BSD and illumos systems. |
 

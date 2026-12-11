@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.8.0
+
+- Keep information, warning, and error dialogs open when the terminal is resized. Reflow the message and center its dismissal hint inside the frame.
+- Wrap notification text by terminal column so accented characters and wide filenames fit without breaking a character. Keep long status messages on their own footer row.
+- Use the active theme's information and error colors for status messages.
+- Translate the Log prompt's path label, scan methods, and completion hint into German. Use an available UTF-8 character locale when the requested locale is missing.
+
 ## 2.7.0
 
 - Keep delayed keyboard negotiation replies out of command input so F1 opens contextual help on startup.

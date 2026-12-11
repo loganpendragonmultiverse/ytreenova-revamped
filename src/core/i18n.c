@@ -733,7 +733,9 @@ void I18n_Init(void) {
     return;
 
   requested_locale_name = I18n_RequestedLocaleName();
-  setlocale(LC_ALL, "");
+  if (setlocale(LC_ALL, "") == NULL &&
+      setlocale(LC_CTYPE, "C.UTF-8") == NULL)
+    (void)setlocale(LC_CTYPE, "en_US.UTF-8");
   locale_name = I18n_CurrentLocaleName();
   if (!I18n_LocaleNameUsable(locale_name) &&
       I18n_LocaleNameUsable(requested_locale_name))
