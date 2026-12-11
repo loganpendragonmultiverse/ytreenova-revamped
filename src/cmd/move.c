@@ -130,6 +130,18 @@ static int MoveResolveConflict(ViewContext *ctx, const Statistic *stats,
   return callback(ctx, &request, mode_flags);
 }
 
+static Statistic *MoveResolveTargetStats(ViewContext *ctx, const char *path,
+                                          Statistic *source_stats) {
+  struct Volume *volume = Volume_GetByPath(ctx, path);
+
+  if (volume)
+    return &volume->vol_stats;
+  if (source_stats->tree &&
+      strncmp(source_stats->tree->name, path, strlen(source_stats->tree->name)) == 0)
+    return source_stats;
+  return NULL;
+}
+
 static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
                             const CopyRequest *request,
                             FileEntry **new_fe_ptr, BOOL *source_removed) {
@@ -152,10 +164,9 @@ static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
   int written;
 
   /* Context-Aware Variables */
-  struct Volume *target_vol = NULL;
   DirEntry *target_tree = NULL;
   Statistic *target_stats_ptr = NULL;
-  const Statistic *s = &ctx->active->vol->vol_stats;
+  Statistic *s = &ctx->active->vol->vol_stats;
 
   result = -1;
   *new_fe_ptr = fe_ptr;
@@ -183,32 +194,25 @@ static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
     }
   }
 
-  /* Identify Target Volume */
-  target_vol = Volume_GetByPath(ctx, to_path);
-  if (target_vol) {
-    target_tree = target_vol->vol_stats.tree;
-    target_stats_ptr = &target_vol->vol_stats;
-  } else {
-    /* Fallback to current if path matches current tree prefix, else NULL
-     * (external) */
-    if (strncmp(s->tree->name, to_path, strlen(s->tree->name)) == 0) {
-      target_tree = s->tree;
-      target_stats_ptr = s;
-    } else {
-      target_tree = NULL;
-      target_stats_ptr = NULL;
-    }
-  }
+  target_stats_ptr = MoveResolveTargetStats(ctx, to_path, s);
+  target_tree = target_stats_ptr ? target_stats_ptr->tree : NULL;
 
+  TransferArchiveDestination archive_target;
+  int archive_destination = TransferResolveArchiveDestination(
+      to_path, target_stats_ptr, &archive_target);
+  if (archive_destination < 0) {
+    MESSAGE(ctx, "Cannot inspect archive destination");
+    return -1;
+  }
   if ((s->log_mode != DISK_MODE && s->log_mode != USER_MODE) ||
-      (target_stats_ptr && target_stats_ptr->log_mode == ARCHIVE_MODE)) {
+      archive_destination == TRANSFER_DESTINATION_ARCHIVE) {
     int copy_dir_create_mode = dir_create_mode ? *dir_create_mode : 0;
     int copy_overwrite_mode = overwrite_mode ? *overwrite_mode : 0;
     CopyRequest copy_request = {to_file, dest_dir_entry, to_dir_path, FALSE,
                            &copy_dir_create_mode, &copy_overwrite_mode, cb,
                            choice_cb};
 
-    result = MoveCopyThenDelete(ctx, (Statistic *)s, fe_ptr, &copy_request,
+    result = MoveCopyThenDelete(ctx, s, fe_ptr, &copy_request,
                                 new_fe_ptr, source_removed);
     if (dir_create_mode)
       *dir_create_mode = copy_dir_create_mode;

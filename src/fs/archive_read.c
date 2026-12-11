@@ -48,8 +48,12 @@ unsigned int Archive_ProbeCapabilities(const char *archive_path) {
     return 0;
   }
 
+  int header_status = archive_read_next_header(reader, &entry);
+  if (header_status != ARCHIVE_OK && header_status != ARCHIVE_EOF) {
+    archive_read_free(reader);
+    return 0;
+  }
   capabilities = ARCHIVE_CAP_BROWSE | ARCHIVE_CAP_COPY_OUT;
-  (void)archive_read_next_header(reader, &entry);
   format_code = archive_format(reader);
   writer = archive_write_new();
   if (writer && format_code != 0 &&

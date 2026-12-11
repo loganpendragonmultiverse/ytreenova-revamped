@@ -245,3 +245,24 @@ FreeBSD source `58e797e5607ff5f26745d87be6893174408c5bf0` now has seven focused
 staged runtime/boundary passes, including Shift+F8, scroll, focus and resize.
 That is preliminary source-specific evidence, not final composed platform
 verification. Full integrated pytest and whole-tree cppcheck remain open.
+
+## Unlogged archive destination composition
+
+Reviewed source `f2d5b82938fde759a6baa9f0b8db545f673748a1` is integrated as
+`d557ec3`. Disk and archive Copy/Move share destination classification before
+any directory creation. Nested unlogged archive paths, original metadata,
+read-only/corrupt/special-file failures and actual logged cache ownership are
+covered by the unit ledger. Move source deletion remains conditional on an
+applied copy result.
+
+The composed source clean build passed; full AppState, resolver and overwrite
+comparison tests passed **844 tests in 97.98 seconds**
+(`/tmp/ytnova-resolver-integrated-focused.log`). `make qa-code-quality` passed
+(`/tmp/ytnova-resolver-integrated-quality.log`). Exact executable SHA256:
+`fb92625e11fd20aab59ac4ebf9a5ec9e9769f954fd9069c3a31e7c879113f4a6`.
+
+Live GitHub verification still shows protected main at `a88c008`, open blocked
+PR 6 at `5573a4b`, and unchanged v2.0.0 checksum/source asset digests. No remote
+branch, tag, release or catalog mutation has occurred. Generated conflict names,
+container coherence, F8 cross-volume close and final locale reconciliation are
+separate open gates; the entire file/archive family is not declared complete.

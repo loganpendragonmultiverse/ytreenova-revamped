@@ -107,29 +107,6 @@ static int CopyPrepareArchiveSourceDestination(CopyOperation *op,
       return -1;
     }
 
-    CopyResolveTargetContext(op, full_dest_path);
-    if (op->target.target_stats &&
-        op->target.target_stats->log_mode == ARCHIVE_MODE) {
-      if (CopyAssignPath(op->to_path, sizeof(op->to_path), full_dest_path) != 0) {
-        return -1;
-      }
-      op->path_copy = FALSE;
-      return 0;
-    }
-
-    {
-      DirEntry *tmp_dest_dir_entry = op->target.dest_dir_entry;
-      BOOL created = FALSE;
-
-      if (EnsureDirectoryExists(op->ctx, full_dest_path,
-                                op->target.target_tree, &created,
-                                &tmp_dest_dir_entry, op->dir_create_mode,
-                                op->choice_cb) == -1) {
-        return -1;
-      }
-      op->target.dest_dir_entry = tmp_dest_dir_entry;
-    }
-
     if (CopyAssignPath(op->to_path, sizeof(op->to_path), full_dest_path) != 0) {
       return -1;
     }
@@ -197,26 +174,6 @@ static int CopyApplyPathCopy(CopyOperation *op) {
     }
   }
 
-  CopyResolveTargetContext(op, op->to_path);
-  if (op->target.target_stats &&
-      op->target.target_stats->log_mode == ARCHIVE_MODE) {
-    return 0;
-  }
-
-  {
-    DirEntry *tmp_dest_dir_entry = op->target.dest_dir_entry;
-
-    if (EnsureDirectoryExists(
-            op->ctx, op->to_path,
-            op->target.target_tree ? op->target.target_tree
-                                   : op->source_stats->tree,
-            NULL, &tmp_dest_dir_entry, op->dir_create_mode,
-            op->choice_cb) == -1) {
-      return -1;
-    }
-    op->target.dest_dir_entry = tmp_dest_dir_entry;
-  }
-
   return 0;
 }
 
@@ -282,77 +239,8 @@ static int CopyPrepareArchiveSourceFile(CopyOperation *op,
 }
 
 #ifdef HAVE_LIBARCHIVE
-typedef struct CopyArchiveTarget {
-  char log_path[PATH_LENGTH + 1];
-  char root_path[PATH_LENGTH + 1];
-} CopyArchiveTarget;
-
-static int CopyResolveArchiveTarget(CopyOperation *op, CopyArchiveTarget *target) {
-  BOOL target_is_archive = FALSE;
-
-  target->root_path[0] = '\0';
-  target->log_path[0] = '\0';
-
-  if (op->target.target_stats &&
-      op->target.target_stats->log_mode == ARCHIVE_MODE) {
-    target_is_archive = TRUE;
-    (void)snprintf(target->log_path, sizeof(target->log_path), "%s",
-                   op->target.target_stats->log_path);
-    GetPath(op->target.target_stats->tree, target->root_path);
-    DEBUG_LOG("CopyFile archive destination via logged volume: %s",
-              target->log_path);
-  } else {
-    char archive_candidate[PATH_LENGTH + 1];
-    struct stat archive_stat;
-    size_t candidate_len;
-
-    if (CopyAssignPath(archive_candidate, sizeof(archive_candidate),
-                       op->to_path) != 0) {
-      return -1;
-    }
-    candidate_len = strlen(archive_candidate);
-    if (candidate_len > 1 &&
-        archive_candidate[candidate_len - 1] == FILE_SEPARATOR_CHAR) {
-      archive_candidate[candidate_len - 1] = '\0';
-    }
-
-    if (STAT_(archive_candidate, &archive_stat) == 0 &&
-        S_ISREG(archive_stat.st_mode)) {
-      struct archive *archive_probe = archive_read_new();
-
-      if (archive_probe) {
-        archive_read_support_filter_all(archive_probe);
-        archive_read_support_format_all(archive_probe);
-        DEBUG_LOG("CopyFile probing archive destination candidate: %s",
-                  archive_candidate);
-        if (archive_read_open_filename(archive_probe, archive_candidate, 10240) ==
-            ARCHIVE_OK) {
-          target_is_archive = TRUE;
-          (void)snprintf(target->log_path, sizeof(target->log_path), "%s",
-                         archive_candidate);
-          (void)snprintf(target->root_path, sizeof(target->root_path), "%s",
-                         archive_candidate);
-          DEBUG_LOG("CopyFile archive destination probe succeeded: %s",
-                    target->log_path);
-        } else {
-          DEBUG_LOG("CopyFile archive destination probe failed: %s",
-                    archive_candidate);
-        }
-        archive_read_free(archive_probe);
-      }
-    }
-  }
-
-  if (!target_is_archive) {
-    DEBUG_LOG("CopyFile destination treated as filesystem path: %s", op->to_path);
-    return 0;
-  }
-
-  return 1;
-}
-
 static BOOL CopyArchiveIsSameMember(const CopyOperation *op,
-                                    const CopyArchiveTarget *target,
+                                    const TransferArchiveDestination *target,
                                     const char *member) {
   struct stat source_container;
   struct stat target_container;
@@ -376,7 +264,7 @@ static BOOL CopyArchiveIsSameMember(const CopyOperation *op,
 }
 
 static int CopyArchiveConflict(CopyOperation *op,
-                                const CopyArchiveTarget *target,
+                                const TransferArchiveDestination *target,
                                 const char *member) {
   struct stat metadata;
   ArchiveEntryStatus status;
@@ -415,13 +303,62 @@ static int CopyArchiveConflict(CopyOperation *op,
 }
 #endif
 
+static BOOL CopyArchiveOwnerMatches(const Statistic *owner,
+                                     const TransferArchiveDestination *target) {
+  struct stat owner_identity;
+  struct stat target_identity;
+  char *canonical;
+  BOOL matches;
+
+  if (!owner || owner->log_mode != ARCHIVE_MODE || !owner->tree ||
+      stat(owner->log_path, &owner_identity) != 0 ||
+      stat(target->log_path, &target_identity) != 0 ||
+      owner_identity.st_dev != target_identity.st_dev ||
+      owner_identity.st_ino != target_identity.st_ino)
+    return FALSE;
+  canonical = realpath(owner->log_path, NULL);
+  matches = canonical && strcmp(canonical, target->log_path) == 0;
+  free(canonical);
+  return matches;
+}
+
+static void CopyBindArchiveOwner(CopyOperation *op,
+                                  const TransferArchiveDestination *target) {
+  struct Volume *volume;
+  struct Volume *next;
+
+  if (CopyArchiveOwnerMatches(op->target.target_stats, target))
+    return;
+  op->target.target_stats = NULL;
+  op->target.target_tree = NULL;
+  op->target.target_vol = NULL;
+  HASH_ITER(hh, op->ctx->volumes_head, volume, next) {
+    if (CopyArchiveOwnerMatches(&volume->vol_stats, target)) {
+      op->target.target_vol = volume;
+      op->target.target_stats = &volume->vol_stats;
+      op->target.target_tree = volume->vol_stats.tree;
+      return;
+    }
+  }
+}
+
 static int CopyTryArchiveDestination(CopyOperation *op) {
 #ifdef HAVE_LIBARCHIVE
-  CopyArchiveTarget target;
-  int resolved = CopyResolveArchiveTarget(op, &target);
+  TransferArchiveDestination target;
+  int resolved = TransferResolveArchiveDestination(
+      op->to_path, op->target.target_stats, &target);
 
-  if (resolved <= 0)
-    return resolved;
+  if (resolved < 0) {
+    MESSAGE(op->ctx, "Cannot inspect archive destination");
+    return -1;
+  }
+  if (resolved == TRANSFER_DESTINATION_FILESYSTEM)
+    return 0;
+  if (!(target.capabilities & ARCHIVE_CAP_ADD)) {
+    MESSAGE(op->ctx, "Archive destination does not support adding files");
+    return -1;
+  }
+  CopyBindArchiveOwner(op, &target);
   {
     char relative_path[PATH_LENGTH + 1];
     char archive_entry_path[PATH_LENGTH + 1];
@@ -433,27 +370,11 @@ static int CopyTryArchiveDestination(CopyOperation *op) {
     int archive_add_result;
     int source_stat_result;
 
-    if (strncmp(op->to_path, target.root_path, strlen(target.root_path)) == 0) {
-      char *ptr = op->to_path + strlen(target.root_path);
-      if (*ptr == FILE_SEPARATOR_CHAR)
-        ptr++;
-      if (CopyAssignPath(relative_path, sizeof(relative_path), ptr) != 0) {
-        return -1;
-      }
-    } else if (CopyAssignPath(relative_path, sizeof(relative_path), op->to_path) !=
-               0) {
-      return -1;
-    }
-
-    if (*relative_path) {
-      size_t rel_len = strlen(relative_path);
-      if (relative_path[rel_len - 1] == FILE_SEPARATOR_CHAR) {
-        relative_path[rel_len - 1] = '\0';
-      }
-    }
-
-    if (Path_Join(archive_entry_path, sizeof(archive_entry_path), relative_path,
-                  op->to_file) != 0) {
+    if (Path_Join(relative_path, sizeof(relative_path), target.member_directory,
+                    op->to_file) != 0 ||
+        Archive_ValidateInternalPath(relative_path, archive_entry_path,
+                                      sizeof(archive_entry_path)) != 0) {
+      MESSAGE(op->ctx, "Unsafe archive internal path requested");
       return -1;
     }
     {
@@ -748,6 +669,7 @@ CopyOutcome CopyFileDetailed(ViewContext *ctx, Statistic *statistic_ptr,
   }
 
 #ifdef HAVE_LIBARCHIVE
+  CopyResolveTargetContext(&op, op.to_path);
   int archive_result = CopyTryArchiveDestination(&op);
   if (archive_result < 0) {
     return archive_result == COPY_CONFLICT_ABORTED ? COPY_ABORTED : COPY_FAILED;

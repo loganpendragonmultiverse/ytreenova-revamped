@@ -455,7 +455,7 @@ Use a wildcard pattern such as `*.bak` or `copy-*` when you want ytnova to rewri
 Tagged copy/move uses the same target syntax as single-item copy/move.
 Pathcopy uses the same two-prompt target flow while preserving the selected file's path relative to the current volume root.
 Split mode may seed the inactive-panel directory as the default target, but you can still replace that default before the operation starts.
-Archive-backed copy/move keeps the same destination model even when extraction or archive-aware paths are involved.
+Archive-backed copy/move keeps the same destination model even when extraction or archive-aware paths are involved. Regular files can be copied or moved into writable archives whether logged or unlogged; append a member-directory path to target a nested location. Read-only or invalid archive destinations are rejected before overwrite decisions.
 Only real safety prompts may follow the name and destination prompts, such as overwrite/replace conflicts or creating a missing destination directory.
 Overwrite/replace conflicts show source and destination size/time facts when available so you can see whether the destination is newer/older or bigger/smaller before answering.
 These facts describe the original files or archive members. `Y` replaces one file, `N` skips it, `A` replaces all conflicts in the current batch, and `Q` or `Esc` aborts. `J` compares the exact pending pair and returns to the same unresolved decision, preserving names and tagged selection.

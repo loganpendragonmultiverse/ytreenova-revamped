@@ -513,7 +513,14 @@ static int PromptCopyMoveDestination(ViewContext *ctx,
       }
       target_vol = Volume_GetByPath(ctx, candidate_path);
     }
-    if (target_vol != NULL && target_vol->vol_stats.log_mode == ARCHIVE_MODE) {
+    TransferArchiveDestination archive_target;
+    int archive_destination = TransferResolveArchiveDestination(
+        candidate_path, target_vol ? &target_vol->vol_stats : NULL, &archive_target);
+    if (archive_destination < 0) {
+      MESSAGE(ctx, "Cannot inspect archive destination");
+      return -1;
+    }
+    if (archive_destination == TRANSFER_DESTINATION_ARCHIVE) {
       int copied_len = snprintf(to_path, PATH_LENGTH + 1, "%s", candidate_path);
       if (copied_len < 0 || copied_len >= PATH_LENGTH + 1) {
         MESSAGE(ctx, "Invalid destination path*\"%s\"*path too long", to_dir);
