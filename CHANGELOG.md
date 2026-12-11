@@ -7,6 +7,7 @@
 - Press `G` when copying a regular archive member to an existing filesystem filename to choose another name. If that new name is taken before publication, the conflict prompt returns with both existing entries intact.
 - Use `[` and `]` to change Compact file column widths and single-pane F7 file-list width. Reset Compact columns with `{` or `}` and the F7 list with `0`.
 - Keep the inactive F7 target after a shared-volume refresh, and select a surviving file if the previous target disappears. Follow the focused directory with the filesystem watcher when changing F7 panes.
+- Keep the focused volume and selection when closing F8 split view from the right pane while the two panes show different logged volumes.
 - Keep F1 working for comparison help while restoring compatibility with Cppcheck 2.13.
 - Keep recursive directory-comparison tags visible and associated with the active pane after refresh.
 - Preserve manually typed quotes, escapes, and shell operators when Tab is pressed in an Execute or Pipe command.

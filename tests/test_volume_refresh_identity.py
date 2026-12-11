@@ -264,3 +264,56 @@ def test_dual_preview_watcher_follows_active_volume_and_returns(tmp_path, ytnova
         _both(tui, "LEFT_WATCHED_PREVIEW", "RIGHT_WATCHED_PREVIEW")
     finally:
         tui.quit()
+
+
+@pytest.mark.parametrize("file_mode", [False, True])
+def test_f8_close_keeps_active_right_when_panel_volumes_differ(
+    tmp_path, ytnova_binary, file_mode
+):
+    left = tmp_path / "left-volume"
+    right = tmp_path / "right-volume"
+    branch = right / "branch"
+    left.mkdir()
+    branch.mkdir(parents=True)
+    (left / "left-item.txt").write_text("left volume")
+    for name in ("a_right.txt", "b_right.txt"):
+        (branch / name).write_text("right volume")
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(left))
+    try:
+        assert tui.wait_for_text("left-item.txt")
+        assert tui.send_and_wait_for_screen_change(Keys.F8)
+        assert tui.send_and_wait_for_screen_change(Keys.TAB)
+        assert tui.send_and_wait_for_screen_change(Keys.LOG)
+        assert tui.send_and_wait_for_condition(
+            Keys.CTRL_U + str(right) + Keys.ENTER,
+            lambda lines: any(line.startswith("Path:") and str(right) in line for line in lines),
+        )
+        assert tui.send_and_wait_for_condition(
+            Keys.DOWN,
+            lambda lines: any(line.startswith("Path:") and str(branch) in line for line in lines)
+        )
+        if file_mode:
+            assert tui.send_and_wait_for_condition(
+                Keys.ENTER, lambda lines: any("file view" in line for line in lines)
+            )
+            assert tui.send_and_wait_for_screen_change(Keys.DOWN)
+
+        assert tui.send_and_wait_for_condition(
+            Keys.F8,
+            lambda lines: any(line.startswith("Path:") and str(branch) in line for line in lines)
+            and all("left-item.txt" not in line for line in lines)
+            and any("b_right.txt" in line for line in lines)
+        ), "\n".join(tui.get_screen_dump())
+        if file_mode:
+            assert tui.send_and_wait_for_condition(
+                Keys.COPY, lambda lines: any(
+                    "COPY:" in line and "b_right.txt" in line for line in lines
+                )
+            ), "\n".join(tui.get_screen_dump())
+        else:
+            assert tui.send_and_wait_for_condition(
+                "M", lambda lines: any("MAKE DIRECTORY" in line for line in lines)
+            ), "\n".join(tui.get_screen_dump())
+        tui.send_keystroke(Keys.ESC)
+    finally:
+        tui.quit()

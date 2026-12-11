@@ -76,7 +76,7 @@ static void CaptureHelperPreview(PanelPreviewState *state, const char *file) {
   free(output.output);
 }
 
-const char *PreviewHelper_Path(ViewContext *ctx, YtreeNovaPanel *panel,
+const char *PreviewHelper_Path(const ViewContext *ctx, YtreeNovaPanel *panel,
                                const char *file) {
   const char *program = GetProfileValue(ctx, "PREVIEW_HELPER");
   PanelPreviewState state;

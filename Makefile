@@ -114,7 +114,8 @@ CODE_QUALITY_HOTSPOT_SCRIPT = scripts/report_code_quality_hotspots.py
 # Coverage build switch (for gcov/lcov-driven C coverage reports).
 COVERAGE    ?= 0
 ifeq ($(COVERAGE),1)
-    PROJECT_CFLAGS  += --coverage
+    # Keep function-entry and line counts consistent in GCC coverage reports.
+    PROJECT_CFLAGS  += --coverage -fno-inline
     PROJECT_LDFLAGS += --coverage
 endif
 

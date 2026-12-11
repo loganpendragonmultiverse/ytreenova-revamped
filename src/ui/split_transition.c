@@ -255,6 +255,21 @@ static BOOL ResetSplitStatsVisibility(ViewContext *ctx) {
          AppStateCommitPanelStatsVisibility(ctx->right, FALSE);
 }
 
+static BOOL KeepActiveVolumeOnSplitClose(ViewContext *ctx,
+                                         BOOL *preserve_left_file_state) {
+  BOOL promote_right = ctx->is_split_screen && ctx->left && ctx->right &&
+                       ctx->active == ctx->right &&
+                       ctx->left->vol != ctx->right->vol;
+  if (preserve_left_file_state)
+    *preserve_left_file_state =
+        !promote_right && ctx->left && ctx->left->file_selection_dir_path[0] &&
+        ctx->left->file_selection_name[0];
+
+  /* Preserve the active pane as a whole when the saved anchors belong to
+   * different logged volumes. State donation is only valid within a volume. */
+  return !promote_right || AppStateCommitSwapPanelPositions(ctx);
+}
+
 BOOL SplitTransition_SwapPanels(ViewContext *ctx, DirEntry *dir_entry) {
   if (!ctx || !dir_entry ||
       !AppStateValidatedDispatchSurface("surface.split-panel-position-swap") ||
@@ -293,7 +308,6 @@ BOOL SplitTransition_HandleFileWindowAction(ViewContext *ctx, YtreeNovaAction ac
                                           dir_entry->global_flag ||
                                           dir_entry->tagged_flag))
       return FALSE;
-
     if (!ctx->is_split_screen) {
       if (!AppStateCommitPanelFileAnchor(owner_panel, dir_entry))
         return FALSE;
@@ -302,9 +316,10 @@ BOOL SplitTransition_HandleFileWindowAction(ViewContext *ctx, YtreeNovaAction ac
         return FALSE;
     }
     CapturePanelSelectionAnchor(ctx, owner_panel, dir_entry);
-
     {
       BOOL closing_split = ctx->is_split_screen;
+      if (!KeepActiveVolumeOnSplitClose(ctx, NULL))
+        return FALSE;
       ViewFocus preserved_focus = AppStateResolveActivePanelFocus(ctx);
       BOOL donate_active_state =
           closing_split && ctx->active == ctx->right && ctx->left &&
@@ -513,10 +528,10 @@ BOOL SplitTransition_HandleDirWindowAction(ViewContext *ctx, YtreeNovaAction act
     {
       YtreeNovaPanel *closing_active = ctx->active;
       BOOL closing_split = ctx->is_split_screen;
+      BOOL preserve_left_file_state;
+      if (!KeepActiveVolumeOnSplitClose(ctx, &preserve_left_file_state))
+        return FALSE;
       BOOL donate_active_state = FALSE;
-      BOOL preserve_left_file_state =
-          ctx->left && ctx->left->file_selection_dir_path[0] != '\0' &&
-          ctx->left->file_selection_name[0] != '\0';
       int source_cursor_pos = ctx->right ? ctx->right->cursor_pos : 0;
       int source_disp_begin_pos = ctx->right ? ctx->right->disp_begin_pos : 0;
       int source_current_dir_entry =

@@ -1166,7 +1166,6 @@ int UI_ReadFilter(ViewContext *ctx) {
 
 void UI_HandleSort(ViewContext *ctx, DirEntry *dir_entry, Statistic *s,
                    int start_x) {
-  int c;
   int sort_kind = 0;
   int order = SORT_ASC;
   BOOL case_sensitive;
@@ -1178,7 +1177,7 @@ void UI_HandleSort(ViewContext *ctx, DirEntry *dir_entry, Statistic *s,
   DrawSortPrompt(ctx, TRUE, case_sensitive);
 
   do {
-    c = Getch(ctx);
+    int c = Getch(ctx);
     if (c < 0 || c == ESC)
       return;
     if (c == KEY_F(1)) {

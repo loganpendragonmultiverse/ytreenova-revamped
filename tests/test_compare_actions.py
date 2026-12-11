@@ -598,7 +598,11 @@ def test_f8_tree_compare_uses_inactive_panel_logged_root_default(ytnova_binary, 
     tui.send_keystroke(Keys.DOWN, wait=0.2)  # main_dir
     tui.send_keystroke(Keys.ENTER, wait=0.35)
     assert tui.wait_for_content("tree_diff.txt", timeout=1.0), _screen_text(tui)
-    tui.send_keystroke(Keys.F8, wait=0.4)
+    assert tui.send_and_wait_for_condition(
+        Keys.F8,
+        lambda lines: any(line.startswith("Path:") and other_root.name in line for line in lines)
+        and any("CURRENT FILE" in line for line in lines),
+    ), _screen_text(tui)
     _assert_file_tag_state(tui, "tree_diff.txt", False)
 
     tui.quit()

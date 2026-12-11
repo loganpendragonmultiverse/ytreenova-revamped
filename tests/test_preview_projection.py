@@ -31,7 +31,7 @@ BOOL AppStateCommitPanelGeneration(YtreeNovaPanel *panel) {
   (void)panel; generation_commits++; return TRUE;
 }
 void PreviewHelper_Clear(PanelPreviewState *state) { (void)state; }
-const char *PreviewHelper_Path(ViewContext *ctx, YtreeNovaPanel *panel,
+const char *PreviewHelper_Path(const ViewContext *ctx, YtreeNovaPanel *panel,
                                const char *file) { (void)ctx; (void)panel; return file; }
 void RenderFilePreview(ViewContext *ctx, WINDOW *window, char *path,
                        long *offset, int column) {

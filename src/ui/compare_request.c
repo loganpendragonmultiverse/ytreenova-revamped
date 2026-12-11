@@ -263,17 +263,17 @@ static void AdvanceComparePromptScope(CompareTargetPromptState *state,
 static BOOL HandleCompareTargetAction(ViewContext *ctx, YtreeNovaPanel *panel,
                                       int ch, const char *buffer, int max_len,
                                       int *cursor_pos, void *action_data) {
-  CompareTargetPromptState *state = action_data;
-
   (void)ctx;
   (void)panel;
   (void)max_len;
+
+#ifdef KEY_F
+  CompareTargetPromptState *state = action_data;
 
   if (!state || !state->request || !buffer)
     return FALSE;
 
   switch (ch) {
-#ifdef KEY_F
   case KEY_F(COMPARE_SCOPE_CYCLE_KEY):
     AdvanceComparePromptScope(state, state->request->target_path, cursor_pos);
     return TRUE;
@@ -288,10 +288,16 @@ static BOOL HandleCompareTargetAction(ViewContext *ctx, YtreeNovaPanel *panel,
         NextCompareTagResult(state->request->tag_result);
     UpdateCompareTargetPromptLabel(state);
     return TRUE;
-#endif
   default:
     return FALSE;
   }
+#else
+  (void)ch;
+  (void)buffer;
+  (void)cursor_pos;
+  (void)action_data;
+  return FALSE;
+#endif
 }
 
 static BOOL RememberCompareOptions(const ViewContext *ctx) {

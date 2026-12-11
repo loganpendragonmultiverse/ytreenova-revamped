@@ -716,6 +716,7 @@ def test_f9_applications_menu_launches_entries_and_returns_without_pause(tmp_pat
     config_dir = root / ".config" / "ytnova"
     root.mkdir()
     config_dir.mkdir(parents=True)
+    (root / ".ytnova").write_text("[GLOBAL]\nCONFIRMQUIT=0\n", encoding="utf-8")
     (root / "seed.txt").write_text("seed", encoding="utf-8")
     (config_dir / "applications.conf").write_text(
         "# label | prompt | command\n"
@@ -750,5 +751,10 @@ def test_f9_applications_menu_launches_entries_and_returns_without_pause(tmp_pat
             timeout=2.0,
             poll_interval=0.05,
         ), get_screen_text(tui)
+        tui.send_keystroke(Keys.QUIT)
+        assert tui.wait_for_exit()
+        tui.child.close()
+        assert tui.child.exitstatus == 0
+        assert tui.child.signalstatus is None
     finally:
         tui.quit()
