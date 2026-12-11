@@ -881,7 +881,7 @@ static BOOL TryLogSelectedDiskArchive(ViewContext *ctx, const DirEntry *dir_entr
              .file;
   if (!file || !S_ISREG(file->stat_struct.st_mode) ||
       !GetFileNamePath(file, path) || stat(path, &input) != 0 ||
-      !S_ISREG(input.st_mode) ||
+      !S_ISREG(input.st_mode) || input.st_size == 0 ||
       !(Archive_ProbeCapabilities(path) & ARCHIVE_CAP_BROWSE))
     return FALSE;
 

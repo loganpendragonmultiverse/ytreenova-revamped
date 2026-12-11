@@ -70,3 +70,19 @@ def test_archive_suggestion_keeps_suffix_at_name_limit(tmp_path, ytnova_binary):
         )
     finally:
         tui.quit()
+
+
+def test_enter_on_empty_file_keeps_disk_view(tmp_path, ytnova_binary):
+    plain_file = tmp_path / "empty.txt"
+    plain_file.touch()
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
+    try:
+        assert tui.send_and_wait_for_condition(
+            Keys.ENTER, lambda lines: "file view" in footer_text_from_lines(lines)
+        )
+        assert tui.send_and_wait_for_screen_change(Keys.ENTER)
+        paths = [line for line in tui.get_screen_dump() if line.startswith("Path:")]
+        assert paths and all(plain_file.name not in line for line in paths)
+    finally:
+        tui.quit()

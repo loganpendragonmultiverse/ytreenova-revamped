@@ -1,4 +1,4 @@
-/* Auto-generated from etc\help\f1.en.md, etc\help\f1.de.md by scripts/generate_help_assets.py. */
+/* Auto-generated from etc/help/f1.en.md, etc/help/f1.de.md by scripts/generate_help_assets.py. */
 #include <stddef.h>
 
 typedef struct {
