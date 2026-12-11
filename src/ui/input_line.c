@@ -180,7 +180,7 @@ typedef struct {
   BOOL restore_insert_flag;
   BOOL saved_insert_flag;
   BOOL insert_flag;
-  BOOL replace_filter_prefill;
+  BOOL replace_prefill_on_type;
   BOOL accept_special_term;
   BOOL browse_file_parent;
   BOOL mode_octal_entry;
@@ -542,6 +542,7 @@ static BOOL PromptSessionHandleActionKey(PromptSession *session) {
           strncpy(session->buffer, path, session->max_len - 1);
           session->buffer[session->max_len - 1] = '\0';
           session->p = StrVisualLength(session->buffer);
+          session->replace_prefill_on_type = FALSE;
         }
       }
       PromptSessionRefreshBackground(session);
@@ -577,10 +578,10 @@ static BOOL PromptSessionHandlePrintableKey(PromptSession *session) {
   if (ch < ' ' || ch > '~')
     return FALSE;
 
-  if (session->replace_filter_prefill) {
+  if (session->replace_prefill_on_type) {
     session->buffer[0] = '\0';
     session->p = 0;
-    session->replace_filter_prefill = FALSE;
+    session->replace_prefill_on_type = FALSE;
   }
 
   if (session->date_overwrite_edit) {
@@ -688,7 +689,8 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
   session.overwrite_edit = (session.mode_edit || session.date_overwrite_edit);
   session.saved_insert_flag = insert_flag;
   session.insert_flag = insert_flag;
-  session.replace_filter_prefill = history_type == HST_FILTER;
+  session.replace_prefill_on_type = history_type == HST_FILTER ||
+                                    (options && options->replace_prefill_on_type);
   session.mode_type = '-';
   if (options != NULL) {
     session.help_callback = options->help_callback;
@@ -799,7 +801,7 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
     if (PromptSessionHandleNavigationKey(&session) ||
         PromptSessionHandleDeletionKey(&session) ||
         PromptSessionHandleHistoryKey(&session)) {
-      session.replace_filter_prefill = FALSE;
+      session.replace_prefill_on_type = FALSE;
       if (session.accept_special_term)
         break;
       continue;

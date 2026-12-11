@@ -665,6 +665,58 @@ def test_archive_directory_accepts_suffix_without_recursive_prompt(ytnova_binary
         tui.quit()
 
 
+def test_archive_directory_accepts_suggested_name(ytnova_binary, tmp_path):
+    root = tmp_path / "archive-suggested-name"
+    source = root / "leaf"
+    source.mkdir(parents=True)
+    entry = source / "source.txt"
+    entry.write_text("payload", encoding="utf-8")
+    destination = source / f"{source.name}.tar"
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    try:
+        tui.send_keystroke(Keys.DOWN)
+        tui.send_keystroke("Z")
+        assert tui.wait_for_content(destination.name)
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_condition(
+            lambda _lines: destination.is_file() and tarfile.is_tarfile(destination),
+            timeout=5.0,
+            description="archive created using the suggested name",
+        )
+        with tarfile.open(destination) as archive:
+            assert any(Path(name).name == entry.name for name in archive.getnames())
+    finally:
+        tui.quit()
+
+
+def test_archive_packages_tagged_files_only(ytnova_binary, tmp_path):
+    root = tmp_path / "archive-tagged-only"
+    root.mkdir()
+    selected = ["a.txt", "b.txt"]
+    for name in selected + ["c.txt"]:
+        (root / name).write_text(name, encoding="utf-8")
+    destination = root / "tagged.zip"
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    try:
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_content(selected[0])
+        tui.send_keystroke("tt")
+        tui.send_keystroke("Z")
+        assert tui.wait_for_content("Create archive:")
+        tui.child.send(f"{destination}\r")
+        assert tui.wait_for_condition(
+            lambda _lines: _zip_names_if_ready(destination) == selected,
+            timeout=5.0,
+            description="archive contains exactly the tagged files",
+        )
+        for name in selected:
+            assert _zip_read_text(destination, name) == name
+    finally:
+        tui.quit()
+
+
 def test_archive_recursive_prompt_cancel_restores_tree_footer(ytnova_binary, tmp_path):
     root = tmp_path / "cancel-recursion"
     child = root / "child"

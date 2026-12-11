@@ -610,22 +610,23 @@ static BOOL ArchiveNameIsSuffixOnly(const char *name) {
          !strcasecmp(name, ".txz") || !strcasecmp(name, ".zip");
 }
 
-static int ExpandArchiveDestinationSuffix(char *destination, size_t capacity,
-                                          const PathList *source) {
+static const char *ArchiveSourceDirectoryName(const PathList *source) {
   struct stat source_info;
-  char expanded[PATH_LENGTH + 1];
   const char *source_name;
-  int written;
 
-  if (!ArchiveNameIsSuffixOnly(destination) || !source || source->next ||
-      lstat(source->path, &source_info) != 0 || !S_ISDIR(source_info.st_mode))
-    return 0;
+  if (!source || source->next || lstat(source->path, &source_info) != 0 ||
+      !S_ISDIR(source_info.st_mode))
+    return NULL;
   source_name = strrchr(source->path, FILE_SEPARATOR_CHAR);
   source_name = source_name ? source_name + 1 : source->path;
-  if (!*source_name)
-    return 0;
+  return *source_name ? source_name : NULL;
+}
 
-  written = snprintf(expanded, sizeof(expanded), "%s%s", source_name, destination);
+static int SetArchiveDestinationName(char *destination, size_t capacity,
+                                     const char *source_name, const char *suffix) {
+  char expanded[PATH_LENGTH + 1];
+  int written = snprintf(expanded, sizeof(expanded), "%s%s", source_name, suffix);
+
   if (written < 0 || (size_t)written >= sizeof(expanded) ||
       (size_t)written >= capacity)
     return -1;
@@ -636,6 +637,7 @@ static int ExpandArchiveDestinationSuffix(char *destination, size_t capacity,
 int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload) {
   char destination_input[PATH_LENGTH + 1];
   char destination_path[PATH_LENGTH + 1];
+  const char *source_name;
   const char *filename = NULL;
   int input_result;
   PromptHelpTopic help_topic = PROMPT_HELP_CREATE_ARCHIVE;
@@ -643,6 +645,7 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
       .help_callback = ShowPromptHelpCallback,
       .help_data = &help_topic,
       .browse_file_parent = TRUE,
+      .replace_prefill_on_type = TRUE,
   };
   struct stat dest_stat;
   int prompt_written;
@@ -653,16 +656,20 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
   if (!payload->original_source_list)
     return -1;
 
+  source_name = ArchiveSourceDirectoryName(payload->original_source_list);
   destination_input[0] = '\0';
+  if (source_name)
+    (void)SetArchiveDestinationName(destination_input, PATH_LENGTH, source_name,
+                                    ".tar");
   input_result = UI_ReadStringWithPromptOptions(
-      ctx, ctx->active,
-      "Create archive: name with suffix (e.g. backup.tar.gz or backup.zip)",
-      destination_input, PATH_LENGTH, HST_FILE, &options);
+      ctx, ctx->active, "Create archive: name with suffix", destination_input,
+      PATH_LENGTH, HST_FILE, &options);
   if (input_result != CR || destination_input[0] == '\0')
     return 1;
 
-  if (ExpandArchiveDestinationSuffix(destination_input, sizeof(destination_input),
-                                     payload->original_source_list) != 0) {
+  if (source_name && ArchiveNameIsSuffixOnly(destination_input) &&
+      SetArchiveDestinationName(destination_input, sizeof(destination_input),
+                                source_name, destination_input) != 0) {
     UI_ShowStatusLineError(ctx, "Archive name is too long");
     return -1;
   }

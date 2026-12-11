@@ -309,7 +309,7 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 * **Presentation and scope**: `1..9 view` changes the panel presentation. `0` does nothing on filesystem volumes. `Filter`, `Showall`, `Global`, and `Jump` change which projected file set or visible subset you are inspecting.
 * **Filesystem changes**: `Attributes`, `Rename`, `Delete`, `Makedir`, and `New File` change metadata or create/remove entries. `Log` adds or reloads a logged root.
 * **Working-set control**: `Tag`, `Untag`, and `I` / `Invert Tags` define the set that later bulk commands consume. `I` flips tags only on filter-matching visible files in the selected directory.
-* **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command.
+* **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command. For a single directory, `Archive` suggests an editable `directory.tar` filename.
 * **Cross-surface actions**: `Compare` hands off to the compare flow, `Execute` runs a shell command with the current path, `Volume` switches logged volumes, `Dotfiles` toggles hidden entries, and `Quit` leaves ytnova.
 
 ## topic:file
@@ -611,7 +611,7 @@ Archive format support depends on the chosen suffix.
 
 Use `Tab` to complete the path or `F2` to choose a parent directory. Enter the archive filename after choosing the directory.
 
-When the selected directory contains subdirectories, choose whether to include them. For a single selected directory, entering only a supported suffix uses that directory’s name as the archive basename.
+When the selected directory contains subdirectories, choose whether to include them. For a single selected directory, accept the suggested `directory.tar` with `Enter`, type a replacement, or move the cursor to edit it. Entering only a supported suffix uses the directory’s name with that format.
 Archive creation picks the tagged set first because tagging is the normal way to build a custom archive batch.
 
 ## topic:output

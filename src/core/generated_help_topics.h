@@ -212,7 +212,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "create-archive",
         "Create Archive Help",
         "prompt.create-archive",
-        "Enter the new archive path and press `Enter`.\nYtreeNova archives tagged files first. If no files are tagged, it archives the current selection.\nA selected directory with subdirectories offers a choice to include them. When archiving a single directory, you can enter just the suffix to use the directory’s name.\nThe filename suffix chooses the archive format, subject to installed libarchive support.\n`Up` reuses an earlier path.\n`Tab` completes the path. `F2` chooses a parent directory in the [directory picker](topic:f2-picker). Type the archive filename after choosing the directory.\n`Esc` cancels.",
+        "Enter the new archive path and press `Enter`.\nYtreeNova archives tagged files first. If no files are tagged, it archives the current selection.\nA selected directory with subdirectories offers a choice to include them. For a single directory, press `Enter` to accept the suggested `directory.tar` name. Type to replace it, use the arrow keys to edit it, or enter just a suffix to use the directory’s name with a different format.\nThe filename suffix chooses the archive format, subject to installed libarchive support.\n`Up` reuses an earlier path.\n`Tab` completes the path. `F2` chooses a parent directory in the [directory picker](topic:f2-picker). Type the archive filename after choosing the directory.\n`Esc` cancels.",
     },
     {
         "output",
@@ -499,7 +499,7 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "create-archive",
         "Archiv erstellen",
         "prompt.create-archive",
-        "Gib den Pfad des neuen Archivs ein und drücke `Enter`.\nYtreeNova archiviert zuerst markierte Dateien. Sind keine Dateien markiert, archiviert es die aktuelle Auswahl.\nEin ausgewähltes Verzeichnis wird rekursiv aufgenommen.\nDie Dateiendung wählt das Archivformat, soweit die installierte libarchive es unterstützt.\n`Up` verwendet einen früheren Pfad.\n`Tab` vervollständigt den Pfad. `F2` wählt das Zielverzeichnis in der [Verzeichnisauswahl](topic:f2-picker). Gib danach den Archivdateinamen ein.\n`Esc` bricht ab.",
+        "Gib den Pfad des neuen Archivs ein und drücke `Enter`.\nYtreeNova archiviert zuerst markierte Dateien. Sind keine Dateien markiert, archiviert es die aktuelle Auswahl.\nEnthält das ausgewählte Verzeichnis Unterverzeichnisse, kannst du wählen, ob sie aufgenommen werden. Bei einem einzelnen Verzeichnis bestätigt `Enter` den vorgeschlagenen Namen `verzeichnis.tar`. Tippen ersetzt den Namen. Mit den Pfeiltasten kannst du ihn bearbeiten. Gib nur eine Endung ein, um das Verzeichnis mit einem anderen Format zu archivieren.\nDie Dateiendung wählt das Archivformat, soweit die installierte libarchive es unterstützt.\n`Up` verwendet einen früheren Pfad.\n`Tab` vervollständigt den Pfad. `F2` wählt das Zielverzeichnis in der [Verzeichnisauswahl](topic:f2-picker). Gib danach den Archivdateinamen ein.\n`Esc` bricht ab.",
     },
     {
         "output",
