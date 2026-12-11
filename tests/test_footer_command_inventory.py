@@ -69,28 +69,28 @@ def _assert_archive_file_commands(footer, *, read_only):
     assert "1..0 file view" in footer, footer
     for command in ("copy", "filter", "hex", "invert", "output", "pipe", "view", "pathcopy"):
         assert command in footer, footer
-    for unsupported in ("attributes", "edit", "newfile", "xecute", "z/^z"):
+    for unsupported in ("attributes", "edit", "newfile", "xecute", "z/ctrl+z"):
         assert unsupported not in footer, footer
     if read_only:
         assert "readonly" in footer and "commands" not in footer, footer
-        assert "delete" not in footer and "rename" not in footer and "m/^n" not in footer
+        assert "delete" not in footer and "rename" not in footer and "m/ctrl+n" not in footer
     else:
         assert "commands" in footer and "readonly" not in footer, footer
-        assert "delete" in footer and "rename" in footer and "m/^m" in footer
+        assert "delete" in footer and "rename" in footer and "m/ctrl+m" in footer
 
 
 def _assert_archive_preview_commands(footer, *, read_only):
     assert "preview" in footer, footer
     for command in ("copy", "filter", "invert", "output", "view", "pathcopy"):
         assert command in footer, footer
-    for unsupported in ("attributes", "edit", "newfile", "xecute", "z/^z"):
+    for unsupported in ("attributes", "edit", "newfile", "xecute", "z/ctrl+z"):
         assert unsupported not in footer, footer
     if read_only:
         assert "readonly" in footer and "commands" not in footer, footer
-        assert "delete" not in footer and "rename" not in footer and "m/^n" not in footer
+        assert "delete" not in footer and "rename" not in footer and "m/ctrl+n" not in footer
     else:
         assert "commands" in footer and "readonly" not in footer, footer
-        assert "delete" in footer and "rename" in footer and "m/^m" in footer
+        assert "delete" in footer and "rename" in footer and "m/ctrl+m" in footer
 
 
 def test_filesystem_directory_file_and_preview_commands(ytnova_binary, tmp_path):
@@ -108,12 +108,12 @@ def test_filesystem_directory_file_and_preview_commands(ytnova_binary, tmp_path)
 
         assert tui.send_and_wait_for_screen_change(Keys.ENTER, timeout=2.0)
         file_footer = _footer_text(tui)
-        for command in ("attributes", "edit", "newfile", "xecute", "z/^z"):
+        for command in ("attributes", "edit", "newfile", "xecute", "z/ctrl+z"):
             assert command in file_footer, file_footer
 
         assert tui.send_and_wait_for_screen_change(Keys.F7, timeout=2.0)
         preview_footer = _footer_text(tui)
-        for command in ("attributes", "edit", "newfile", "xecute", "z/^z"):
+        for command in ("attributes", "edit", "newfile", "xecute", "z/ctrl+z"):
             assert command in preview_footer, preview_footer
         for excluded in ("hex", "log", "volume", "sort"):
             assert excluded not in preview_footer, preview_footer

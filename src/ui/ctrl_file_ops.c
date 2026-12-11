@@ -1410,7 +1410,7 @@ static BOOL HandleTaggedCommandDispatchAction(
   case ACTION_CMD_TAGGED_P:
     if (!FileTags_IsMatchingTaggedFiles(ctx)) {
     } else if (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE) {
-      UI_Message(ctx, "^P is not available in archive mode");
+      UI_Message(ctx, "Ctrl+P is not available in archive mode");
     } else {
       char filepath[PATH_LENGTH + 1] = {0};
       *need_dsp_help_ptr = TRUE;
@@ -1480,7 +1480,7 @@ static BOOL HandleTaggedCommandDispatchAction(
       MESSAGE(ctx, "No tagged files");
     } else if (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE &&
                ctx->view_mode != ARCHIVE_MODE) {
-      MESSAGE(ctx, "^S is not available in archive mode");
+      MESSAGE(ctx, "Ctrl+S is not available in archive mode");
     } else {
       char *command_line;
       char search_pattern[256];
@@ -1542,7 +1542,7 @@ static BOOL HandleTaggedCommandDispatchAction(
     if (!FileTags_IsMatchingTaggedFiles(ctx)) {
     } else if (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE &&
                ctx->view_mode != ARCHIVE_MODE) {
-      UI_Message(ctx, "^X is not available in archive mode");
+      UI_Message(ctx, "Ctrl+X is not available in archive mode");
     } else {
       char *command_line;
 

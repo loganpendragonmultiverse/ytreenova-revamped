@@ -46,7 +46,7 @@ contexts: none
 
 #### Control-key notation
 
-`C-<chr>` means hold the Control key while typing `<chr>`. For example, `C-f` means hold Control and type `f`.
+`Ctrl+<key>` means hold the Control key while typing that key. For example, `Ctrl+F` means hold Control and type `f`.
 
 ## topic:enhanced-keyboard-input
 
@@ -57,11 +57,11 @@ contexts: none
 
 #### Optional Kitty keyboard protocol
 
-YtreeNova uses the kitty keyboard protocol when the active terminal path supports it. This lets YtreeNova tell `C-m` from Enter, so `C-m` moves tagged files.
+YtreeNova uses the kitty keyboard protocol when the active terminal path supports it. This lets YtreeNova tell `Ctrl+M` from Enter, so `Ctrl+M` moves tagged files.
 
 To enable this in Kitty, add `keyboard_protocol kitty` to `~/.config/kitty/kitty.conf` and restart Kitty. Other terminals that support the protocol work too. If you use a multiplexer or remote session, it must pass the protocol through unchanged.
 
-Without protocol support, YtreeNova silently uses `C-n` to move tagged files.
+Without protocol support, YtreeNova silently uses `Ctrl+N` to move tagged files.
 
 ## topic:list-jump
 
@@ -116,7 +116,7 @@ Surface-specific details still belong to the relevant mode or prompt topic.
 #### Footer space
 
 The footer is authoritative for the active command map. `commands.conf` may change bindings and labels, so use the footer for the exact active keys.
-When the footer is truncated in small terminal windows, use `C--` to reduce the terminal text size or `C-+` to increase it.
+When the footer is truncated in small terminal windows, use `Ctrl+-` to reduce the terminal text size or `Ctrl++` to increase it.
 
 ## topic:tagged
 
@@ -140,7 +140,7 @@ You can build a set, act on it, narrow it, then clear or invert it.
 * **Tag** and **Untag**: Add or remove the current row from the working set.
 * **`I` / Invert Tags**: Flip tag state only for matching visible rows in the active list. Directory mode limits the action to the selected directory; Showall and Global limit it to their current result sets.
 * **Filter**: Press `F`, then `Tab` to switch the current file-list scope between all rows and tagged-only rows without changing tag state.
-* **Copy tagged** and **Move tagged**: Send the whole tagged set to one destination. Move tagged uses `C-m` when the protocol is available and `C-n` otherwise.
+* **Copy tagged** and **Move tagged**: Send the whole tagged set to one destination. Move tagged uses `Ctrl+M` when the protocol is available and `Ctrl+N` otherwise.
 * **View tagged**: Open the tagged files one after another. In the internal viewer, `n`/`p` change file, `Space`/page keys scroll only the current file, and `/`/`?` move between tagged-search hits in that file. `TAGGEDVIEWER=external` keeps pager-native search and hit navigation.
 * **Search tagged**: Search only the tagged files, then untag non-matches.
 * **Archive**: Archive the tagged set first. When nothing is tagged, archive falls back to the current selection.
@@ -154,7 +154,7 @@ contexts: viewer.tagged
 
 #### Overview
 
-Use `n` and `p` for files, page keys and `Space` within the current file, and `/` or `?` for tagged-search hits. `C-s` searches the tagged list outside the viewer.
+Use `n` and `p` for files, page keys and `Space` within the current file, and `/` or `?` for tagged-search hits. `Ctrl+S` searches the tagged list outside the viewer.
 
 #### Navigation scopes
 
@@ -234,7 +234,7 @@ Conflicting commands move to uppercase or another safe key.
 #### Navigation remap
 
 With `VI_KEYS=1`, lowercase `h`, `j`, `k`, and `l` become `Left`, `Down`, `Up`, and `Right`.
-`C-u` and `C-d` become page up and page down.
+`Ctrl+U` and `Ctrl+D` become page up and page down.
 
 #### Command collisions
 
@@ -341,7 +341,7 @@ It owns file navigation, file-scoped commands, tagged actions, and export entry 
 * **Working-set control**: `Tag`, `Untag`, `Tag all`, `Untag all`, and `I` / `Invert Tags` build or clear the set that later bulk commands consume. `I` flips tags only on matching visible files in the active list; Showall and Global limit it to their current result sets.
 * **List control**: `Filter`, `Sort`, `Jump`, and `Dotfiles` change how the current file list is projected. The filter prompt still owns the tagged-only scope toggle on `Tab`.
 * **Metadata and creation**: `Attributes`, `Rename`, `Delete`, and `New File` edit file state. `Log` opens `Log Path:` prefilled with the selected path; it accepts directories and recognized archive files only.
-* **Output and shell handoff**: `Output`, `Pipe`, `Execute`, and `Archive` export the current file or tagged set. `Execute` expands the prefilled `{}` path, and `C-x` reruns the command once per tagged file.
+* **Output and shell handoff**: `Output`, `Pipe`, `Execute`, and `Archive` export the current file or tagged set. `Execute` expands the prefilled `{}` path, and `Ctrl+X` reruns the command once per tagged file.
 * **Cross-surface actions**: `Compare` enters the compare flow, `Search tagged` narrows the tagged set by content, `Volume` switches logged volumes, and `Quit` exits ytnova.
 
 ## topic:archive-dir
@@ -748,14 +748,14 @@ The preview owns scrolling while the underlying selection still owns the file ta
 
 #### Preview navigation
 
-* **Two scopes stay active**: the underlying file selection still moves with `Up`, `Down`, `PgUp`, `PgDn`, `Home`, and `End`, while the preview buffer scrolls with `Shift-Up/Shift-Down`, `C-p/C-n`, `Shift-PgUp/Shift-PgDn`, and `Shift-Home/Shift-End`.
-* **Leaving preview**: `F7` or `Esc` returns to the suspended directory/file surface without discarding its current selection.
+* **Two scopes stay active**: the underlying file selection still moves with `Up`, `Down`, `PgUp`, `PgDn`, `Home`, and `End`, while the preview buffer scrolls with `Shift-Up/Shift-Down`, `Ctrl+P/Ctrl+N`, `Shift-PgUp/Shift-PgDn`, and `Shift-Home/Shift-End`.
+* **Leaving preview**: `F7` removes preview without discarding the file selection. `Esc` removes the most recently added preview or split layer.
 - **Composed preview**: `F7` and `F8` compose in either order. Default framed previews are stacked; `o` changes orientation, `Tab` focuses the other preview, and `Shift+F8` swaps complete panels. Uppercase `O` keeps selected-file Output, and configured user commands take precedence. `F5` refreshes both caches. `F7` removes preview, `F8` removes split, and `Esc` removes the latest layer. Each pane keeps its own target and viewport. Ordinary single-preview `Tab` stays in its pane. Archive extraction is capped at 64 MiB per member and caches are removed on exit.
 
 #### Preview command families
 
 * **File-mode command reuse**: Preview keeps the file-focused command family available: `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Invert Tags`, `Compare`, `Move`, `New File`, `Rename`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump`, and `Dotfiles`.
-* **Tagged and bulk behavior**: `C-k` still copies the tagged set, and `C-s` still runs Search Tagged without leaving preview.
+* **Tagged and bulk behavior**: `Ctrl+C` copies the tagged set, and `Ctrl+S` still runs Search Tagged without leaving preview.
 * **Applications handoff**: `F9` opens the Applications menu from preview without closing preview first.
 
 ## topic:f8

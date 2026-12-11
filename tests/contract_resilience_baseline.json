@@ -15436,8 +15436,8 @@
     {
       "disposition": "out_of_scope",
       "evidence": "assert \"### Long form\" not in _read_help_source(path)",
-      "id": "exact-prose-assertion:tests/test_help_source_schema.py:289:011606eaab925b54",
-      "line": 289,
+      "id": "exact-prose-assertion:tests/test_help_source_schema.py:290:3378f57764858ae2",
+      "line": 290,
       "owner": "geometry and presentation remediation",
       "path": "tests/test_help_source_schema.py",
       "pattern_id": "exact-prose-assertion",
