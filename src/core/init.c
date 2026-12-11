@@ -83,7 +83,7 @@ extern int RuntimePort_MainInit(ViewContext *ctx, const char *configuration_file
 extern void RuntimePort_MainSetProfileValue(const ViewContext *ctx, char *name,
                                             const char *value);
 extern int RuntimePort_MainLogDisk(ViewContext *ctx, YtreeNovaPanel *panel,
-                                   char *path);
+                                   const char *path);
 extern int RuntimePort_MainSetFilter(const char *filter_spec, Statistic *s);
 extern void RuntimePort_MainRecalculateSysStats(ViewContext *ctx, Statistic *s);
 extern int RuntimePort_MainHandleDirWindow(ViewContext *ctx,

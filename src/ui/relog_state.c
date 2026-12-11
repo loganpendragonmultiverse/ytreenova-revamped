@@ -233,7 +233,7 @@ BOOL Relog_Restore(ViewContext *ctx, const RelogSnapshot *snapshot,
     return FALSE;
   unsigned int generation_before = volume->volume_generation;
   for (size_t index = 0; index < 2; ++index) {
-    YtreeNovaPanel *panel = snapshot->panes[index].panel;
+    const YtreeNovaPanel *panel = snapshot->panes[index].panel;
     if (panel && ((panel != ctx->left && panel != ctx->right) || panel->vol != volume))
       return FALSE;
   }

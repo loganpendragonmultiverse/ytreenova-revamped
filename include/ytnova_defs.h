@@ -1026,7 +1026,7 @@ typedef struct {
               const char *history_file);
   void (*set_profile_value)(const ViewContext *ctx, char *name,
                             const char *value);
-  int (*log_disk)(ViewContext *ctx, YtreeNovaPanel *panel, char *path);
+  int (*log_disk)(ViewContext *ctx, YtreeNovaPanel *panel, const char *path);
   int (*set_filter)(const char *filter_spec, Statistic *s);
   void (*recalculate_sys_stats)(ViewContext *ctx, Statistic *s);
   int (*handle_dir_window)(ViewContext *ctx, const DirEntry *start_dir_entry);

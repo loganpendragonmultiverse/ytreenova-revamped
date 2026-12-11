@@ -169,7 +169,7 @@ void RuntimePort_MainSetProfileValue(const ViewContext *ctx, char *name,
   SetProfileValue(ctx, name, value);
 }
 
-int RuntimePort_MainLogDisk(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
+int RuntimePort_MainLogDisk(ViewContext *ctx, YtreeNovaPanel *panel, const char *path) {
   return LogDisk(ctx, panel, path);
 }
 
