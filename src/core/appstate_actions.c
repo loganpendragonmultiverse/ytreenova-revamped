@@ -31,7 +31,8 @@ static const char *const kAppStateDiffHarnessSnapshotRegions5[] = {
   "render/projection/invalidation state"
 };
 static const char *const kAppStateDiffHarnessTransitionIds5[] = {
-  "transition.keybinding.preview-state"
+  "transition.keybinding.preview-state",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateDiffHarnessOwnerFieldRefs5[] = {
   "ctx.active",
@@ -300,6 +301,34 @@ static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceS
 };
 static const char *const kAppStateActionCoverageGenerationDomainRefs21[] = {"target.modal-command.session"};
 static const char *const kAppStateActionCoverageMigrationNotes21[] = {"Preview layer and pane inspection mutations pass through the canonical preview owner."};
+static const char *const kAppStateTransitionWriteSet12[] = {
+  "volume.dir_tree",
+  "volume.logged_state",
+  "volume.volume_generation",
+  "volume.payload_cache",
+  "ctx.volumes_head",
+  "ctx.command_state",
+  "ctx.view_mode",
+  "ctx.dir_mode",
+  "ctx.layout",
+  "ctx.window_handles",
+  "panel.volume_key",
+  "panel.restore_snapshot",
+  "panel.panel_generation",
+  "panel.file_selection_key",
+  "panel.file_display_state",
+  "panel.file_viewport_origin",
+  "panel.focus_shape",
+  "panel.tree_selection_key",
+  "panel.tree_cursor_pos",
+  "panel.tree_viewport_origin",
+  "panel.preview_state",
+};
+
+static const char *const kAppStateTransitionSideEffects12[] = {
+  "Accepted log requests may scan filesystem/archive metadata; cancelling the path prompt performs no scan or filesystem mutation.",
+};
+
 static const char *const kAppStateTransitionWriteSet11[] = {
   "ctx.active",
   "ctx.modal_state",
@@ -798,12 +827,14 @@ static const char *const kAppStateGenerationDomainCoverageTransitionIds0[] = {
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.keybinding.swap-panels",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds1[] = {
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.volume-operation.release-cycle",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds2[] = {
   "transition.refresh-rebuild.manual-refresh",
@@ -811,12 +842,14 @@ static const char *const kAppStateGenerationDomainCoverageTransitionIds2[] = {
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.volume-operation.release-cycle",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds3[] = {
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds4[] = {
   "transition.keybinding.navigate-tree",
@@ -824,41 +857,48 @@ static const char *const kAppStateGenerationDomainCoverageTransitionIds4[] = {
   "transition.modal-action.completion",
   "transition.menu-action.volume-select",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds5[] = {
   "transition.modal-action.dismiss",
   "transition.modal-action.completion",
   "transition.command-completion.user-command",
   "transition.keybinding.preview-state",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds6[] = {
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.keybinding.navigate-tree",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds7[] = {
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.volume-operation.release-cycle",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds8[] = {
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds9[] = {
   "transition.volume-operation.release-cycle",
   "transition.menu-action.volume-select",
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds10[] = {
   "transition.terminal-signal-resize",
   "transition.render-reflow.project-state",
   "transition.keybinding.swap-panels",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds0[] = {
   "transition.keybinding.navigate-tree",
@@ -871,12 +911,14 @@ static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds0[] = {
   "transition.terminal-signal-resize",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds1[] = {
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.volume-operation.release-cycle",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds2[] = {
   "transition.refresh-rebuild.manual-refresh",
@@ -884,12 +926,14 @@ static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds2[] = {
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.volume-operation.release-cycle",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds3[] = {
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds4[] = {
   "transition.keybinding.navigate-tree",
@@ -897,36 +941,42 @@ static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds4[] = {
   "transition.modal-action.completion",
   "transition.menu-action.volume-select",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds5[] = {
   "transition.modal-action.dismiss",
   "transition.modal-action.completion",
   "transition.command-completion.user-command",
   "transition.keybinding.preview-state",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds6[] = {
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.keybinding.navigate-tree",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds7[] = {
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.volume-operation.release-cycle",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds8[] = {
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds9[] = {
   "transition.volume-operation.release-cycle",
   "transition.menu-action.volume-select",
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
+  "transition.refresh-rebuild.explicit-log",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds10[] = {
   "transition.terminal-signal-resize",
@@ -1165,6 +1215,7 @@ static const char *const kAppStateDiffHarnessTransitionIds0[] = {
   "transition.volume-operation.release-cycle",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.refresh-rebuild.explicit-log",
 };
 
 static const char *const kAppStateDiffHarnessOwnerFieldRefs0[] = {
@@ -1221,6 +1272,7 @@ static const char *const kAppStateDiffHarnessTransitionIds1[] = {
   "transition.modal-action.dismiss",
   "transition.modal-action.completion",
   "transition.command-completion.user-command",
+  "transition.refresh-rebuild.explicit-log",
 };
 
 static const char *const kAppStateDiffHarnessOwnerFieldRefs1[] = {
@@ -1320,6 +1372,7 @@ static const char *const kAppStateDiffHarnessTransitionIds3[] = {
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.terminal-signal-resize",
   "transition.keybinding.swap-panels",
+  "transition.refresh-rebuild.explicit-log",
 };
 
 static const char *const kAppStateDiffHarnessOwnerFieldRefs3[] = {
@@ -1929,6 +1982,25 @@ static const char *const kAppStateTransitionSequenceStepEventCoverageRefs16_0[] 
   "event.watcher-live-refresh",
 };
 
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs5_2[] = {
+  "ACTION_LOG",
+};
+
+static const char *const kAppStateTransitionSequenceStepInvariantIds5_2[] = {
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.render-projection-read-only",
+  "invariant.blocked-transition-determinism",
+};
+
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds5_2[] = {
+  "harness.transition-before-after-snapshot",
+  "harness.generation-mismatch-check",
+  "harness.declared-write-set-diff",
+  "harness.preview-pane-state",
+};
+
 static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceSteps5[] = {
   {1,
    "manual-refresh",
@@ -1968,6 +2040,11 @@ static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceS
    &kAppStateTransitionSequenceStepNoUnrelatedMutation5_1,
    "stale_snapshot",
    &kAppStateTransitionSequenceStepDeterministicFallback5_1},
+  {3, "explicit-log-request", "transition.refresh-rebuild.explicit-log", "ACTION_LOG", NULL,
+   kAppStateTransitionSequenceStepActionCoverageRefs5_2, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs5_2) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs5_2[0]),
+   NULL, 0, "allowed", kAppStateTransitionSequenceStepInvariantIds5_2, sizeof(kAppStateTransitionSequenceStepInvariantIds5_2) / sizeof(kAppStateTransitionSequenceStepInvariantIds5_2[0]),
+   kAppStateTransitionSequenceStepDiffHarnessIds5_2, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds5_2) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds5_2[0]),
+   kAppStateTransitionSequenceStepGenerationExpectations5_0, sizeof(kAppStateTransitionSequenceStepGenerationExpectations5_0) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations5_0[0]), NULL, NULL, NULL},
 };
 
 static const char *const kAppStateTransitionSequenceStepInvariantIds6_0[] = {
@@ -2982,6 +3059,38 @@ static const char *const kAppStateDispatchSurfaceTransitionSequenceRefs20[] = {
 static const char *const kAppStateDispatchSurfaceMigrationNotes20[] = {
   "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities.",
 };
+static const char *const kAppStateDispatchSurfaceAllowedDirectWrites22[] = {
+  "volume.dir_tree",
+  "volume.logged_state",
+  "volume.volume_generation",
+  "volume.payload_cache",
+  "ctx.volumes_head",
+  "ctx.command_state",
+  "ctx.view_mode",
+  "ctx.dir_mode",
+  "ctx.layout",
+  "ctx.window_handles",
+  "panel.volume_key",
+  "panel.restore_snapshot",
+  "panel.panel_generation",
+  "panel.file_selection_key",
+  "panel.file_display_state",
+  "panel.file_viewport_origin",
+  "panel.focus_shape",
+  "panel.tree_selection_key",
+  "panel.tree_cursor_pos",
+  "panel.tree_viewport_origin",
+  "panel.preview_state",
+};
+
+static const char *const kAppStateDispatchSurfaceTransitionSequenceRefs22[] = {
+  "sequence.refresh-rebuild",
+};
+
+static const char *const kAppStateDispatchSurfaceMigrationNotes22[] = {
+  "Capture both bound panes before prompting; cancel restores original keys without a topology-generation advance; same-path success rebinds fresh identities; other accepted paths use generic volume loading.",
+};
+
 static const AppStateDispatchSurfaceMetadata kAppStateDispatchSurfaces[] = {
   {"surface.split-panel-position-swap",
    "directory_window_action_dispatch",
@@ -3187,6 +3296,7 @@ static const AppStateDispatchSurfaceMetadata kAppStateDispatchSurfaces[] = {
    kAppStateDispatchSurfaceMigrationNotes12,
    sizeof(kAppStateDispatchSurfaceMigrationNotes12) / sizeof(kAppStateDispatchSurfaceMigrationNotes12[0])},
   {"surface.preview-layer-dispatch", "key_decode_input_dispatch", "src/ui/preview_transition.c", "Preview_HandleAction", "transition.keybinding.preview-state", "covered_by_transition_record", NULL, 0, kAppStateDispatchSurfaceTransitionSequenceRefs21, sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs21) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs21[0]), kAppStateDispatchSurfaceMigrationNotes21, sizeof(kAppStateDispatchSurfaceMigrationNotes21) / sizeof(kAppStateDispatchSurfaceMigrationNotes21[0])},
+  {"surface.explicit-log-transaction", "refresh_rebuild_rebind", "src/cmd/log.c", "LogDiskFromPrompt", "transition.refresh-rebuild.explicit-log", "covered_by_transition_record", kAppStateDispatchSurfaceAllowedDirectWrites22, sizeof(kAppStateDispatchSurfaceAllowedDirectWrites22) / sizeof(kAppStateDispatchSurfaceAllowedDirectWrites22[0]), kAppStateDispatchSurfaceTransitionSequenceRefs22, sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs22) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs22[0]), kAppStateDispatchSurfaceMigrationNotes22, sizeof(kAppStateDispatchSurfaceMigrationNotes22) / sizeof(kAppStateDispatchSurfaceMigrationNotes22[0])},
 };
 static const char *const kAppStateInvariantProtectedFields0[] = {
   "ctx.active",
@@ -3248,12 +3358,14 @@ static const char *const kAppStateInvariantTransitionIds1[] = {
   "transition.terminal-signal-resize",
   "transition.keybinding.swap-panels",
   "transition.keybinding.preview-state",
+  "transition.refresh-rebuild.explicit-log",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds1[] = {
   "surface.render-reflow-projection",
   "surface.resize-signal-handling",
   "surface.split-panel-position-swap",
+  "surface.explicit-log-transaction",
 };
 
 static const char *const kAppStateInvariantMigrationNotes1[] = {
@@ -3277,6 +3389,7 @@ static const char *const kAppStateInvariantTransitionIds2[] = {
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.keybinding.preview-state",
+  "transition.refresh-rebuild.explicit-log",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds2[] = {
@@ -3284,6 +3397,7 @@ static const char *const kAppStateInvariantDispatchSurfaceIds2[] = {
   "surface.refresh-rebuild-rebind",
   "surface.panel-anchor-rebind",
   "surface.watcher-live-refresh",
+  "surface.explicit-log-transaction",
 };
 
 static const char *const kAppStateInvariantMigrationNotes2[] = {
@@ -3340,6 +3454,7 @@ static const char *const kAppStateInvariantTransitionIds4[] = {
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.keybinding.preview-state",
+  "transition.refresh-rebuild.explicit-log",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds4[] = {
@@ -3348,6 +3463,7 @@ static const char *const kAppStateInvariantDispatchSurfaceIds4[] = {
   "surface.filesystem-mutation-result",
   "surface.panel-anchor-rebind",
   "surface.watcher-live-refresh",
+  "surface.explicit-log-transaction",
 };
 
 static const char *const kAppStateInvariantMigrationNotes4[] = {
@@ -3378,6 +3494,7 @@ static const char *const kAppStateInvariantTransitionIds5[] = {
   "transition.volume-operation.release-cycle",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.keybinding.preview-state",
+  "transition.refresh-rebuild.explicit-log",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds5[] = {
@@ -3386,6 +3503,7 @@ static const char *const kAppStateInvariantDispatchSurfaceIds5[] = {
   "surface.refresh-rebuild-rebind",
   "surface.filesystem-mutation-result",
   "surface.watcher-live-refresh",
+  "surface.explicit-log-transaction",
 };
 
 static const char *const kAppStateInvariantMigrationNotes5[] = {
@@ -3455,6 +3573,7 @@ static const char *const kAppStateInvariantTransitionIds7[] = {
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.render-reflow.project-state",
   "transition.keybinding.preview-state",
+  "transition.refresh-rebuild.explicit-log",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds7[] = {
@@ -3469,6 +3588,7 @@ static const char *const kAppStateInvariantDispatchSurfaceIds7[] = {
   "surface.volume-operation",
   "surface.watcher-live-refresh",
   "surface.render-reflow-projection",
+  "surface.explicit-log-transaction",
 };
 
 static const char *const kAppStateInvariantMigrationNotes7[] = {
@@ -3909,6 +4029,19 @@ static const AppStateTransitionMetadata kAppStateTransitions[] = {
    "covered_by_transition_record",
    "Preview rendering consumes committed pane identities and never selects files.",
    kAppStateTransitionWriteSet11, sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0])},
+  {"transition.refresh-rebuild.explicit-log",
+   "refresh_rebuild",
+   "AppState.panel[active].log_request=pre_prompt_intent",
+   "explicit_log_request_or_active_same_path_reload",
+   "The request owner and captured volume identity remain valid; loaded topology is settled before rebind.",
+   "Cancel restores the original pane keys without advancing volume_generation; same-path reload restores targeted panes by fresh stable identities; other paths retain generic log behavior.",
+   "Reject invalid request owners before loading. Failed loads remain distinct from prompt cancellation and retain the generic loader recovery path.",
+   "The accepted log outcome is explicit and targeted panes are restored or deterministically fallen back without stale snapshot reuse.",
+   "Volume(shared topology) and YtreeNovaPanel(targeted request owners)",
+   "Successful same-path reload advances volume_generation before fresh panel rebind. Prompt cancellation leaves volume_generation unchanged; persistent stale-generation guards remain strict.",
+   kAppStateTransitionSideEffects12, sizeof(kAppStateTransitionSideEffects12) / sizeof(kAppStateTransitionSideEffects12[0]),
+   "layout,tree_view,file_view,stats,footer", "covered_by_transition_record", "Capture both bound panes before prompting; cancel restores original keys without a topology-generation advance; same-path success rebinds fresh identities; other accepted paths use generic volume loading.",
+   kAppStateTransitionWriteSet12, sizeof(kAppStateTransitionWriteSet12) / sizeof(kAppStateTransitionWriteSet12[0])},
 };
 
 static const AppStateActionTransitionMetadata
@@ -3929,7 +4062,7 @@ static const AppStateActionTransitionMetadata
   {ACTION_TREE_EXPAND_LEVEL, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_ENTER, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_ESCAPE, "transition.modal-action.dismiss", "modal_action"},
-  {ACTION_LOG, "transition.refresh-rebuild.manual-refresh", "refresh_rebuild"},
+  {ACTION_LOG, "transition.refresh-rebuild.explicit-log", "refresh_rebuild"},
   {ACTION_QUIT, "transition.command-completion.user-command", "command_completion"},
   {ACTION_QUIT_DIR, "transition.command-completion.user-command", "command_completion"},
   {ACTION_TAG, "transition.keybinding.navigate-tree", "keybinding"},
@@ -4841,6 +4974,67 @@ static const char *const kAppStateActionCoverageDiffHarnessRefs20[] = {
 static const char *const kAppStateActionCoverageMigrationNotes20[] = {
   "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities.",
 };
+static const char *const kAppStateActionCoverageOwnerFieldRefs22[] = {
+  "volume.dir_tree",
+  "volume.logged_state",
+  "volume.volume_generation",
+  "volume.payload_cache",
+  "ctx.volumes_head",
+  "ctx.command_state",
+  "ctx.view_mode",
+  "ctx.dir_mode",
+  "ctx.layout",
+  "ctx.window_handles",
+  "panel.volume_key",
+  "panel.restore_snapshot",
+  "panel.panel_generation",
+  "panel.file_selection_key",
+  "panel.file_display_state",
+  "panel.file_viewport_origin",
+  "panel.focus_shape",
+  "panel.tree_selection_key",
+  "panel.tree_cursor_pos",
+  "panel.tree_viewport_origin",
+  "panel.preview_state",
+};
+
+static const char *const kAppStateActionCoverageDispatchSurfaceRefs22[] = {
+  "surface.explicit-log-transaction",
+};
+
+static const char *const kAppStateActionCoverageInvariantRefs22[] = {
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.render-projection-read-only",
+  "invariant.blocked-transition-determinism",
+};
+
+static const char *const kAppStateActionCoverageGenerationDomainRefs22[] = {
+  "generation.panel.local-authority",
+  "generation.volume.shared-authority",
+  "identity.directory.stable-key",
+  "identity.file.stable-key",
+  "state.visibility-filter.panel-volume",
+  "state.topology.volume",
+  "state.file-payload.volume",
+  "lifecycle.volume.registry",
+  "shape.panel.focus",
+  "target.modal-command.session",
+  "reflow.layout.projection",
+};
+
+static const char *const kAppStateActionCoverageDiffHarnessRefs22[] = {
+  "harness.transition-before-after-snapshot",
+  "harness.generation-mismatch-check",
+  "harness.declared-write-set-diff",
+  "harness.preview-pane-state",
+};
+
+static const char *const kAppStateActionCoverageMigrationNotes22[] = {
+  "Capture both bound panes before prompting; cancel restores original keys without a topology-generation advance; same-path success rebinds fresh identities; other accepted paths use generic volume loading.",
+};
+
 static const AppStateActionCoverageMetadata
     kAppStateActionCoverages[APPSTATE_ACTION_COVERAGE_COUNT] = {
   {ACTION_NONE,
@@ -5197,26 +5391,26 @@ static const AppStateActionCoverageMetadata
    sizeof(kAppStateActionCoverageMigrationNotes1) / sizeof(kAppStateActionCoverageMigrationNotes1[0])},
   {ACTION_LOG,
    "ACTION_LOG",
-   "transition.refresh-rebuild.manual-refresh",
+   "transition.refresh-rebuild.explicit-log",
    "refresh_rebuild",
-   "Volume(shared topology)",
-   kAppStateTransitionWriteSet3,
-   sizeof(kAppStateTransitionWriteSet3) / sizeof(kAppStateTransitionWriteSet3[0]),
-   kAppStateActionCoverageOwnerFieldRefs2,
-   sizeof(kAppStateActionCoverageOwnerFieldRefs2) / sizeof(kAppStateActionCoverageOwnerFieldRefs2[0]),
+   "Volume(shared topology) and YtreeNovaPanel(targeted request owners)",
+   kAppStateTransitionWriteSet12,
+   sizeof(kAppStateTransitionWriteSet12) / sizeof(kAppStateTransitionWriteSet12[0]),
+   kAppStateActionCoverageOwnerFieldRefs22,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs22) / sizeof(kAppStateActionCoverageOwnerFieldRefs22[0]),
    kAppStateActionCoverageTransitionSequenceRefs2,
    sizeof(kAppStateActionCoverageTransitionSequenceRefs2) / sizeof(kAppStateActionCoverageTransitionSequenceRefs2[0]),
-   kAppStateActionCoverageDispatchSurfaceRefs2,
-   sizeof(kAppStateActionCoverageDispatchSurfaceRefs2) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs2[0]),
-   kAppStateActionCoverageInvariantRefs2,
-   sizeof(kAppStateActionCoverageInvariantRefs2) / sizeof(kAppStateActionCoverageInvariantRefs2[0]),
-   kAppStateActionCoverageGenerationDomainRefs2,
-   sizeof(kAppStateActionCoverageGenerationDomainRefs2) / sizeof(kAppStateActionCoverageGenerationDomainRefs2[0]),
-   kAppStateActionCoverageDiffHarnessRefs2,
-   sizeof(kAppStateActionCoverageDiffHarnessRefs2) / sizeof(kAppStateActionCoverageDiffHarnessRefs2[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs22,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs22) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs22[0]),
+   kAppStateActionCoverageInvariantRefs22,
+   sizeof(kAppStateActionCoverageInvariantRefs22) / sizeof(kAppStateActionCoverageInvariantRefs22[0]),
+   kAppStateActionCoverageGenerationDomainRefs22,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs22) / sizeof(kAppStateActionCoverageGenerationDomainRefs22[0]),
+   kAppStateActionCoverageDiffHarnessRefs22,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs22) / sizeof(kAppStateActionCoverageDiffHarnessRefs22[0]),
    "covered_by_transition_record",
-   kAppStateActionCoverageMigrationNotes2,
-   sizeof(kAppStateActionCoverageMigrationNotes2) / sizeof(kAppStateActionCoverageMigrationNotes2[0])},
+   kAppStateActionCoverageMigrationNotes22,
+   sizeof(kAppStateActionCoverageMigrationNotes22) / sizeof(kAppStateActionCoverageMigrationNotes22[0])},
   {ACTION_QUIT,
    "ACTION_QUIT",
    "transition.command-completion.user-command",

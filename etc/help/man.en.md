@@ -852,6 +852,8 @@ contexts: dialog.volume-menu
 The volume menu lists loaded volumes, lets you switch to one, and can release a volume.
 Loaded volumes keep independent in-memory state until released or reloaded.
 
+`L` on the current logged path rescans it while preserving each bound pane's selected directory/file, viewport, focus, filespec and tags. Missing entries use a visible fallback. Canceling `Log Path:` restores the original pane state without rescanning.
+
 #### Volume actions
 
 * **Select volume**: `Up` and `Down` move through the loaded-volume list.

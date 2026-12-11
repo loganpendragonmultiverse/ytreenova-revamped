@@ -826,35 +826,71 @@
     },
     {
       "action": "ACTION_LOG",
-      "transition_id": "transition.refresh-rebuild.manual-refresh",
+      "transition_id": "transition.refresh-rebuild.explicit-log",
       "category": "refresh_rebuild",
-      "owner": "Volume(shared topology)",
+      "owner": "Volume(shared topology) and YtreeNovaPanel(targeted request owners)",
       "declared_write_set": [
         "volume.dir_tree",
         "volume.logged_state",
         "volume.volume_generation",
+        "volume.payload_cache",
+        "ctx.volumes_head",
+        "ctx.command_state",
+        "ctx.view_mode",
+        "ctx.dir_mode",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.volume_key",
         "panel.restore_snapshot",
-        "panel.panel_generation"
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_display_state",
+        "panel.file_viewport_origin",
+        "panel.focus_shape",
+        "panel.tree_selection_key",
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.preview_state"
       ],
       "owner_field_refs": [
         "volume.dir_tree",
         "volume.logged_state",
         "volume.volume_generation",
+        "volume.payload_cache",
+        "ctx.volumes_head",
+        "ctx.command_state",
+        "ctx.view_mode",
+        "ctx.dir_mode",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.volume_key",
         "panel.restore_snapshot",
-        "panel.panel_generation"
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_display_state",
+        "panel.file_viewport_origin",
+        "panel.focus_shape",
+        "panel.tree_selection_key",
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.preview_state"
       ],
       "boundary_status": "covered_by_transition_record",
       "migration_notes": [
-        "Runtime action coverage is validated through the shared refresh/rebuild transition record and refresh dispatch metadata."
+        "Capture both bound panes before prompting; cancel restores original keys without a topology-generation advance; same-path success rebinds fresh identities; other accepted paths use generic volume loading."
       ],
       "transition_sequence_refs": [
         "sequence.refresh-rebuild"
       ],
       "dispatch_surface_refs": [
-        "surface.refresh-rebuild-rebind"
+        "surface.explicit-log-transaction"
       ],
       "invariant_refs": [
-        "invariant.hidden-entry-visible-navigation"
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.render-projection-read-only",
+        "invariant.blocked-transition-determinism"
       ],
       "generation_domain_refs": [
         "generation.panel.local-authority",
@@ -864,11 +900,16 @@
         "state.visibility-filter.panel-volume",
         "state.topology.volume",
         "state.file-payload.volume",
-        "lifecycle.volume.registry"
+        "lifecycle.volume.registry",
+        "shape.panel.focus",
+        "target.modal-command.session",
+        "reflow.layout.projection"
       ],
       "diff_harness_refs": [
         "harness.transition-before-after-snapshot",
-        "harness.generation-mismatch-check"
+        "harness.generation-mismatch-check",
+        "harness.declared-write-set-diff",
+        "harness.preview-pane-state"
       ]
     },
     {

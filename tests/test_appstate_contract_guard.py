@@ -9373,12 +9373,17 @@ def test_panel_volume_binding_commits_route_through_appstate_helper() -> None:
     log_start = log_source.index("int LogDisk(")
     log_end = log_source.index("\nint GetNewLogPath(", log_start)
     log_body = log_source[log_start:log_end]
-    assert not re.search(r"\bpanel->vol\s*=(?!=)", log_body)
-    for volume_expr in ("found_vol", "NULL", "old_vol", "loaded_vol"):
+    failure_start = log_source.index("static BOOL RestoreFailedLogUI(")
+    failure_end = log_source.index("static int LoadLogPath(", failure_start)
+    failure_body = log_source[failure_start:failure_end]
+    assert not re.search(r"\bpanel->vol\s*=(?!=)", log_body + failure_body)
+    for volume_expr in ("found_vol", "NULL", "loaded_vol"):
         assert re.search(
             rf"AppStateCommitPanelVolume\(\s*panel,\s*{volume_expr}\s*\)",
             log_body,
         )
+    assert "RestoreFailedLogUI(ctx, panel, reuse_vol, old_vol)" in log_body
+    assert re.search(r"AppStateCommitPanelVolume\(\s*panel,\s*old_vol\s*\)", failure_body)
 
     init_start = init_source.index("int Init(")
     init_body = init_source[init_start:]
@@ -9658,6 +9663,8 @@ def test_directory_log_flag_commits_route_through_appstate_helper() -> None:
     helper = Path("src/ui/appstate_volume.c").read_text(encoding="utf-8")
     dir_ops = Path("src/ui/dir_ops.c").read_text(encoding="utf-8")
     ctrl_file_ops = Path("src/ui/ctrl_file_ops.c").read_text(encoding="utf-8")
+    log_source = Path("src/cmd/log.c").read_text(encoding="utf-8")
+    relog_source = Path("src/ui/relog_state.c").read_text(encoding="utf-8")
 
     assert "BOOL AppStateCommitDirEntryLogFlag(" in header
     assert 'include "ytnova_appstate_volume.h"' in dir_ops
@@ -9679,7 +9686,19 @@ def test_directory_log_flag_commits_route_through_appstate_helper() -> None:
     assert not direct_log_flag_write.search(dir_ops)
     assert not direct_log_flag_write.search(ctrl_file_ops)
     assert dir_ops.count("AppStateCommitDirEntryLogFlag(") >= 6
-    assert ctrl_file_ops.count("AppStateCommitDirEntryLogFlag(") >= 1
+    assert "LogDiskFromPrompt(ctx, ctx->active, new_log_path)" in ctrl_file_ops
+    prompt_start = log_source.index("LogPathOutcome LogDiskFromPrompt(")
+    prompt_end = log_source.index("int LogArchiveFile(", prompt_start)
+    prompt_body = log_source[prompt_start:prompt_end]
+    assert not direct_log_flag_write.search(prompt_body)
+    assert 'include "ytnova_appstate_volume.h"' in relog_source
+    accepted_start = relog_source.index("BOOL Relog_MarkAcceptedFileRequest(")
+    accepted_end = relog_source.index("BOOL Relog_IsCurrentPath(", accepted_start)
+    accepted_body = relog_source[accepted_start:accepted_end]
+    assert not direct_log_flag_write.search(accepted_body)
+    assert "panel->saved_focus != FOCUS_FILE" in accepted_body
+    assert "AppStateCommitDirEntryLogFlag(directory, TRUE)" in accepted_body
+    assert prompt_body.index("GetNewLogPath(") < prompt_body.index("Relog_MarkAcceptedFileRequest(") < prompt_body.index("result = LoadLogPath(")
 
 
 def test_directory_matching_payload_commits_route_through_appstate_helper() -> None:

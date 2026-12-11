@@ -4355,18 +4355,73 @@ def test_log_current_volume_from_file_view_keeps_file_anchor_safe(tmp_path, ytno
         tui.send_keystroke(Keys.ENTER, wait=0.4)
         tui.send_keystroke(Keys.DOWN, wait=0.2)
 
-        relog_marker = root / "relog_completed.txt"
+        relog_marker = alpha / "relog_completed.txt"
         relog_marker.write_text("complete\n", encoding="utf-8")
         _log_path_and_wait_for_fixture(tui, root, relog_marker.name)
 
-        _assert_dir_mode_footer(
-            tui,
-            "Reloading the current volume from file view should return safely to dir mode.",
-        )
+        assert tui.send_and_wait_for_condition(
+            "c", lambda lines: "COPY: alpha_1.txt" in "\n".join(lines)
+        ), _screen_text(tui)
+        tui.send_keystroke(Keys.ESC)
+    finally:
+        tui.quit()
 
-        tui.send_keystroke(Keys.DOWN, wait=0.2)
-        tui.send_keystroke(Keys.ENTER, wait=0.5)
-        assert _find_line_with_text(tui, "alpha_0.txt") is not None, _screen_text(tui)
+
+def test_relog_current_volume_preserves_file_selection_focus_and_tags(
+    tmp_path, ytnova_binary
+):
+    root = tmp_path / "relog-identity"
+    alpha = root / "alpha"
+    alpha.mkdir(parents=True)
+    for name in ("alpha_0.txt", "alpha_1.txt", "alpha_2.txt"):
+        (alpha / name).write_text(name + "\n", encoding="utf-8")
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    try:
+        _select_tree_stats_marker(tui, " alpha ", keys=(Keys.DOWN,))
+        assert tui.send_and_wait_for_condition(
+            Keys.RIGHT,
+            lambda lines: lines if "alpha_0.txt" in "\n".join(lines) else False,
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.ENTER,
+            lambda lines: lines if "CURRENT FILE" in "\n".join(lines) else False,
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            "t",
+            lambda lines: lines
+            if any("alpha_0.txt" in line and _line_marks_file_as_tagged(
+                line, "alpha_0.txt"
+            ) for line in lines) else False,
+        ), _screen_text(tui)
+        selected = tui.send_and_wait_for_condition(
+            "c", lambda lines: lines
+            if "COPY: alpha_1.txt" in "\n".join(lines) else False,
+        )
+        assert selected, _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.ESC, lambda lines: lines
+            if "CURRENT FILE" in "\n".join(lines)
+            and "COPY:" not in "\n".join(lines) else False,
+        ), _screen_text(tui)
+        (alpha / "alpha_new.txt").write_text("new\n", encoding="utf-8")
+        assert tui.send_and_wait_for_condition(
+            Keys.LOG, lambda lines: lines
+            if "Log Path:" in "\n".join(lines) else False,
+        ), _screen_text(tui)
+        restored = tui.send_and_wait_for_condition(
+            Keys.CTRL_U + str(root) + Keys.ENTER,
+            lambda lines: lines
+            if "alpha_new.txt" in "\n".join(lines)
+            and "CURRENT FILE" in "\n".join(lines) else False,
+            timeout=3.0,
+        )
+        assert restored, "Relog lost the original file context.\n" + _screen_text(tui)
+        tagged = _find_line_with_text(tui, "alpha_0.txt")
+        assert tagged and _line_marks_file_as_tagged(tagged, "alpha_0.txt")
+        assert tui.send_and_wait_for_condition(
+            "c", lambda lines: lines
+            if "COPY: alpha_1.txt" in "\n".join(lines) else False,
+        ), _screen_text(tui)
     finally:
         tui.quit()
 

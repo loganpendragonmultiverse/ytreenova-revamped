@@ -6,12 +6,14 @@
  ***************************************************************************/
 
 #include "ytnova_cmd.h"
+#include "ytnova_appstate_actions.h"
 #include "ytnova_appstate_focus.h"
 #include "ytnova_appstate_mode.h"
 #include "ytnova_appstate_panel.h"
 #include "ytnova_appstate_session.h"
 #include "ytnova_fs.h"
 #include "ytnova_panel_anchor.h"
+#include "ytnova_relog.h"
 #include <assert.h>
 
 /* Runtime UI helpers used by volume-switch restore flow. */
@@ -225,7 +227,194 @@ static void Log_Progress(ViewContext *ctx, const void *data) {
  * -1 on error
  * 0  on successfully reading a new tree or switching to an existing one
  */
-int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
+static void PrepareLogScanUI(ViewContext *ctx, const YtreeNovaPanel *panel) {
+  /* Prepare UI for loading */
+  if (ctx->hook_display_menu)
+    ctx->hook_display_menu(ctx);
+  if (panel->vol && ctx->hook_display_disk_statistic)
+    ctx->hook_display_disk_statistic(
+        ctx, &panel->vol->vol_stats); /* Maintain frame if possible */
+
+  if (ctx->animation_method == 1) {
+    if (ctx->hook_switch_to_big_file_window)
+      ctx->hook_switch_to_big_file_window(ctx);
+    if (ctx->hook_init_animation)
+      ctx->hook_init_animation(ctx);
+  } else {
+    if (ctx->hook_refresh_window) {
+      ctx->hook_refresh_window(stdscr);
+      ctx->hook_refresh_window(ctx->ctx_dir_window);
+    }
+  }
+  if (ctx->hook_refresh_ui)
+    ctx->hook_refresh_ui();
+
+  if (ctx->animation_method == 0 && ctx->hook_ui_notice)
+    ctx->hook_ui_notice(ctx, "Scanning...");
+
+}
+
+static BOOL RestoreFailedLogUI(ViewContext *ctx, YtreeNovaPanel *panel,
+                                 const struct Volume *reuse_vol, struct Volume *old_vol) {
+  Statistic *s;
+    /* Failure */
+    /* Note: Volume_Load displays its own error message now. */
+
+    /* Restore state */
+    if (reuse_vol) {
+      /* We reused the virgin volume and it failed. It's now empty/reset. */
+      /* panel->vol is still pointing to it (old_vol == reuse_vol). */
+      /* Display empty state. */
+      if (ctx->hook_display_menu)
+        ctx->hook_display_menu(ctx);
+      if (ctx->hook_build_dir_entry_list)
+        ctx->hook_build_dir_entry_list(ctx, panel->vol, &(int){0});
+      if (ctx->hook_display_tree)
+        ctx->hook_display_tree(ctx, panel->vol, ctx->ctx_dir_window, 0, 0, TRUE);
+      if (ctx->hook_display_disk_statistic)
+        ctx->hook_display_disk_statistic(ctx, &panel->vol->vol_stats);
+    } else if (old_vol != NULL) {
+      /* We tried to create a NEW volume and failed. */
+      /* panel->vol is still old_vol (valid). Restore its display. */
+      if (panel->vol != old_vol && !AppStateCommitPanelVolume(panel, old_vol))
+        return FALSE;
+      if (!AppStateCommitViewMode(ctx, panel->vol->vol_stats.log_mode))
+        return FALSE;
+      s = &panel->vol->vol_stats;
+
+      if (ctx->hook_display_menu)
+        ctx->hook_display_menu(ctx);
+      if (ctx->hook_build_dir_entry_list)
+        ctx->hook_build_dir_entry_list(ctx, panel->vol, &(int){0});
+      RestorePanelFileSelection(ctx, panel);
+      RestorePanelTreeSelection(ctx, panel);
+
+      if (ctx->hook_display_tree)
+        ctx->hook_display_tree(ctx, panel->vol, ctx->ctx_dir_window,
+                               panel->disp_begin_pos,
+                               panel->disp_begin_pos + panel->cursor_pos, TRUE);
+      if (ctx->hook_display_disk_statistic)
+        ctx->hook_display_disk_statistic(ctx, s);
+    } else {
+      /* Critical: No old volume, failed to load new one (e.g., initial startup
+       * fail) */
+      /* Main will handle exit if panel->vol is invalid */
+    }
+  return TRUE;
+}
+
+static int LoadLogPath(ViewContext *ctx, YtreeNovaPanel *panel, const char *path,
+                        const RelogSnapshot *prepared);
+
+static int SelectExistingLogVolume(ViewContext *ctx, YtreeNovaPanel *panel,
+                                     struct Volume *found_vol,
+                                     const char *resolved_path,
+                                     BOOL *reload_requested);
+
+int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, const char *path) {
+  return LoadLogPath(ctx, panel, path, NULL);
+}
+
+static int SelectExistingLogVolume(ViewContext *ctx, YtreeNovaPanel *panel,
+                                     struct Volume *found_vol,
+                                     const char *resolved_path,
+                                     BOOL *reload_requested) {
+  struct stat st_check;
+  /* Case A: Volume Found - Check Access and Switch */
+  BOOL access_ok = FALSE;
+
+  if (found_vol->vol_stats.log_mode == ARCHIVE_MODE) {
+    /* For archives, check if the file still exists */
+    if (stat(found_vol->vol_stats.log_path, &st_check) == 0 &&
+        !S_ISDIR(st_check.st_mode)) {
+      access_ok = TRUE;
+      /* Optional: Attempt to chdir to the parent directory for context */
+      char parent_dir[PATH_LENGTH + 1];
+      strncpy(parent_dir, found_vol->vol_stats.log_path, PATH_LENGTH);
+      parent_dir[PATH_LENGTH] = '\0';
+      char *slash = strrchr(parent_dir, FILE_SEPARATOR_CHAR);
+      if (slash) {
+        *slash = '\0';
+        if (chdir(parent_dir)) {
+          ; /* Explicitly ignore result */
+        }
+      }
+    }
+  } else {
+    /* For normal disks, try to enter the directory */
+    if (chdir(found_vol->vol_stats.log_path) == 0) {
+      access_ok = TRUE;
+    }
+  }
+
+  if (access_ok) {
+    if (found_vol == panel->vol &&
+        strcmp(found_vol->vol_stats.log_path, resolved_path) == 0) {
+      *reload_requested = TRUE;
+    } else {
+      const PanelVolumeFileState *state;
+      Statistic *s;
+
+      ResetPanelFileContext(panel);
+      if (!AppStateCommitPanelVolume(panel, found_vol))
+        return -1;
+      s = &panel->vol->vol_stats;
+      state = FindPanelVolumeFileState(panel, panel->vol->id);
+      if (!AppStateCommitPanelFocus(
+              ctx, panel, state ? state->saved_focus : FOCUS_TREE))
+        return -1;
+      if (state && !AppStateRestorePanelGeneration(
+                       panel, state->saved_tree_panel_generation))
+        return -1;
+      if (!AppStateCommitGlobalSearchTerm(ctx, NULL))
+        return -1;
+      if (!AppStateCommitViewMode(ctx, panel->vol->vol_stats.log_mode))
+        return -1;
+
+      /* Re-apply the volume's own filter */
+      (void)SetFilter(s->file_spec, s);
+      if (ctx->hook_recalculate_sys_stats)
+        ctx->hook_recalculate_sys_stats(ctx, s);
+
+      /* Refresh display */
+      if (ctx->hook_display_menu)
+        ctx->hook_display_menu(ctx);
+      if (ctx->hook_build_dir_entry_list)
+        ctx->hook_build_dir_entry_list(ctx, panel->vol, &(int){0});
+      RestorePanelFileSelection(ctx, panel);
+      RestorePanelTreeSelection(ctx, panel);
+
+      if (ctx->hook_display_tree)
+        ctx->hook_display_tree(
+            ctx, panel->vol, ctx->ctx_dir_window, panel->disp_begin_pos,
+            panel->disp_begin_pos + panel->cursor_pos, TRUE);
+      if (ctx->hook_display_disk_statistic)
+        ctx->hook_display_disk_statistic(ctx, s);
+      if (ctx->hook_init_clock)
+        ctx->hook_init_clock(ctx);
+      return 0;
+    }
+  } else {
+    /* Volume exists but is inaccessible */
+    if (ctx->hook_ui_message)
+      ctx->hook_ui_message(ctx, "Volume \"%s\" not accessible (Error: %s). Removed.",
+                           found_vol->vol_stats.log_path, strerror(errno));
+
+    if (found_vol == panel->vol) {
+      /* If the current volume is bad, we must delete it. */
+      Volume_Delete(ctx, found_vol);
+      if (!AppStateCommitPanelVolume(panel, NULL))
+        return -1;
+    } else {
+      Volume_Delete(ctx, found_vol);
+    }
+    /* Proceed to try loading it fresh */
+  }
+  return 1;
+}
+
+static int LoadLogPath(ViewContext *ctx, YtreeNovaPanel *panel, const char *path,
+                        const RelogSnapshot *prepared) {
   char saved_filter[FILE_SPEC_LENGTH + 1];
   char resolved_path[PATH_LENGTH + 1];
   struct Volume *s_vol, *tmp;
@@ -234,8 +423,9 @@ int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
   struct Volume *old_vol = NULL;
   struct Volume *reuse_vol = NULL;
   BOOL reload_requested = FALSE;
+  RelogSnapshot *owned_snapshot = NULL;
+  const RelogSnapshot *relog_snapshot = NULL;
   Statistic *s;
-  struct stat st_check;
 
   DEBUG_LOG("ENTER LogDisk: path=%s", path);
 
@@ -274,97 +464,11 @@ int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
     }
   }
 
-  if (found_vol != NULL) {
-    /* Case A: Volume Found - Check Access and Switch */
-    BOOL access_ok = FALSE;
-
-    if (found_vol->vol_stats.log_mode == ARCHIVE_MODE) {
-      /* For archives, check if the file still exists */
-      if (stat(found_vol->vol_stats.log_path, &st_check) == 0 &&
-          !S_ISDIR(st_check.st_mode)) {
-        access_ok = TRUE;
-        /* Optional: Attempt to chdir to the parent directory for context */
-        char parent_dir[PATH_LENGTH + 1];
-        strncpy(parent_dir, found_vol->vol_stats.log_path, PATH_LENGTH);
-        parent_dir[PATH_LENGTH] = '\0';
-        char *slash = strrchr(parent_dir, FILE_SEPARATOR_CHAR);
-        if (slash) {
-          *slash = '\0';
-          if (chdir(parent_dir)) {
-            ; /* Explicitly ignore result */
-          }
-        }
-      }
-    } else {
-      /* For normal disks, try to enter the directory */
-      if (chdir(found_vol->vol_stats.log_path) == 0) {
-        access_ok = TRUE;
-      }
-    }
-
-    if (access_ok) {
-      if (found_vol == panel->vol &&
-          strcmp(found_vol->vol_stats.log_path, resolved_path) == 0) {
-        reload_requested = TRUE;
-      } else {
-        const PanelVolumeFileState *state;
-
-        ResetPanelFileContext(panel);
-        if (!AppStateCommitPanelVolume(panel, found_vol))
-          return -1;
-        s = &panel->vol->vol_stats;
-        state = FindPanelVolumeFileState(panel, panel->vol->id);
-        if (!AppStateCommitPanelFocus(
-                ctx, panel, state ? state->saved_focus : FOCUS_TREE))
-          return -1;
-        if (state && !AppStateRestorePanelGeneration(
-                         panel, state->saved_tree_panel_generation))
-          return -1;
-        if (!AppStateCommitGlobalSearchTerm(ctx, NULL))
-          return -1;
-        if (!AppStateCommitViewMode(ctx, panel->vol->vol_stats.log_mode))
-          return -1;
-
-        /* Re-apply the volume's own filter */
-        (void)SetFilter(s->file_spec, s);
-        if (ctx->hook_recalculate_sys_stats)
-          ctx->hook_recalculate_sys_stats(ctx, s);
-
-        /* Refresh display */
-        if (ctx->hook_display_menu)
-          ctx->hook_display_menu(ctx);
-        if (ctx->hook_build_dir_entry_list)
-          ctx->hook_build_dir_entry_list(ctx, panel->vol, &(int){0});
-        RestorePanelFileSelection(ctx, panel);
-        RestorePanelTreeSelection(ctx, panel);
-
-        if (ctx->hook_display_tree)
-          ctx->hook_display_tree(
-              ctx, panel->vol, ctx->ctx_dir_window, panel->disp_begin_pos,
-              panel->disp_begin_pos + panel->cursor_pos, TRUE);
-        if (ctx->hook_display_disk_statistic)
-          ctx->hook_display_disk_statistic(ctx, s);
-        if (ctx->hook_init_clock)
-          ctx->hook_init_clock(ctx);
-        return 0;
-      }
-    } else {
-      /* Volume exists but is inaccessible */
-      if (ctx->hook_ui_message)
-        ctx->hook_ui_message(ctx, "Volume \"%s\" not accessible (Error: %s). Removed.",
-                             found_vol->vol_stats.log_path, strerror(errno));
-
-      if (found_vol == panel->vol) {
-        /* If the current volume is bad, we must delete it. */
-        Volume_Delete(ctx, found_vol);
-        if (!AppStateCommitPanelVolume(panel, NULL))
-          return -1;
-      } else {
-        Volume_Delete(ctx, found_vol);
-      }
-      /* Proceed to try loading it fresh */
-      found_vol = NULL;
-    }
+  if (found_vol) {
+    int selection = SelectExistingLogVolume(ctx, panel, found_vol,
+                                             resolved_path, &reload_requested);
+    if (selection <= 0)
+      return selection;
   }
 
   /* Case B: Load Volume (New or Reuse) */
@@ -376,29 +480,15 @@ int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
     reuse_vol = old_vol;
   }
 
-  /* Prepare UI for loading */
-  if (ctx->hook_display_menu)
-    ctx->hook_display_menu(ctx);
-  if (panel->vol && ctx->hook_display_disk_statistic)
-    ctx->hook_display_disk_statistic(
-        ctx, &panel->vol->vol_stats); /* Maintain frame if possible */
-
-  if (ctx->animation_method == 1) {
-    if (ctx->hook_switch_to_big_file_window)
-      ctx->hook_switch_to_big_file_window(ctx);
-    if (ctx->hook_init_animation)
-      ctx->hook_init_animation(ctx);
-  } else {
-    if (ctx->hook_refresh_window) {
-      ctx->hook_refresh_window(stdscr);
-      ctx->hook_refresh_window(ctx->ctx_dir_window);
-    }
+  if (reload_requested && panel == ctx->active) {
+    if (!prepared)
+      owned_snapshot = Relog_Capture(ctx, reuse_vol);
+    relog_snapshot = prepared ? prepared : owned_snapshot;
+    if (!relog_snapshot)
+      return -1;
   }
-  if (ctx->hook_refresh_ui)
-    ctx->hook_refresh_ui();
 
-  if (ctx->animation_method == 0 && ctx->hook_ui_notice)
-    ctx->hook_ui_notice(ctx, "Scanning...");
+  PrepareLogScanUI(ctx, panel);
 
   /* Call Logic Core */
   loaded_vol = Volume_Load(ctx, resolved_path, reuse_vol,
@@ -413,52 +503,21 @@ int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
 
   /* Handle Result */
   if (loaded_vol == NULL) {
-    /* Failure */
-    /* Note: Volume_Load displays its own error message now. */
-
-    /* Restore state */
-    if (reuse_vol) {
-      /* We reused the virgin volume and it failed. It's now empty/reset. */
-      /* panel->vol is still pointing to it (old_vol == reuse_vol). */
-      /* Display empty state. */
-      if (ctx->hook_display_menu)
-        ctx->hook_display_menu(ctx);
-      if (ctx->hook_build_dir_entry_list)
-        ctx->hook_build_dir_entry_list(ctx, panel->vol, &(int){0});
-      if (ctx->hook_display_tree)
-        ctx->hook_display_tree(ctx, panel->vol, ctx->ctx_dir_window, 0, 0, TRUE);
-      if (ctx->hook_display_disk_statistic)
-        ctx->hook_display_disk_statistic(ctx, &panel->vol->vol_stats);
-    } else if (old_vol != NULL) {
-      /* We tried to create a NEW volume and failed. */
-      /* panel->vol is still old_vol (valid). Restore its display. */
-      if (panel->vol != old_vol && !AppStateCommitPanelVolume(panel, old_vol))
-        return -1;
-      if (!AppStateCommitViewMode(ctx, panel->vol->vol_stats.log_mode))
-        return -1;
-      s = &panel->vol->vol_stats;
-
-      if (ctx->hook_display_menu)
-        ctx->hook_display_menu(ctx);
-      if (ctx->hook_build_dir_entry_list)
-        ctx->hook_build_dir_entry_list(ctx, panel->vol, &(int){0});
-      RestorePanelFileSelection(ctx, panel);
-      RestorePanelTreeSelection(ctx, panel);
-
-      if (ctx->hook_display_tree)
-        ctx->hook_display_tree(ctx, panel->vol, ctx->ctx_dir_window,
-                               panel->disp_begin_pos,
-                               panel->disp_begin_pos + panel->cursor_pos, TRUE);
-      if (ctx->hook_display_disk_statistic)
-        ctx->hook_display_disk_statistic(ctx, s);
-    } else {
-      /* Critical: No old volume, failed to load new one (e.g., initial startup
-       * fail) */
-      /* Main will handle exit if panel->vol is invalid */
-    }
+    Relog_Free(owned_snapshot);
+    if (!RestoreFailedLogUI(ctx, panel, reuse_vol, old_vol))
+      return -1;
     if (ctx->hook_init_clock)
       ctx->hook_init_clock(ctx);
     return -1;
+  }
+
+  /* Explicit relog restores both bound panes from fresh path identities. */
+  if (relog_snapshot) {
+    BOOL restored = Relog_Restore(ctx, relog_snapshot, loaded_vol, TRUE);
+    Relog_Free(owned_snapshot);
+    if (ctx->hook_init_clock)
+      ctx->hook_init_clock(ctx);
+    return restored ? 0 : -1;
   }
 
   /* Success */
@@ -508,6 +567,35 @@ int LogDisk(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
   if (ctx->hook_init_clock)
     ctx->hook_init_clock(ctx);
   return 0;
+}
+
+LogPathOutcome LogDiskFromPrompt(ViewContext *ctx, YtreeNovaPanel *panel,
+                                  char *path) {
+  RelogSnapshot *snapshot;
+  BOOL same_path;
+  int result;
+  if (!ctx || !panel || panel != ctx->active || !panel->vol ||
+      !AppStateValidatedDispatchSurface("surface.explicit-log-transaction"))
+    return LOG_PATH_FAILED;
+  snapshot = Relog_Capture(ctx, panel->vol);
+  if (!snapshot)
+    return LOG_PATH_FAILED;
+  if (GetNewLogPath(ctx, panel, path) != 0) {
+    BOOL restored = Relog_Restore(ctx, snapshot, panel->vol, FALSE);
+    Relog_Free(snapshot);
+    return restored ? LOG_PATH_CANCELLED : LOG_PATH_FAILED;
+  }
+  /* Preserve the accepted file-loop handoff; cancel/tree requests stay clear. */
+  if (!Relog_MarkAcceptedFileRequest(panel)) {
+    Relog_Free(snapshot);
+    return LOG_PATH_FAILED;
+  }
+  same_path = Relog_IsCurrentPath(panel, path);
+  result = LoadLogPath(ctx, panel, path, same_path ? snapshot : NULL);
+  Relog_Free(snapshot);
+  if (result != 0)
+    return LOG_PATH_FAILED;
+  return same_path ? LOG_PATH_RELOGGED : LOG_PATH_CHANGED;
 }
 
 int LogArchiveFile(ViewContext *ctx, YtreeNovaPanel *panel,

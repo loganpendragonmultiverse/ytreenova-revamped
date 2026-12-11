@@ -69,12 +69,14 @@
         "transition.render-reflow.project-state",
         "transition.terminal-signal-resize",
         "transition.keybinding.swap-panels",
-        "transition.keybinding.preview-state"
+        "transition.keybinding.preview-state",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "dispatch_surface_ids": [
         "surface.render-reflow-projection",
         "surface.resize-signal-handling",
-        "surface.split-panel-position-swap"
+        "surface.split-panel-position-swap",
+        "surface.explicit-log-transaction"
       ],
       "failure_mode": "Fail if render or reflow chooses new authoritative selection, focus, viewport, panel generation, or volume generation from projected rows or window geometry.",
       "enforcement_status": "covered_by_runtime_registry",
@@ -102,13 +104,15 @@
         "transition.refresh-rebuild.manual-refresh",
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.rebuild-rebind-callback.panel-anchor",
-        "transition.keybinding.preview-state"
+        "transition.keybinding.preview-state",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "dispatch_surface_ids": [
         "surface.directory-window-action-dispatch",
         "surface.refresh-rebuild-rebind",
         "surface.panel-anchor-rebind",
-        "surface.watcher-live-refresh"
+        "surface.watcher-live-refresh",
+        "surface.explicit-log-transaction"
       ],
       "failure_mode": "Fail if visible navigation lands on a hidden entry or resurrects a concealed identity after visibility/topology changes.",
       "enforcement_status": "covered_by_runtime_registry",
@@ -173,14 +177,16 @@
         "transition.terminal-signal-resize",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
         "transition.rebuild-rebind-callback.panel-anchor",
-        "transition.keybinding.preview-state"
+        "transition.keybinding.preview-state",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "dispatch_surface_ids": [
         "surface.refresh-rebuild-rebind",
         "surface.resize-signal-handling",
         "surface.filesystem-mutation-result",
         "surface.panel-anchor-rebind",
-        "surface.watcher-live-refresh"
+        "surface.watcher-live-refresh",
+        "surface.explicit-log-transaction"
       ],
       "failure_mode": "Fail if rebuild, mutation, or resize restores viewport from raw rows when the stable identity is still visible or before deterministic fallback order is exhausted.",
       "enforcement_status": "covered_by_runtime_registry",
@@ -215,14 +221,16 @@
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.volume-operation.release-cycle",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
-        "transition.keybinding.preview-state"
+        "transition.keybinding.preview-state",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "dispatch_surface_ids": [
         "surface.volume-menu-selection",
         "surface.volume-operation",
         "surface.refresh-rebuild-rebind",
         "surface.filesystem-mutation-result",
-        "surface.watcher-live-refresh"
+        "surface.watcher-live-refresh",
+        "surface.explicit-log-transaction"
       ],
       "failure_mode": "Fail if shared volume topology or registry changes overwrite panel-local selection, focus, tags, viewport, or restore snapshots by shared index or pointer aliasing.",
       "enforcement_status": "covered_by_runtime_registry",
@@ -300,7 +308,8 @@
         "transition.command-completion.user-command",
         "transition.rebuild-rebind-callback.panel-anchor",
         "transition.render-reflow.project-state",
-        "transition.keybinding.preview-state"
+        "transition.keybinding.preview-state",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "dispatch_surface_ids": [
         "surface.key-decode-input-dispatch",
@@ -313,7 +322,8 @@
         "surface.filesystem-mutation-result",
         "surface.volume-operation",
         "surface.watcher-live-refresh",
-        "surface.render-reflow-projection"
+        "surface.render-reflow-projection",
+        "surface.explicit-log-transaction"
       ],
       "failure_mode": "Fail if a blocked or invalid transition partially mutates authoritative panel/volume state, advances generations, performs hidden side effects, or chooses a non-deterministic fallback.",
       "enforcement_status": "covered_by_runtime_registry",

@@ -195,6 +195,7 @@ static const char *const kAppStateRequiredTransitionIds[] = {
   "transition.render-reflow.project-state",
   "transition.keybinding.swap-panels",
   "transition.keybinding.preview-state",
+  "transition.refresh-rebuild.explicit-log",
 };
 
 static const char *const kAppStateRequiredOwnerFieldIds[] = {
@@ -258,6 +259,7 @@ static const char *const kAppStateRequiredDispatchSurfaceIds[] = {
   "surface.volume-menu-selection",
   "surface.panel-anchor-rebind",
   "surface.preview-layer-dispatch",
+  "surface.explicit-log-transaction",
 };
 
 static const char *const kAppStateRequiredInvariantIds[] = {

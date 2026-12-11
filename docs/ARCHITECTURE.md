@@ -235,7 +235,7 @@ Compatibility shims are retired from the current AppState contract. Any legacy m
 ### 5.2 Protocol B: Archive and Volume Lifecycle
 *   **Lifecycle Management:** The active panel handles Logging new volumes, Cycling through logged volumes, and Releasing (unlogging) volumes.
 *   **Volume Menu Selection Rule:** Selecting an already-active loaded volume preserves its current in-memory expansion/collapse/tag/log state (no implicit relog).
-*   **Explicit Relog Rule:** Logging an already logged volume/path performs a fresh reload of that volume state and reanchors selection at the volume root.
+*   **Explicit Relog Rule:** Logging an already logged volume/path performs a fresh reload while preserving each bound pane’s selected directory/file, viewport, focus, filters and tags by stable identity. Rebind against fresh generations; apply a deterministic visible fallback only when an identity no longer exists.
 *   **Independent Rooting:** Changing the root or volume in the active panel has no impact on the inactive panel.
 
 ### 5.3 Protocol C: F7 Autoview

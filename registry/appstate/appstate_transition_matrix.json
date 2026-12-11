@@ -348,6 +348,47 @@
       "render_invalidation": "layout,preview,footer",
       "boundary_status": "covered_by_transition_record",
       "notes_follow_up": "Preview rendering consumes committed pane identities and never selects files."
+    },
+    {
+      "id": "transition.refresh-rebuild.explicit-log",
+      "category": "refresh_rebuild",
+      "source_state": "AppState.panel[active].log_request=pre_prompt_intent",
+      "event": "explicit_log_request_or_active_same_path_reload",
+      "guard": "The request owner and captured volume identity remain valid; loaded topology is settled before rebind.",
+      "allowed_result": "Cancel restores the original pane keys without advancing volume_generation; same-path reload restores targeted panes by fresh stable identities; other paths retain generic log behavior.",
+      "blocked_result": "Reject invalid request owners before loading. Failed loads remain distinct from prompt cancellation and retain the generic loader recovery path.",
+      "target_state": "The accepted log outcome is explicit and targeted panes are restored or deterministically fallen back without stale snapshot reuse.",
+      "owner": "Volume(shared topology) and YtreeNovaPanel(targeted request owners)",
+      "declared_write_set": [
+        "volume.dir_tree",
+        "volume.logged_state",
+        "volume.volume_generation",
+        "volume.payload_cache",
+        "ctx.volumes_head",
+        "ctx.command_state",
+        "ctx.view_mode",
+        "ctx.dir_mode",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.volume_key",
+        "panel.restore_snapshot",
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_display_state",
+        "panel.file_viewport_origin",
+        "panel.focus_shape",
+        "panel.tree_selection_key",
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.preview_state"
+      ],
+      "generation_effect": "Successful same-path reload advances volume_generation before fresh panel rebind. Prompt cancellation leaves volume_generation unchanged; persistent stale-generation guards remain strict.",
+      "side_effects": [
+        "Accepted log requests may scan filesystem/archive metadata; cancelling the path prompt performs no scan or filesystem mutation."
+      ],
+      "render_invalidation": "layout,tree_view,file_view,stats,footer",
+      "boundary_status": "covered_by_transition_record",
+      "notes_follow_up": "Capture both bound panes before prompting; cancel restores original keys without a topology-generation advance; same-path success rebinds fresh identities; other accepted paths use generic volume loading."
     }
   ]
 }

@@ -22,7 +22,8 @@
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.volume-operation.release-cycle",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "owner_field_refs": [
         "ctx.active",
@@ -78,7 +79,8 @@
         "transition.menu-action.volume-select",
         "transition.modal-action.dismiss",
         "transition.modal-action.completion",
-        "transition.command-completion.user-command"
+        "transition.command-completion.user-command",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "owner_field_refs": [
         "ctx.active",
@@ -177,7 +179,8 @@
         "transition.filesystem-mutation-result.mkdir-copy-delete",
         "transition.rebuild-rebind-callback.panel-anchor",
         "transition.terminal-signal-resize",
-        "transition.keybinding.swap-panels"
+        "transition.keybinding.swap-panels",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "owner_field_refs": [
         "ctx.layout",
@@ -278,7 +281,8 @@
         "render/projection/invalidation state"
       ],
       "transition_ids": [
-        "transition.keybinding.preview-state"
+        "transition.keybinding.preview-state",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "owner_field_refs": [
         "ctx.active",

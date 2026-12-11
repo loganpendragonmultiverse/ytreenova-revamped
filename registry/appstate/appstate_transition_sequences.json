@@ -484,6 +484,50 @@
             "outcome": "Fail closed to the nearest valid durable identity or preserve the prior valid selection without using stale rows.",
             "allowed_mutation_scope": "Only the registered fallback/no-op result may run; unrelated owner fields remain unchanged."
           }
+        },
+        {
+          "ordinal": 3,
+          "step_id": "explicit-log-request",
+          "transition_id": "transition.refresh-rebuild.explicit-log",
+          "stimulus": {
+            "action_id": "ACTION_LOG"
+          },
+          "action_coverage_refs": [
+            "ACTION_LOG"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.render-projection-read-only",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.transition-before-after-snapshot",
+            "harness.generation-mismatch-check",
+            "harness.declared-write-set-diff",
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Validate panel generation before and after the step; advance only when the transition declares panel-local writes."
+            },
+            {
+              "domain_id": "identity.directory.stable-key",
+              "expectation": "Directory identity remains durable across rebuild/rebind."
+            },
+            {
+              "domain_id": "identity.file.stable-key",
+              "expectation": "File identity remains durable across payload or view-shape changes."
+            },
+            {
+              "domain_id": "generation.volume.shared-authority",
+              "expectation": "Volume generation advances only for declared shared-volume mutations."
+            }
+          ]
         }
       ]
     },

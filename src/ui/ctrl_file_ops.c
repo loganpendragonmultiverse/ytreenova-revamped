@@ -22,6 +22,7 @@
 #include "ytnova_panel_anchor.h"
 #include "ytnova_ui.h"
 #include "ytnova_preview.h"
+#include "ytnova_relog.h"
 #include "terminal_input.h"
 #include <assert.h>
 #include <ctype.h>
@@ -939,18 +940,17 @@ static BOOL HandleFileWindowPanelDispatchAction(
       need_dsp_help = TRUE;
     } else if (ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE) {
       (void)GetFileNamePath(fe_ptr, new_log_path);
-      if (!GetNewLogPath(ctx, ctx->active, new_log_path)) {
-        if (!AppStateCommitDirEntryLogFlag(dir_entry, TRUE))
-          return FALSE;
-        if (LogDisk(ctx, ctx->active, new_log_path) == 0) {
-          dir_entry = GetPanelDirEntry(ctx->active);
-          if (!dir_entry) {
-            loop_action = ACTION_ESCAPE;
-            break;
-          }
+      LogPathOutcome outcome = LogDiskFromPrompt(ctx, ctx->active, new_log_path);
+      if (outcome == LOG_PATH_RELOGGED || outcome == LOG_PATH_CHANGED) {
+        dir_entry = GetPanelDirEntry(ctx->active);
+        if (!dir_entry) {
+          loop_action = ACTION_ESCAPE;
+          break;
         }
-        unput_char = ESC;
       }
+      if (outcome == LOG_PATH_CHANGED || outcome == LOG_PATH_FAILED ||
+          (outcome == LOG_PATH_RELOGGED && ctx->active->saved_focus != FOCUS_FILE))
+        unput_char = ESC;
       need_dsp_help = TRUE;
     }
     break;

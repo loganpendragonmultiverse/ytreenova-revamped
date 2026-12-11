@@ -87,6 +87,27 @@ void PanelTags_Clear(YtreeNovaPanel *panel) {
   panel->tagged_paths = NULL;
 }
 
+PathList *PanelTags_ClonePaths(const YtreeNovaPanel *panel) {
+  PathList *copy = NULL;
+  if (!panel)
+    return NULL;
+  for (const PathList *path = panel->tagged_paths; path; path = path->next) {
+    PathList *node = xcalloc(1, sizeof(*node));
+    node->path = xstrdup(path->path);
+    node->next = copy;
+    copy = node;
+  }
+  return copy;
+}
+
+void PanelTags_RestorePaths(YtreeNovaPanel *panel, const PathList *paths) {
+  if (!panel)
+    return;
+  PanelTags_Clear(panel);
+  for (; paths; paths = paths->next)
+    AddTaggedPath(panel, paths->path);
+}
+
 void PanelTags_Copy(YtreeNovaPanel *dst, const YtreeNovaPanel *src) {
   const PathList *node;
 

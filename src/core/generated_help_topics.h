@@ -296,7 +296,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "volume-menu",
         "Volume Help",
         "dialog.volume-menu",
-        "Use `Up` and `Down` to select a logged volume.\n`Enter` switches to it and restores its in-memory state.\nChoosing the active volume keeps its current state.\n`D` releases the selected volume; the last remaining volume cannot be released.\n`Esc` closes the menu without switching.",
+        "Use `Up` and `Down` to select a logged volume.\n`Enter` switches to it and restores its in-memory state.\nChoosing the active volume keeps its current state.\n\n`L` on the current logged path rescans it while keeping each bound pane's selection, viewport, focus, filespec and tags. If an entry has disappeared, ytnova chooses a visible fallback. `Esc` in `Log Path:` restores the original pane state without rescanning.\n`D` releases the selected volume; the last remaining volume cannot be released.\n`Esc` closes the menu without switching.",
     },
     {
         "applications-menu",
@@ -583,7 +583,7 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "volume-menu",
         "Volumen",
         "dialog.volume-menu",
-        "Mit `Up` und `Down` wählst du ein eingelesenes Volumen.\n`Enter` wechselt dorthin und stellt seinen Zustand im Speicher wieder her.\nDie Wahl des aktiven Volumens behält dessen aktuellen Zustand.\n`D` gibt das gewählte Volumen frei; das letzte verbleibende Volumen kann nicht freigegeben werden.\n`Esc` schließt das Menü ohne Wechsel.",
+        "Mit `Up` und `Down` wählst du ein eingelesenes Volumen.\n`Enter` wechselt dorthin und stellt seinen Zustand im Speicher wieder her.\nDie Wahl des aktiven Volumens behält dessen aktuellen Zustand.\n\n`L` auf dem aktuellen eingelesenen Pfad liest ihn neu ein und behält Auswahl, Bildlauf, Fokus, Dateimuster und Markierungen jedes gebundenen Panels. Für verschwundene Einträge wird ein sichtbarer Ersatz gewählt. `Esc` in `Log Path:` stellt den ursprünglichen Panelzustand ohne neues Einlesen wieder her.\n`D` gibt das gewählte Volumen frei; das letzte verbleibende Volumen kann nicht freigegeben werden.\n`Esc` schließt das Menü ohne Wechsel.",
     },
     {
         "applications-menu",

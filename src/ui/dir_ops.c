@@ -18,6 +18,7 @@
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
 #include "ytnova_preview.h"
+#include "ytnova_relog.h"
 #include "ytnova_panel_anchor.h"
 #include "ytnova_split_transition.h"
 #include "ytnova_ui.h"
@@ -1913,8 +1914,6 @@ HandleDirWindowLogAction(ViewContext *ctx, DirEntry **dir_entry_ptr,
                          Statistic **s_ptr, const struct Volume *start_vol,
                          BOOL *need_dsp_help_ptr, char *new_log_path,
                          size_t new_log_path_size) {
-  int ret;
-
   if (!ctx || !ctx->active || !ctx->active->vol || !dir_entry_ptr ||
       !*dir_entry_ptr || !s_ptr || !*s_ptr || !need_dsp_help_ptr ||
       !new_log_path || new_log_path_size == 0) {
@@ -1929,13 +1928,8 @@ HandleDirWindowLogAction(ViewContext *ctx, DirEntry **dir_entry_ptr,
     (void)GetPath(*dir_entry_ptr, new_log_path);
   }
 
-  if (GetNewLogPath(ctx, ctx->active, new_log_path) != 0) {
-    return DIR_WINDOW_DISPATCH_HANDLED;
-  }
-
-  RefreshView(ctx, *dir_entry_ptr);
-  ret = LogDisk(ctx, ctx->active, new_log_path);
-  if (ret != 0) {
+  LogPathOutcome outcome = LogDiskFromPrompt(ctx, ctx->active, new_log_path);
+  if (outcome == LOG_PATH_CANCELLED || outcome == LOG_PATH_FAILED) {
     *need_dsp_help_ptr = TRUE;
     return DIR_WINDOW_DISPATCH_HANDLED;
   }

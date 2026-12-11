@@ -161,6 +161,8 @@ extern void DirOps_ReloadPanelFileAnchorIfMissing(ViewContext *ctx,
                                                   DirEntry *dir_entry);
 extern DirEntry *RestorePanelFileSelection(ViewContext *ctx, DirEntry *dir_entry,
                                            YtreeNovaPanel *panel);
+extern PathList *PanelTags_ClonePaths(const YtreeNovaPanel *panel);
+extern void PanelTags_RestorePaths(YtreeNovaPanel *panel, const PathList *paths);
 extern void PanelTags_Clear(YtreeNovaPanel *panel);
 extern void PanelTags_Copy(YtreeNovaPanel *dst, const YtreeNovaPanel *src);
 extern void PanelTags_PruneUnderDir(YtreeNovaPanel *panel, DirEntry *dir_entry);
