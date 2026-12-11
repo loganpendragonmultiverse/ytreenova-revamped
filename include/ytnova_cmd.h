@@ -38,6 +38,27 @@ extern int SetFileOwner(ViewContext *ctx, FileEntry *fe_ptr,
                         WalkingPackage *walking_package);
 
 /* copy.c */
+typedef enum CopyOutcome {
+  COPY_APPLIED,
+  COPY_SKIPPED,
+  COPY_ABORTED,
+  COPY_FAILED
+} CopyOutcome;
+
+typedef struct CopyRequest {
+  const char *to_file;
+  DirEntry *dest_dir_entry;
+  const char *to_dir_path;
+  BOOL path_copy;
+  int *dir_create_mode;
+  int *overwrite_mode;
+  ConflictCallback conflict_cb;
+  ChoiceCallback choice_cb;
+} CopyRequest;
+
+extern CopyOutcome CopyFileDetailed(ViewContext *ctx, Statistic *statistic_ptr,
+                                    FileEntry *fe_ptr,
+                                    const CopyRequest *request);
 extern int CopyFile(ViewContext *ctx, Statistic *statistic_ptr,
                     FileEntry *fe_ptr, char *to_file, DirEntry *dest_dir_entry,
                     const char *to_dir_path, BOOL path_copy,

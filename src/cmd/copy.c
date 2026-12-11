@@ -25,6 +25,8 @@
 #define ARCHIVE_MODE 2
 #define USER_MODE 3
 
+#define COPY_CONFLICT_ABORTED (-2)
+
 static int CopyArchiveFile(ViewContext *ctx, char *to_path,
                            const char *from_path,
                            const Statistic *s);
@@ -529,7 +531,7 @@ static int CopyHandleConflict(CopyOperation *op) {
     CopyCleanupConflictSourcePath(op);
 
     if (conflict_res == CONFLICT_ABORT) {
-      return -1;
+      return COPY_CONFLICT_ABORTED;
     }
     if (conflict_res == CONFLICT_SKIP) {
       return 1;
@@ -643,31 +645,28 @@ static void CopyLinkDestinationEntry(CopyOperation *op, FileEntry *fen_ptr) {
   op->target.dest_dir_entry->file = fen_ptr;
 }
 
-int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
-             char *to_file, DirEntry *dest_dir_entry,
-             const char *to_dir_path, /* absolute path */
-             BOOL path_copy, int *dir_create_mode, int *overwrite_mode,
-             ConflictCallback cb, ChoiceCallback choice_cb) {
+CopyOutcome CopyFileDetailed(ViewContext *ctx, Statistic *statistic_ptr,
+                             FileEntry *fe_ptr, const CopyRequest *request) {
   CopyOperation op;
   FileEntry *fen_ptr;
   long long file_size;
   struct stat stat_struct;
   int replace_result;
-  int result = -1;
+  CopyOutcome result = COPY_FAILED;
 
   op.ctx = ctx;
   op.source_stats = statistic_ptr;
   op.source_file = fe_ptr;
-  op.target.dest_dir_entry = dest_dir_entry;
+  op.target.dest_dir_entry = request->dest_dir_entry;
   op.target.target_vol = NULL;
   op.target.target_tree = NULL;
   op.target.target_stats = NULL;
-  op.to_file = to_file;
-  op.dir_create_mode = dir_create_mode;
-  op.overwrite_mode = overwrite_mode;
-  op.conflict_cb = cb;
-  op.choice_cb = choice_cb;
-  op.path_copy = path_copy;
+  op.to_file = request->to_file;
+  op.dir_create_mode = request->dir_create_mode;
+  op.overwrite_mode = request->overwrite_mode;
+  op.conflict_cb = request->conflict_cb;
+  op.choice_cb = request->choice_cb;
+  op.path_copy = request->path_copy;
   op.conflict_src_path[0] = '\0';
   op.conflict_src_extracted = FALSE;
 
@@ -675,9 +674,9 @@ int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
   (void)GetPath(fe_ptr->dir_entry, op.from_dir);
 
   DEBUG_LOG("CopyFile starting: from_path=%s, to_file=%s, to_dir_path=%s",
-            op.from_path, to_file, to_dir_path);
+            op.from_path, request->to_file, request->to_dir_path);
 
-  if (CopyPrepareInitialDestination(&op, to_dir_path) != 0) {
+  if (CopyPrepareInitialDestination(&op, request->to_dir_path) != 0) {
     return result;
   }
   CopyResolveTargetContext(&op, op.to_path);
@@ -692,7 +691,7 @@ int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
     return result;
   }
   if (archive_result > 0) {
-    return 0;
+    return COPY_APPLIED;
   }
 #endif
 
@@ -712,10 +711,12 @@ int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
 
   replace_result = CopyReplaceExistingDestination(&op);
   if (replace_result < 0) {
+    if (replace_result == COPY_CONFLICT_ABORTED)
+      result = COPY_ABORTED;
     ESCAPE;
   }
   if (replace_result > 0) {
-    result = 0;
+    result = COPY_SKIPPED;
     ESCAPE;
   }
 
@@ -768,12 +769,24 @@ int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
       (void)GetAvailBytes(&statistic_ptr->disk_space, statistic_ptr);
     }
 
-    result = 0;
+    result = COPY_APPLIED;
   }
 
 FNC_XIT:
 
   return (result);
+}
+
+int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
+             char *to_file, DirEntry *dest_dir_entry,
+             const char *to_dir_path, /* absolute path */
+             BOOL path_copy, int *dir_create_mode, int *overwrite_mode,
+             ConflictCallback cb, ChoiceCallback choice_cb) {
+  CopyRequest request = {to_file, dest_dir_entry, to_dir_path, path_copy,
+                         dir_create_mode, overwrite_mode, cb, choice_cb};
+  CopyOutcome outcome = CopyFileDetailed(ctx, statistic_ptr, fe_ptr, &request);
+
+  return outcome == COPY_APPLIED || outcome == COPY_SKIPPED ? 0 : -1;
 }
 
 
