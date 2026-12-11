@@ -98,3 +98,12 @@ relog/release, or the entire split-state matrix.
 No new skips, xfails, policy suppressions or contract exceptions were added.
 Full QA, hosted checks, sanitizer/platform testing and integration remain with
 the coordinating agent; they were not run for this isolated test-only unit.
+
+## Structural gate follow-up
+
+The complete clean-code gate rejected the new session-scoped tracer fixture. It
+now compiles into each requesting test's private temporary directory with
+function scope. No exception or suppression was added. The frame tests plus the
+transfer reproducer and payload-owner guard passed **57 tests in 4.46s**; the
+complete `make qa-code-quality` gate passed afterward. Product code and the
+committed-frame observer contract are unchanged by this fixture correction.

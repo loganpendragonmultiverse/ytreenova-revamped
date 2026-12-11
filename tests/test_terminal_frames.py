@@ -83,9 +83,9 @@ def test_overflow_fails_explicitly_instead_of_dropping_frames():
         capture.feed("later" + MARKER)
 
 
-@pytest.fixture(scope="session")
-def frame_tracer(tmp_path_factory):
-    library = tmp_path_factory.mktemp("frame-trace") / "terminal_frame_trace.so"
+@pytest.fixture
+def frame_tracer(tmp_path):
+    library = tmp_path / "terminal_frame_trace.so"
     subprocess.run(
         [*shlex.split(os.environ.get("CC", "cc")), "-std=c99", "-Wall", "-Wextra", "-Werror",
          "-shared", "-fPIC", "tests/terminal_frame_trace.c", "-ldl", "-o", str(library)],
