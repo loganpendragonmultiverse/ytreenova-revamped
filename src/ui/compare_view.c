@@ -15,6 +15,7 @@
 #include <wchar.h>
 #include <wctype.h>
 
+#define COMPARE_INPUT_COUNT 2
 #define COMPARE_OUTPUT_MAX (5U * 1024U * 1024U)
 #define COMPARE_LINES_MAX 32768U
 #define COMPARE_ROWS_MAX (2U * COMPARE_LINES_MAX)
@@ -43,6 +44,8 @@ typedef struct {
   char *text;
   char **text_lines;
   size_t count;
+  size_t length;
+  BOOL missing_newline;
   char snapshot[PATH_LENGTH + 1];
 } CompareInput;
 
@@ -54,14 +57,14 @@ typedef struct {
 } CompareRow;
 
 typedef struct {
-  CompareInput inputs[2];
+  CompareInput inputs[COMPARE_INPUT_COUNT];
   CompareRow *rows;
   size_t count;
   size_t differences;
 } CompareDocument;
 
 static void FreeDocument(CompareDocument *doc) {
-  for (int i = 0; i < 2; ++i) {
+  for (int i = 0; i < COMPARE_INPUT_COUNT; ++i) {
     free(doc->inputs[i].text_lines);
     free(doc->inputs[i].text);
     if (doc->inputs[i].snapshot[0])
@@ -112,6 +115,8 @@ static const char *ReadInput(const char *path, CompareInput *input) {
     return N_("Comparison input limit (1 MiB per file)");
   if (memchr(input->text, '\0', length))
     return N_("Non-text file");
+  input->length = length;
+  input->missing_newline = length && input->text[length - 1] != '\n';
   if (!Path_CreateTempFile(input->snapshot, sizeof(input->snapshot),
                            "ytnova_diff_", FALSE, &snapshot_fd))
     return N_("Cannot create comparison snapshot");
@@ -257,6 +262,10 @@ static const char *RunProvider(ViewContext *ctx, const CompareDocument *doc,
     }
     offset += (size_t)got;
   }
+  if (memchr(*output, '\0', (size_t)st.st_size)) {
+    error = N_("Unsupported comparison provider metadata");
+    goto cleanup;
+  }
   (*output)[st.st_size] = '\0';
 cleanup:
   close(fd);
@@ -279,7 +288,7 @@ static BOOL ParseRange(char **cursor, size_t count) {
       return FALSE;
   }
   *cursor = end;
-  return length == count && start == (count ? 1U : 0U);
+  return length == count && (count ? start == 1U : start <= 1U);
 }
 
 static void AppendRows(CompareDocument *doc, size_t left_start,
@@ -296,6 +305,43 @@ static void AppendRows(CompareDocument *doc, size_t left_start,
     ++doc->differences;
 }
 
+/* Native diff diagnostics may precede or follow buffered unified output.
+ * Only complete lines naming a snapshot with a missing newline are removable. */
+static void NormalizeSnapshotWarnings(const CompareDocument *doc, char *output) {
+  static const char prefix[] = "Warning: missing newline at end of file ";
+  const size_t prefix_length = sizeof(prefix) - 1;
+  size_t path_lengths[COMPARE_INPUT_COUNT];
+  BOOL warned[COMPARE_INPUT_COUNT] = {FALSE};
+  char *cursor = output;
+
+  for (int side = 0; side < COMPARE_INPUT_COUNT; ++side)
+    path_lengths[side] = strlen(doc->inputs[side].snapshot);
+  while ((cursor = strstr(cursor, prefix)) != NULL) {
+    char *end;
+    BOOL matched = FALSE;
+    if (cursor != output && cursor[-1] != '\n') {
+      cursor += prefix_length;
+      continue;
+    }
+    end = strchr(cursor, '\n');
+    if (!end)
+      break;
+    for (int side = 0; side < COMPARE_INPUT_COUNT; ++side) {
+      const CompareInput *input = &doc->inputs[side];
+      if (!warned[side] && input->missing_newline &&
+          (size_t)(end - cursor) == prefix_length + path_lengths[side] &&
+          memcmp(cursor + prefix_length, input->snapshot, path_lengths[side]) == 0) {
+        memmove(cursor, end + 1, strlen(end + 1) + 1);
+        warned[side] = TRUE;
+        matched = TRUE;
+        break;
+      }
+    }
+    if (!matched)
+      cursor = end + 1;
+  }
+}
+
 static const char *ParseProvider(CompareDocument *doc, char *output,
                                  int exit_code) {
   const char *invalid = N_("Unsupported comparison provider metadata");
@@ -303,11 +349,16 @@ static const char *ParseProvider(CompareDocument *doc, char *output,
   int header = 0;
   char *cursor = output;
   char *line;
+  NormalizeSnapshotWarnings(doc, output);
   doc->rows = calloc(COMPARE_ROWS_MAX, sizeof(*doc->rows));
   if (!doc->rows)
     return N_("Comparison memory allocation failed");
   if (exit_code == 0) {
-    if (*output || doc->inputs[0].count != doc->inputs[1].count)
+    /* Raw NUL input is rejected, so LF-to-NUL splitting is injective over
+     * the stored byte length, including a significant final newline. */
+    if ((*output && strcmp(output, "No differences encountered\n")) ||
+        doc->inputs[0].length != doc->inputs[1].length ||
+        memcmp(doc->inputs[0].text, doc->inputs[1].text, doc->inputs[0].length))
       return invalid;
     for (size_t i = 0; i < doc->inputs[0].count; ++i) {
       if (strcmp(doc->inputs[0].text_lines[i], doc->inputs[1].text_lines[i]))
