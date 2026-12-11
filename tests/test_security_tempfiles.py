@@ -22,9 +22,27 @@ def _read(relpath: str) -> str:
     return (REPO_ROOT / relpath).read_text(encoding="utf-8")
 
 
+def _function(source: str, name: str) -> str:
+    signature = re.search(
+        rf"(?m)^[^\n]*\b{re.escape(name)}\([^;]*?\)\s*\{{", source
+    )
+    _assert_invariant(signature is not None)
+    return source[signature.start():source.index("\n}", signature.end()) + 2]
+
+
+def _production_sources() -> dict[str, str]:
+    return {
+        path.relative_to(REPO_ROOT).as_posix(): path.read_text(encoding="utf-8")
+        for folder, extension in (("src", "*.c"), ("include", "*.h"))
+        for path in (REPO_ROOT / folder).rglob(extension)
+    }
+
+
 def test_archive_preview_cache_uses_shared_tempfile_creator() -> None:
-    src = _read("src/ui/view_preview.c")
-    _assert_invariant("Path_CreateTempFile(preview_cache_file, sizeof(preview_cache_file)," in src)
+    src = _read("src/ui/preview_state.c")
+    _assert_invariant("Path_CreateTempFile(state.cache, sizeof(state.cache)," in src)
+    _assert_invariant("state = panel->preview;" in src)
+    _assert_invariant("AppStateCommitPanelPreview(panel, &state)" in src)
     _assert_invariant('"ytnova_preview_"' in src)
     _assert_invariant("/tmp/ytnova_preview_XXXXXX" not in src)
 
@@ -53,7 +71,7 @@ def test_archive_tempfile_cleanup_paths_remain_present() -> None:
     execute_src = _read("src/cmd/execute.c")
     view_src = _read("src/cmd/view.c")
     hex_src = _read("src/cmd/hex.c")
-    preview_src = _read("src/ui/view_preview.c")
+    preview_src = _read("src/ui/preview_state.c")
 
     _assert_invariant("if (fd_tmp != -1)" in execute_src)
     _assert_invariant("temp_path[0] != '\\0'" in execute_src)
@@ -67,8 +85,11 @@ def test_archive_tempfile_cleanup_paths_remain_present() -> None:
     _assert_invariant("if (temp_filename[0] != '\\0')" in hex_src)
     _assert_invariant("unlink(temp_filename);" in hex_src)
 
-    _assert_invariant("if (fd != -1)" in preview_src)
-    _assert_invariant("InvalidatePreviewCache();" in preview_src)
+    materialize = _function(preview_src, "PreviewMaterializeArchive")
+    _assert_invariant("close(fd)" in materialize)
+    _assert_invariant(materialize.count("unlink(state.cache);") == 2)
+    _assert_invariant("if (result != 0)" in materialize)
+    _assert_invariant("if (!AppStateCommitPanelPreview(panel, &state))" in materialize)
 
 
 def test_tagged_archive_view_temp_root_avoids_fixed_tmp_template_name() -> None:
@@ -114,3 +135,73 @@ def test_ui_tmp_debug_keystroke_logs_not_present() -> None:
     _assert_invariant("/tmp/ytnova_debug_switch.log" not in dir_ops)
     _assert_invariant("YTNOVA_ENABLE_KEYSTROKE_DEBUG_LOG" in debug_header)
     _assert_invariant("#define YTNOVA_ENABLE_KEYSTROKE_DEBUG_LOG 0" in debug_header)
+
+
+def test_production_tempfile_creation_remains_secure_and_centralized() -> None:
+    sources = _production_sources()
+    raw_creators = {}
+    for path, source in sources.items():
+        _assert_invariant(re.search(r"\b(?:mktemp|tmpnam|tempnam)\s*\(", source) is None)
+        _assert_invariant(re.search(
+            r'\b(?:open|fopen|freopen|creat)\s*\(\s*"/tmp/ytnova_', source
+        ) is None)
+        for creator in re.findall(r"\b(?:mkstemp|mkdtemp|tmpfile)\s*\(", source):
+            key = (path, creator.split("(")[0].strip())
+            raw_creators[key] = raw_creators.get(key, 0) + 1
+    # Existing private-directory and atomic-write owners are intentional;
+    # new cache paths must use the shared creator rather than adding raw calls.
+    _assert_invariant(raw_creators == {
+        ("src/core/init.c", "mkstemp"): 1,
+        ("src/fs/archive_write.c", "mkstemp"): 1,
+        ("src/util/atomic_file.c", "mkstemp"): 1,
+        ("src/util/path_utils.c", "mkstemp"): 1,
+        ("src/ui/archive_transfer.c", "mkdtemp"): 1,
+        ("src/ui/tagged_view.c", "mkdtemp"): 1,
+    })
+    creator = _function(sources["src/util/path_utils.c"], "Path_CreateTempFile")
+    _assert_invariant("Path_BuildTempTemplate(dest, size, name_prefix)" in creator)
+    _assert_invariant("fd = mkstemp(dest);" in creator)
+
+
+def test_preview_cache_cleanup_reaches_both_panes_and_session_boundaries() -> None:
+    source = _read("src/ui/preview_state.c")
+    invalidate = _function(source, "Preview_InvalidatePanel")
+    _assert_invariant("if (state.cache[0])" in invalidate)
+    _assert_invariant("unlink(state.cache);" in invalidate)
+    _assert_invariant("state.cache[0] = state.archive[0] = state.member[0]" in invalidate)
+    _assert_invariant("AppStateCommitPanelPreview(panel, &state)" in invalidate)
+    cleanup = _function(source, "Preview_Cleanup")
+    _assert_invariant("Preview_InvalidatePanel(ctx->left);" in cleanup)
+    _assert_invariant("Preview_InvalidatePanel(ctx->right);" in cleanup)
+    target = _function(source, "PreviewCommitTarget")
+    _assert_invariant("Preview_InvalidatePanel(panel);" in target)
+    _assert_invariant("Preview_InvalidatePanel(panel);" in _function(source, "PreviewMaterializeArchive"))
+    transition = _function(_read("src/ui/preview_transition.c"), "Preview_HandleAction")
+    _assert_invariant("action == ACTION_REFRESH && ctx->preview_mode" in transition)
+    _assert_invariant("Preview_Cleanup(ctx);" in transition)
+    quit_cleanup = _function(_read("src/ui/interactions.c"), "UI_CoreQuitCleanupVolumeTree")
+    _assert_invariant("Preview_Cleanup(ctx);" in quit_cleanup)
+    _assert_invariant("Volume_FreeAll(ctx);" in quit_cleanup)
+    _assert_invariant(quit_cleanup.index("Preview_Cleanup(ctx);") < quit_cleanup.index("Volume_FreeAll(ctx);"))
+
+
+def test_comparison_snapshots_and_archive_member_use_shared_creator_and_cleanup() -> None:
+    source = _read("src/ui/compare_view.c")
+    read_input = _function(source, "ReadInput")
+    _assert_invariant("Path_CreateTempFile(input->snapshot, sizeof(input->snapshot)," in read_input)
+    _assert_invariant('"ytnova_diff_"' in read_input)
+    _assert_invariant("close(snapshot_fd)" in read_input)
+    release = _function(source, "FreeDocument")
+    _assert_invariant("i < 2" in release)
+    _assert_invariant("if (doc->inputs[i].snapshot[0])" in release)
+    _assert_invariant("unlink(doc->inputs[i].snapshot);" in release)
+    provider = _function(source, "RunProvider")
+    _assert_invariant('Path_CreateTempFile(capture, sizeof(capture), "ytnova_diff_output_",' in provider)
+    _assert_invariant("cleanup:\n  close(fd);\n  unlink(capture);" in provider)
+    entry = _function(source, "CompareView_Open")
+    _assert_invariant("FreeDocument(&doc);" in entry)
+    member = _read("src/ui/file_compare.c")
+    _assert_invariant('Path_CreateTempFile(member_temp, sizeof(member_temp), "ytnova_compare_",' in member)
+    _assert_invariant("close(member_fd);" in member)
+    _assert_invariant("if (member_temp[0])" in member)
+    _assert_invariant("unlink(member_temp);" in member)
