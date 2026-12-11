@@ -3,6 +3,7 @@ import tarfile
 
 from helpers_ui import footer_lines as _footer_lines
 from helpers_ui import footer_text as _footer_text
+from helpers_ui import footer_text_from_lines
 from helpers_ui import screen_text as _screen_text
 from helpers_ui import tree_panel_selected_label
 from tui_harness import YtreeNovaTUI
@@ -614,7 +615,11 @@ def test_unlogged_tree_shows_plus_marker_and_plus_relogs(tmp_path, ytnova_binary
     _assert_margin_plus_marker(rows_after_unlog, "node")
 
     tui.send_keystroke("+", wait=0.5)
-    tui.send_keystroke(Keys.ENTER, wait=0.4)
+    assert tui.send_and_wait_for_condition(
+        Keys.ENTER,
+        lambda rows: _footer_has_key_tokens(footer_text_from_lines(rows), "H", "I", "J"),
+        timeout=0.4,
+    ), _screen_text(tui)
     footer = _footer_text(tui)
     assert _footer_has_key_tokens(footer, "H", "I", "J"), (
         "'+' should relog directory so Enter opens file mode.\n"

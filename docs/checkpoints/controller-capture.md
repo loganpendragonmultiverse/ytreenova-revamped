@@ -45,3 +45,15 @@ release version changed. Executable SHA256 remains
 `ba3f27688fa74c7d7ee4c1d433e8bdd87d3739c14150f01fdd5f196820e873df`.
 Full composed validation remains pending for this helper repair; the previous
 failed complete run is retained and is not described as passing.
+
+The complete run on `756b387ac923e160b9f8099f1679a269436e832b` passed 1821
+cases and failed one existing navigation observation in 1288.74 seconds
+(`/tmp/ytnova-packaging-compare-full-capture-fixed.log`). The earlier archive-copy
+case and all three capture regressions passed. The remaining test used a DIR
+footer snapshot, while its immediately following diagnostic screen already
+showed FILE mode and `child.txt`. Its separate TUI harness is unaffected by this
+capture repair. A reviewed test-only correction now waits for its existing H/I/J
+footer predicate within the same 0.4-second bound, retaining the original
+assertion. All 44 affected archive-exit/navigation cases passed against the
+actual staged binary in 33.27 seconds; code quality passed. No subsequent
+complete-suite pass is claimed. See the release ledger for the combined gates.

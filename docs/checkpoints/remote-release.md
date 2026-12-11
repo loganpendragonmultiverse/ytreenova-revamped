@@ -388,3 +388,93 @@ source-build preparation from native execution and distro acceptance, and
 configuration fallbacks from gettext catalogs. Combined clean build, actual
 staged smoke/round-trip, whole-tree static analysis and complete pytest are the
 next checks; none is claimed complete here for this newer composition.
+
+## Packaging, portability and terminal-observation evidence
+
+Runtime/product source is `50c37ab84e3a9f3fe3edc4477bcc671da943838a`.
+The following test-only repairs do not change its C sources, headers or binary.
+The clean `PREFIX=/usr` build uses task-local SDK search paths without shipping
+RPATH/RUNPATH. Binary SHA256 is
+`ba3f27688fa74c7d7ee4c1d433e8bdd87d3739c14150f01fdd5f196820e873df`.
+The command and reported runtime version remain `ytnova 2.0.0 (December 2026)`;
+no partial version bump or release has been prepared.
+
+The actual staged application and packaging/CLI/comparison cluster passed
+130 tests in 134.41 seconds. The eight installed assets include the catalog at
+`usr/share/locale/de/LC_MESSAGES/ytnova.mo`. Code quality passed, and whole-tree
+cppcheck 2.13 passed all 122 files with the existing suppression policy.
+Receipts are `/tmp/ytnova-packaging-compare-{build,install,staged-tests,quality,cppcheck}.log`
+and `/tmp/ytnova-packaging-compare-stage-manifest.json`; the retained stage is
+`/tmp/ytnova-stage-packaging-compare.ZNGJ0v`.
+
+A fresh source export of `28b6f109657f00adb1ac0690569a7bd0929dc6ba` rebuilt the
+identical executable, installed all eight assets, then uninstalled every owned
+file while preserving unrelated preset/catalog bytes. It has no RPATH/RUNPATH.
+The contained proof is `/tmp/ytnova-source-package-check-k5tq0uba/result.json`;
+its local source archive SHA256 is
+`62bb87633801626b9950bf60bd90fd0c08a08529fad5d6813049b7da71d599d6`.
+This is an unpublished checkpoint artifact, not a release download.
+
+Separate private-prefix lookup proof on package source `6a7612c` used fresh
+processes, fresh HOME/XDG directories and an unrelated cwd. A generated benign
+catalog translated a CLI diagnostic only while present at the compiled package
+path; both absent runs used English. The result is
+`/tmp/ytnova-private-prefix-u0iihvb9/evidence/result.json`. It proves that Linux
+lookup path, not translation completeness, the shipped catalog's whole content,
+all native environments or distro acceptance.
+
+Complete-run observations were retained and investigated:
+
+- Product source `50c37ab`: 1818 passed, one failed in 1285.43 seconds. The source
+  contract still required a literal two-input cleanup loop after the implementation
+  introduced a constant. Reviewed test-only `28b6f10` requires the constant be
+  exactly two and links array/cleanup bounds to it. All ten security contracts
+  passed; three negative mutation controls were rejected.
+- `28b6f10`: 1818 passed, one failed in 1284.01 seconds. Same-archive copy produced
+  the expected archive, but the legacy controller did not observe its destination
+  row. Two generated-terminal REDs independently proved direct expect reads were
+  missing from that controller's screen model. Reviewed `756b387` repairs the
+  single read observer, preserves expect buffer mirroring/debug logs, and adds
+  three regressions including a rejected duplicate-feed control. The actual
+  staged application passed nineteen cache cases plus those three tests:
+  22 passed in 29.98 seconds. Specific causality of the original archive
+  observation remains unclassified; the confirmed capture defect is repaired.
+- `756b387`: 1821 passed, one failed in 1288.74 seconds. The previous archive case
+  and capture regressions passed. The remaining existing tree-relog test asserted
+  an earlier DIR footer while its next diagnostic read already showed FILE mode
+  and `child.txt`. A reviewed test-only correction waits for its existing H/I/J
+  footer predicate within the same 0.4-second budget, retaining the original
+  assertion. Its exact case passed in 1.29 seconds, then all 44 cases in that file
+  passed through the actual staged application in 33.27 seconds. Code quality
+  passed. Fifteen existing baseline rows only moved line identities; all 1371
+  classifications, reasons and owners are preserved.
+
+No complete-suite pass after the last single-file test correction is claimed.
+The full composed/hosted gate remains required before merge or release.
+Detailed capture proof is in `controller-capture.md`; the evidence index is
+`/tmp/ytnova-packaging-compare-evidence.json`.
+
+Exact native comparison source `c488f70f8980b04b80f2aac7353ac4ecbf0daffb` has
+identical C sources and headers to the current product. Only the newer packaging
+recipe differs. Its archive SHA256 is
+`6654e5db66d1664b08ea6012f018ad5fb7586b41fc10fdbf2e801182d196a4e1`.
+FreeBSD 15.1 under QEMU TCG passed a fresh matched build in 290.18 seconds,
+staged installation, CLI startup and all 41 selected entrypoint cases in 405.95
+seconds. This is guest OS/ABI evidence, not physical hardware, every BSD, a full
+native suite or the final combined packaging recipe.
+
+OmniOS r151060 built/staged successfully, but its original runtime batch remains
+36 passed, three failed and two unfinished at its original limit. Actual native
+comparison output was accepted when J was reached. A bounded replay isolated
+intermittent pre-J directory-logging exit status one despite accessible generated
+fixtures; it remains an unresolved startup gate. No product/assertion/budget
+change is made for it. Both guests are powered off and retained. The native ledger
+is `../ytreenova-native-verification/COMPARE-PORTABILITY-WAVE-LEDGER.md`.
+
+Generated-name completion and watcher restoration remain untouched and explicitly
+unverified under the continuation restriction. Held preview, filter and ownership
+work and the uncommitted contextual-help work are preserved. Remaining helper
+bounds, help/interface, keymaps, batch/sync and distribution work is not complete.
+The follow-up branch has not been published; its hosted matrix and protected
+approval remain required. Existing release/PR/main history is preserved. No
+release tag, GitHub release, Forge listing change or X post occurred.
