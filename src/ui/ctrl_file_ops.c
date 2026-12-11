@@ -1274,13 +1274,14 @@ static BOOL HandleTaggedMoveAction(ViewContext *ctx, DirEntry *dir_entry,
   char to_dir[PATH_LENGTH * 2 + 1] = {0};
   char to_file[PATH_LENGTH + 1] = {0};
   char to_path[PATH_LENGTH + 1] = {0};
+  BOOL use_realpath = (ctx->view_mode == ARCHIVE_MODE);
 
   if (!s || !maybe_change_x_step_ptr)
     return FALSE;
 
   if (GetMoveParameter(ctx, NULL, to_file, to_dir) != 0)
     return FALSE;
-  if (PromptCopyMoveDestination(ctx, dir_entry, to_dir, FALSE, s->tree,
+  if (PromptCopyMoveDestination(ctx, dir_entry, to_dir, use_realpath, s->tree,
                                 to_path, &dest_dir_entry) != 0) {
     return FALSE;
   }
@@ -1336,9 +1337,16 @@ static BOOL HandleTaggedMutationDispatchAction(
     return TRUE;
 
   case ACTION_CMD_TAGGED_M:
-    if ((ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE) &&
+    if ((ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE ||
+         ctx->view_mode == ARCHIVE_MODE) &&
         FileTags_IsMatchingTaggedFiles(ctx)) {
       *need_dsp_help_ptr = TRUE;
+      if (ctx->view_mode == ARCHIVE_MODE &&
+          !(s->archive_capabilities & ARCHIVE_CAP_MOVE)) {
+        UI_ShowStatusLineError(ctx, "This archive does not support %s",
+                               "moving entries");
+        return TRUE;
+      }
       return HandleTaggedMoveAction(ctx, dir_entry, s,
                                     maybe_change_x_step_ptr);
     }
