@@ -332,7 +332,6 @@ int Archive_CreateChecked(
       goto error;
   }
   rc = close(stage_fd);
-  stage_fd = -1;
   if (rc == 0)
     rc = publish_archive_stage(stage, dest_path, replace);
   if (rc != 0 || !replace)

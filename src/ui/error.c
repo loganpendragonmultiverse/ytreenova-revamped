@@ -301,7 +301,7 @@ static void PrintCenteredLine(WINDOW *win, int y, const char *text, int attr) {
 
 static int GetWrappedChunk(const char *segment, int segment_len, int line_start,
                            int body_width, int *chunk_offset, int *chunk_len) {
-  int visual_end, wrap_end, next_start;
+  int fitted_bytes, visual_end, wrap_end, next_start;
 
   while (line_start < segment_len &&
          isspace((unsigned char)segment[line_start]))
@@ -319,8 +319,8 @@ static int GetWrappedChunk(const char *segment, int segment_len, int line_start,
     return segment_len;
   }
 
-  visual_end = line_start +
-      VisualPositionToBytePosition(segment + line_start, body_width);
+  fitted_bytes = VisualPositionToBytePosition(segment + line_start, body_width);
+  visual_end = line_start + MINIMUM(fitted_bytes, segment_len - line_start);
   wrap_end = visual_end;
   while (wrap_end > line_start && !isspace((unsigned char)segment[wrap_end]))
     wrap_end--;

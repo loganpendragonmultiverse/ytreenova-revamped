@@ -94,12 +94,15 @@ static int SyncPreviewKey(ViewContext *ctx, int key, void *data) {
 }
 
 static void HideSyncPlanChecksum(char *line) {
-  char *item_end = strchr(line, '\t');
-  char *name = item_end ? strchr(item_end + 1, '\t') : NULL;
+  size_t item_len = strcspn(line, "\t");
+  const char *name;
 
+  if (line[item_len] == '\0')
+    return;
+  name = strchr(line + item_len + 1, '\t');
   if (name) {
-    *item_end = ' ';
-    memmove(item_end + 1, name + 1, strlen(name + 1) + 1);
+    line[item_len] = ' ';
+    memmove(line + item_len + 1, name + 1, strlen(name + 1) + 1);
   }
 }
 

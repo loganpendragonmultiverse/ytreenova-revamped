@@ -96,6 +96,42 @@ def test_shared_refresh_keeps_inactive_directory_unlogged(
         tui.quit()
 
 
+def test_saved_file_focus_cannot_reopen_an_explicitly_unlogged_directory(
+    tmp_path, ytnova_binary
+):
+    (tmp_path / "leaf").mkdir()
+    marker = "unlogged_record.txt"
+    (tmp_path / "leaf" / marker).write_text("logged only when requested")
+    (tmp_path / ".ytnova").write_text("[GLOBAL]\nAUTO_REFRESH=0\nTREEDEPTH=3\n")
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
+    try:
+        assert tui.wait_for_text("leaf")
+        for key in (Keys.F8, Keys.TAB, Keys.DOWN):
+            assert tui.send_and_wait_for_screen_change(key)
+        assert tui.wait_for_text(marker)
+        assert tui.send_and_wait_for_screen_change(Keys.ENTER)
+        assert tui.send_and_wait_for_screen_change(Keys.TAB)
+        assert tui.send_and_wait_for_condition(
+            Keys.DOWN, lambda lines: tree_panel_selected_label(lines) == "leaf"
+        )
+        assert tui.send_and_wait_for_condition(
+            "-", lambda lines: any("Unlogged" in line for line in lines)
+        )
+        assert tui.send_and_wait_for_condition(
+            Keys.UP, lambda lines: tree_panel_selected_label(lines) == tmp_path.name
+        )
+        (tmp_path / "earlier").mkdir()
+        assert tui.send_and_wait_for_condition(
+            Keys.F5, lambda lines: any("earlier" in line for line in lines)
+        )
+        assert tui.send_and_wait_for_screen_change(Keys.TAB)
+        screen = tui.get_screen_dump()
+        assert all(marker not in line for line in screen), "\n".join(screen)
+    finally:
+        tui.quit()
+
+
 def test_preview_closes_on_the_same_file_after_refresh_inserts_an_earlier_file(
     tmp_path, ytnova_binary
 ):

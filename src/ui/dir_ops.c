@@ -430,7 +430,7 @@ static BOOL EnsureDirVisible(ViewContext *ctx, YtreeNovaPanel *panel, DirEntry *
     return FALSE;
 
   for (ancestor = target->up_tree; ancestor; ancestor = ancestor->up_tree) {
-    if (ancestor->not_scanned && ancestor->sub_tree) {
+    if (ancestor->not_scanned && !ancestor->unlogged_flag && ancestor->sub_tree) {
       if (!AppStateCommitDirEntryLoggedState(ancestor, FALSE,
                                              ancestor->unlogged_flag))
         return FALSE;
@@ -1443,7 +1443,9 @@ void DirOps_ReloadPanelFileAnchorIfMissing(ViewContext *ctx, YtreeNovaPanel *pan
 
   if (dir_entry->file != NULL || dir_entry->total_files > 0)
     return;
-  if (!dir_entry->not_scanned && !dir_entry->unlogged_flag)
+  /* Restoring a file anchor may load a lazy placeholder, but an explicit
+   * unlog is shared by both panes until the user logs the directory again. */
+  if (!dir_entry->not_scanned || dir_entry->unlogged_flag)
     return;
 
   stats = &panel->vol->vol_stats;
