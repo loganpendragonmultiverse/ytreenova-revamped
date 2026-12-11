@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.0
+
+- Suggest the first available archive name for a single directory, such as `project.tar`, `project.1.tar`, or `project.2.tar`. Keep the suggestion editable and retain the full archive suffix when shortening a long name.
+- Write new archives to a temporary file before publishing them. Canceling leaves an existing archive intact, and a file created by another process during the write keeps its name and contents.
+- Press Enter on a recognized archive in the disk file list to log it directly. Archive detection uses file contents, so the action also works when the filename has an unfamiliar extension.
+
 ## 2.8.0
 
 - Keep information, warning, and error dialogs open when the terminal is resized. Reflow the message and center its dismissal hint inside the frame.

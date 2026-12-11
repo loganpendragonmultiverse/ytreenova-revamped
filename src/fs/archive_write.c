@@ -140,18 +140,54 @@ static int archive_write_file_data(struct archive *writer, int fd,
   return (len < 0) ? -1 : 0;
 }
 
-int Archive_CreateFromPathsWithProgress(
-    const char *dest_path, const char *const *source_paths,
-    const char *const *archive_paths, size_t source_count,
-    ArchiveProgressCallback cb, void *user_data) {
+static int create_archive_stage(const char *destination, char *stage,
+                                size_t capacity) {
+  const char *slash = strrchr(destination, FILE_SEPARATOR_CHAR);
+  int parent_length = slash ? (int)(slash - destination + 1) : 0;
+  int written = snprintf(stage, capacity, "%.*s.ytnova-XXXXXX",
+                         parent_length, destination);
+
+  if (written < 0 || (size_t)written >= capacity)
+    return -1;
+  return mkstemp(stage);
+}
+
+static int publish_archive_stage(const char *stage, const char *destination,
+                                 const struct stat *replace) {
+  struct stat current;
+
+  if (!replace) {
+    if (link(stage, destination) == 0)
+      return 0;
+    return errno == EEXIST ? ARCHIVE_DESTINATION_CHANGED : -1;
+  }
+
+  if (lstat(destination, &current) != 0 || !S_ISREG(current.st_mode) ||
+      current.st_dev != replace->st_dev || current.st_ino != replace->st_ino ||
+      current.st_size != replace->st_size ||
+      current.st_mtim.tv_sec != replace->st_mtim.tv_sec ||
+      current.st_mtim.tv_nsec != replace->st_mtim.tv_nsec)
+    return ARCHIVE_DESTINATION_CHANGED;
+  if (access(destination, W_OK) != 0)
+    return -1;
+  return rename(stage, destination) == 0 ? 0 : -1;
+}
+
+int Archive_CreateChecked(
+    const char *dest_path, const struct stat *replace,
+    const char *const *source_paths, const char *const *archive_paths,
+    size_t source_count, ArchiveProgressCallback cb, void *user_data) {
   struct archive *writer = NULL;
   ArchiveCreateSpec spec;
+  char stage[PATH_LENGTH + 1];
+  int stage_fd = -1;
   long long bytes_total = 0;
   unsigned int items_total;
   size_t i;
   int rc;
 
-  if (!dest_path || (!source_paths && source_count > 0))
+  if (!dest_path || (!source_paths && source_count > 0) ||
+      (replace && !S_ISREG(replace->st_mode)))
     return -1;
 
   rc = infer_archive_create_spec(dest_path, &spec);
@@ -185,7 +221,9 @@ int Archive_CreateFromPathsWithProgress(
   if (spec.filter_name &&
       archive_write_add_filter_by_name(writer, spec.filter_name) < ARCHIVE_OK)
     goto error;
-  if (archive_write_open_filename(writer, dest_path) != ARCHIVE_OK)
+  stage_fd = create_archive_stage(dest_path, stage, sizeof(stage));
+  if (stage_fd < 0 ||
+      archive_write_open_fd(writer, stage_fd) != ARCHIVE_OK)
     goto error;
 
   for (i = 0; i < source_count; ++i) {
@@ -254,13 +292,54 @@ int Archive_CreateFromPathsWithProgress(
     archive_entry_free(entry);
   }
 
-  rc = archive_write_close(writer);
+  if (archive_write_close(writer) != ARCHIVE_OK)
+    goto error;
   archive_write_free(writer);
-  return (rc == ARCHIVE_OK) ? 0 : -1;
+  writer = NULL;
+  {
+    const mode_t permissions = S_IRWXU | S_IRWXG | S_IRWXO;
+    const mode_t default_permissions = S_IRUSR | S_IWUSR | S_IRGRP |
+                                       S_IWGRP | S_IROTH | S_IWOTH;
+    mode_t mask = umask(0);
+    mode_t mode = replace ? replace->st_mode : default_permissions & ~mask;
+
+    (void)umask(mask);
+    if (fchmod(stage_fd, mode & permissions) != 0)
+      goto error;
+  }
+  rc = close(stage_fd);
+  stage_fd = -1;
+  if (rc == 0)
+    rc = publish_archive_stage(stage, dest_path, replace);
+  if (rc != 0 || !replace)
+    (void)unlink(stage);
+  return rc;
 
 error:
-  archive_write_free(writer);
+  if (writer)
+    archive_write_free(writer);
+  if (stage_fd >= 0) {
+    close(stage_fd);
+    (void)unlink(stage);
+  }
   return -1;
+}
+
+int Archive_CreateFromPathsWithProgress(
+    const char *dest_path, const char *const *source_paths,
+    const char *const *archive_paths, size_t source_count,
+    ArchiveProgressCallback cb, void *user_data) {
+  struct stat existing;
+  const struct stat *replace = NULL;
+
+  if (!dest_path)
+    return -1;
+  if (lstat(dest_path, &existing) == 0)
+    replace = &existing;
+  else if (errno != ENOENT)
+    return -1;
+  return Archive_CreateChecked(dest_path, replace, source_paths, archive_paths,
+                               source_count, cb, user_data);
 }
 
 int Archive_CreateFromPaths(const char *dest_path,

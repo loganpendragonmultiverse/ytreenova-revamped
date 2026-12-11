@@ -1,24 +1,23 @@
 # Release scope and remaining work
 
-Version 2.8.0 adds resize-aware notification dialogs, terminal-width text
-wrapping, themed status banners, and German Log controls. It builds on the
-comparison, pane-preview, transfer, help and installation work in 2.7.0.
+## Three release waves
+
+| Release | Scope |
+| --- | --- |
+| 3.0.0 | Safe archive creation and direct navigation. Suggest an available archive name, retain its format suffix within the filesystem limit, keep existing archives intact after an interrupted write, and log a recognized archive with Enter. |
+| 3.2.0 | Panel state, navigation, and transfer parity. Improve switching large logged volumes and restore split/preview state across refresh, watcher, relog and unlog events. Add Git ignore filtering, directory sorting, breadcrumbs and directory tagging/batch navigation. Exercise nested, read-only and multiple-source archive routes. |
+| 3.5.0 | Advanced operations and interface completion. Add configurable keys, per-item generated names at copy/move conflicts, preview-first batch rename and safe directory sync. Finish helper limits, translation coverage and supported helper themes. |
 
 | Original handoff | Included code | Work left for a later thread |
 | --- | --- | --- |
-| Built-in comparison | Read-only aligned J view, change jumps, wide/stacked layouts, selection return, bounded input/provider handling and external/archive fallback. | Final native platform coverage and broader helper-boundary validation. |
+| Built-in comparison | Read-only aligned J view, change jumps, wide/stacked layouts, selection return, bounded input/provider handling and external/archive fallback. | Broader helper-boundary validation. |
 | Dual F7/F8 preview | Independent panel targets, scroll/cache/refresh/focus, both entry orders, swaps and layered exits. | Bounded F7 preparation and the separately held cross-volume close correction. |
 | Split state and redraw | Current-volume relog anchors, pure file projections, selection ownership and the existing directory-creation flicker fix. | Watcher/F5/lazy-scan transactions, reentry/failure ordering, complete F8 ownership metadata and the full release/rebuild/visibility/navigation matrix. |
-| Files and archives | Applied-only move deletion, skip/cancel preservation, overwrite comparison/time facts, tagged archive moves, nested destinations and cache replacement. | Capacity-safe/generated names and complete parity evidence for nested/read-only archives, multiple selected directories, editable names and Enter-to-log. |
+| Files and archives | Available editable names for archive creation, staged publication, and Enter-to-log from disk files. Applied-only move deletion, skip/cancel preservation, overwrite comparison and tagged archive moves. | Per-item copy/move conflict naming and parity across nested/read-only archive routes and multiple selected directories. |
 | Filters and navigation | Existing filespec and pane-local filters retained; targeted unlogging and navigation regressions covered. | Held gitignore integration; directory sorting, breadcrumbs, volume identity, directory tagging/batch and complete expansion/parent-jump coverage. |
 | Interface and help | Notifications reflow on resize and use the active theme's severity colors. German Log controls, Unicode command fitting and contextual main-view F1 keys are available. | Broader translation and theme coverage, including supported external helpers. |
 | Longer-term engineering | Audited captured-provider lifecycle and FileInfo summary preparation ownership. | Bounded F7/F9 interfaces, broader event/state ordering, complete configurable keymaps, advanced batch rename and sync preview/conflict/recovery. |
-| Source portability | Correct catalog installation, owned-file uninstall and staged source checks. | Build and run the exact release source on supported BSD and illumos systems. |
-
-The gitignore, watcher/scan, generated-name and preview-owner work remains in
-separate held branches or proposals. It is not silently included in this
-release. Previously blocked operations were not resumed. Existing authorship,
-license, the `ytnova` command and the 2.0.0 release are preserved.
+| Source portability | Correct catalog installation, owned-file uninstall and staged Linux source checks. | Collect native BSD and illumos reports from users. |
 
 ## Platform and release gates
 

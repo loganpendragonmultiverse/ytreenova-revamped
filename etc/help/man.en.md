@@ -328,7 +328,7 @@ It owns file navigation, file-scoped commands, tagged actions, and export entry 
 #### File navigation
 
 * **Presentation**: `1..9 view` stays in file mode and changes Name, Attributes, Owner, and Times plus Compact, size units, Mini preview, File detail, and the Git band where they apply. `0` does nothing on filesystem volumes.
-* **Enter**: Switch between the embedded file window and full-screen file mode without leaving the same file list.
+* **Enter**: Log the selected archive from the disk file list. For ordinary files, switch between the embedded file window and full-screen file mode.
 * **Columns**: `Left` and `Right` move across visible file columns. In single-column layouts they page backward and forward through the same list.
 
 #### File command families
@@ -615,7 +615,7 @@ Archive format support depends on the chosen suffix.
 
 Use `Tab` to complete the path or `F2` to choose a parent directory. Enter the archive filename after choosing the directory.
 
-When the selected directory contains subdirectories, choose whether to include them. For a single selected directory, accept the suggested `directory.tar` with `Enter`, type a replacement, or move the cursor to edit it. Entering only a supported suffix uses the directory’s name with that format.
+When the selected directory contains subdirectories, choose whether to include them. For a single selected directory, press `Enter` to accept the first available name, such as `directory.tar` or `directory.1.tar`. Type a replacement or move the cursor to edit the suggestion. Entering only a supported suffix finds an available name in that format.
 Archive creation picks the tagged set first because tagging is the normal way to build a custom archive batch.
 
 ## topic:output

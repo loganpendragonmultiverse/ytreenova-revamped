@@ -56,11 +56,42 @@ static int CountProgress(int status, const char *message, long long bytes_delta,
   return ARCHIVE_CB_CONTINUE;
 }
 
+static int InterruptArchiveCreate(int status, const char *message,
+                                  long long bytes_delta, unsigned int items_delta,
+                                  void *user_data) {
+  const char *competing_destination = user_data;
+
+  (void)message;
+  (void)bytes_delta;
+  (void)items_delta;
+  if (status != ARCHIVE_STATUS_PROGRESS)
+    return ARCHIVE_CB_CONTINUE;
+  if (!competing_destination)
+    return ARCHIVE_CB_ABORT;
+  FILE *competing = fopen(competing_destination, "wx");
+  if (competing) {
+    fputs("other writer", competing);
+    fclose(competing);
+  }
+  return ARCHIVE_CB_CONTINUE;
+}
+
 int main(int argc, char **argv) {
   const char *dest_path;
   const char *const *source_paths;
   size_t source_count;
   int rc;
+
+  if (argc == 4 && (!strcmp(argv[1], "--publish-race") ||
+                    !strcmp(argv[1], "--cancel-create"))) {
+    const char *paths[] = {argv[3]};
+    void *competing = !strcmp(argv[1], "--publish-race") ? argv[2] : NULL;
+
+    rc = Archive_CreateFromPathsWithProgress(argv[2], paths, NULL, 1,
+                                             InterruptArchiveCreate, competing);
+    printf("%d\n", rc);
+    return 0;
+  }
 
   if (argc == 5 && strcmp(argv[1], "--add-tree") == 0) {
     rc = Archive_AddTree(argv[2], argv[3], argv[4], CountProgress, NULL);

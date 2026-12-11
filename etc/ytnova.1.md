@@ -1,4 +1,4 @@
-<!-- Auto-generated from etc/help/man.en.md by scripts/generate_help_assets.py; do not edit directly. -->
+<!-- Auto-generated from etc\help\man.en.md by scripts/generate_help_assets.py; do not edit directly. -->
 
 # NAME
 
@@ -83,7 +83,7 @@ It owns file navigation, file-scoped commands, tagged actions, and export entry 
 
 #### File navigation
 * **Presentation**: `1..9 view` stays in file mode and changes Name, Attributes, Owner, and Times plus Compact, size units, Mini preview, File detail, and the Git band where they apply. `0` does nothing on filesystem volumes.
-* **Enter**: Switch between the embedded file window and full-screen file mode without leaving the same file list.
+* **Enter**: Log the selected archive from the disk file list. For ordinary files, switch between the embedded file window and full-screen file mode.
 * **Columns**: `Left` and `Right` move across visible file columns. In single-column layouts they page backward and forward through the same list.
 
 #### File command families
@@ -289,7 +289,7 @@ It owns file navigation, file-scoped commands, tagged actions, and export entry 
 
 #### File navigation
 * **Presentation**: `1..9 view` stays in file mode and changes Name, Attributes, Owner, and Times plus Compact, size units, Mini preview, File detail, and the Git band where they apply. `0` does nothing on filesystem volumes.
-* **Enter**: Switch between the embedded file window and full-screen file mode without leaving the same file list.
+* **Enter**: Log the selected archive from the disk file list. For ordinary files, switch between the embedded file window and full-screen file mode.
 * **Columns**: `Left` and `Right` move across visible file columns. In single-column layouts they page backward and forward through the same list.
 
 #### File command families

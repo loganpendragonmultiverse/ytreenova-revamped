@@ -10,6 +10,7 @@
 #include "ytnova_defs.h"
 
 #define UNSUPPORTED_FORMAT_ERROR -2
+#define ARCHIVE_DESTINATION_CHANGED -3
 
 #define ARCHIVE_CAP_BROWSE (1U << 0)
 #define ARCHIVE_CAP_COPY_OUT (1U << 1)
@@ -115,6 +116,11 @@ extern int Archive_CreateFromPathsWithProgress(
     const char *dest_path, const char *const *source_paths,
     const char *const *archive_paths, size_t source_count,
     ArchiveProgressCallback cb, void *user_data);
+/* A null replace snapshot requires the final name to be absent. */
+extern int Archive_CreateChecked(
+    const char *dest_path, const struct stat *replace,
+    const char *const *source_paths, const char *const *archive_paths,
+    size_t source_count, ArchiveProgressCallback cb, void *user_data);
 extern int Archive_DeleteEntry(char *archive_path, char *file_path,
                                ArchiveProgressCallback cb, void *user_data);
 extern int Archive_AddFile(char *archive_path, const char *src_path,

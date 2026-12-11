@@ -868,6 +868,27 @@ typedef struct {
   BOOL *handled_ptr;
 } FileWindowPanelDispatchState;
 
+static BOOL TryLogSelectedDiskArchive(ViewContext *ctx, const DirEntry *dir_entry) {
+  char path[PATH_LENGTH + 1];
+  struct stat input;
+  FileEntry *file;
+
+  if (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE)
+    return FALSE;
+
+  file = ctx->active
+             ->file_entry_list[dir_entry->start_file + dir_entry->cursor_pos]
+             .file;
+  if (!file || !S_ISREG(file->stat_struct.st_mode) ||
+      !GetFileNamePath(file, path) || stat(path, &input) != 0 ||
+      !S_ISREG(input.st_mode) ||
+      !(Archive_ProbeCapabilities(path) & ARCHIVE_CAP_BROWSE))
+    return FALSE;
+
+  (void)LogDisk(ctx, ctx->active, path);
+  return TRUE;
+}
+
 static BOOL HandleFileWindowPanelDispatchAction(
     ViewContext *ctx, YtreeNovaAction action,
     FileWindowPanelDispatchState *state) {
@@ -973,6 +994,13 @@ static BOOL HandleFileWindowPanelDispatchAction(
   case ACTION_ENTER:
     if (ctx->preview_mode) {
       loop_action = ACTION_NONE;
+      break;
+    }
+    if (TryLogSelectedDiskArchive(ctx, dir_entry)) {
+      dir_entry = GetPanelDirEntry(ctx->active);
+      unput_char = ESC;
+      loop_action = dir_entry ? ACTION_NONE : ACTION_ESCAPE;
+      need_dsp_help = TRUE;
       break;
     }
     if (dir_entry->big_window)

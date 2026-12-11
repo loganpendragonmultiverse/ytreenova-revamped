@@ -626,16 +626,54 @@ static const char *ArchiveSourceDirectoryName(const PathList *source) {
   return *source_name ? source_name : NULL;
 }
 
-static int SetArchiveDestinationName(char *destination, size_t capacity,
-                                     const char *source_name, const char *suffix) {
-  char expanded[PATH_LENGTH + 1];
-  int written = snprintf(expanded, sizeof(expanded), "%s%s", source_name, suffix);
+static int SuggestArchiveName(ViewContext *ctx, char *destination,
+                              size_t capacity, const char *source_name,
+                              const char *suffix) {
+  enum { ARCHIVE_NAME_ATTEMPTS = 1000 };
+  char parent[PATH_LENGTH + 1], path[PATH_LENGTH + 1];
+  char candidate[PATH_LENGTH + 1];
+  size_t budget = capacity - 1;
+  size_t source_length = strlen(source_name), suffix_length = strlen(suffix);
+  long name_max;
 
-  if (written < 0 || (size_t)written >= sizeof(expanded) ||
-      (size_t)written >= capacity)
+  if (UI_GetPanelSelectedDirPath(ctx, ctx->active, parent) != 0 &&
+      !getcwd(parent, sizeof(parent)))
     return -1;
-  CopyBoundedString(destination, capacity, expanded);
-  return 0;
+  name_max = pathconf(parent, _PC_NAME_MAX);
+  if (name_max > 0 && (size_t)name_max < budget)
+    budget = (size_t)name_max;
+  if (strlen(parent) >= PATH_LENGTH)
+    return -1;
+  budget = MINIMUM(budget, PATH_LENGTH - strlen(parent) - 1);
+
+  for (unsigned int index = 0; index < ARCHIVE_NAME_ATTEMPTS; ++index) {
+    char number[sizeof(".999")];
+    size_t prefix_length;
+    struct stat entry;
+
+    number[0] = '\0';
+    if (index)
+      (void)snprintf(number, sizeof(number), ".%u", index);
+    if (budget <= suffix_length + strlen(number))
+      return -1;
+    prefix_length = MINIMUM(source_length, budget - suffix_length - strlen(number));
+    while (prefix_length > 0 &&
+           ((unsigned char)source_name[prefix_length] & 0xc0U) == 0x80U)
+      --prefix_length;
+    if (!prefix_length)
+      return -1;
+    (void)snprintf(candidate, sizeof(candidate), "%.*s%s%s",
+                   (int)prefix_length, source_name, number, suffix);
+    if (Path_Join(path, sizeof(path), parent, candidate) != 0)
+      return -1;
+    if (lstat(path, &entry) == 0)
+      continue;
+    if (errno != ENOENT)
+      return -1;
+    CopyBoundedString(destination, capacity, candidate);
+    return 0;
+  }
+  return -1;
 }
 
 int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload) {
@@ -652,6 +690,7 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
       .replace_prefill_on_type = TRUE,
   };
   struct stat dest_stat;
+  const struct stat *replace = NULL;
   int prompt_written;
   char overwrite_prompt[PATH_LENGTH + 64];
 
@@ -663,8 +702,8 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
   source_name = ArchiveSourceDirectoryName(payload->original_source_list);
   destination_input[0] = '\0';
   if (source_name)
-    (void)SetArchiveDestinationName(destination_input, PATH_LENGTH, source_name,
-                                    ".tar");
+    (void)SuggestArchiveName(ctx, destination_input, PATH_LENGTH, source_name,
+                             ".tar");
   input_result = UI_ReadStringWithPromptOptions(
       ctx, ctx->active, "Create archive: name with suffix", destination_input,
       PATH_LENGTH, HST_FILE, &options);
@@ -672,9 +711,9 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
     return 1;
 
   if (source_name && ArchiveNameIsSuffixOnly(destination_input) &&
-      SetArchiveDestinationName(destination_input, sizeof(destination_input),
-                                source_name, destination_input) != 0) {
-    UI_ShowStatusLineError(ctx, "Archive name is too long");
+      SuggestArchiveName(ctx, destination_input, sizeof(destination_input),
+                         source_name, destination_input) != 0) {
+    UI_ShowStatusLineError(ctx, "Cannot suggest an available archive name");
     return -1;
   }
 
@@ -695,12 +734,17 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
   }
 
   if (lstat(destination_path, &dest_stat) == 0) {
+    if (!S_ISREG(dest_stat.st_mode)) {
+      UI_ShowStatusLineError(ctx, "Archive destination is not a regular file");
+      return -1;
+    }
     prompt_written = snprintf(overwrite_prompt, sizeof(overwrite_prompt),
                               "Overwrite %s? (y/n)", filename);
     if (prompt_written < 0 || (size_t)prompt_written >= sizeof(overwrite_prompt))
       return -1;
     if (InputChoiceLiteral(ctx, overwrite_prompt, "YN\033") != 'Y')
       return 1;
+    replace = &dest_stat;
   } else if (errno != ENOENT) {
     UI_ShowStatusLineError(ctx, "Cannot access destination path");
     return -1;
@@ -742,8 +786,8 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
 
   Progress_Start(ctx, "ARCHIVE CREATE", payload->original_source_list->path,
                  destination_path, 0, 0);
-  rc = Archive_CreateFromPathsWithProgress(
-      destination_path, source_paths, archive_paths, source_count,
+  rc = Archive_CreateChecked(
+      destination_path, replace, source_paths, archive_paths, source_count,
       UI_ArchiveCallback, ctx);
   Progress_Finish(ctx);
   free((void *)source_paths);
@@ -753,6 +797,8 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
   if (rc == UNSUPPORTED_FORMAT_ERROR) {
     UI_ShowStatusLineError(ctx, "Unsupported archive format: %s",
                            UnsupportedArchiveLabel(destination_path));
+  } else if (rc == ARCHIVE_DESTINATION_CHANGED) {
+    UI_ShowStatusLineError(ctx, "Archive destination changed. Choose the name again.");
   } else {
     UI_ShowStatusLineError(ctx, "Failed to create archive");
   }
