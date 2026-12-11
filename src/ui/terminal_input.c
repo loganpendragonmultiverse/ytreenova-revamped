@@ -19,6 +19,7 @@
 #define TERMINAL_INPUT_SEQUENCE_TIMEOUT_MS 25
 #define TERMINAL_INPUT_SEQUENCE_CAPACITY 32
 #define TERMINAL_INPUT_CSI_U_MIN_LENGTH 5U
+#define TERMINAL_INPUT_SHIFT_F8_OFFSET 20
 
 static const char kitty_probe_request[] = "\033[>1u\033[?u\033[c";
 static const char kitty_pop_request[] = "\033[<u";
@@ -280,7 +281,7 @@ int TerminalInputStart(ViewContext *ctx) {
 
 #ifdef NCURSES_VERSION
   if (ctx->curses_screen != NULL && key_defined(shift_f8_sequence) == 0 &&
-      define_key(shift_f8_sequence, KEY_F(20)) == ERR)
+      define_key(shift_f8_sequence, KEY_F(TERMINAL_INPUT_SHIFT_F8_OFFSET)) == ERR)
     return -1;
 #endif
 

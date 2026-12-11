@@ -9,11 +9,12 @@ from tui_harness import YtreeNovaTUI
 from ytnova_keys import Keys
 
 
-@pytest.fixture(scope="module")
-def key_fallback_driver(tmp_path_factory):
-    output = tmp_path_factory.mktemp("key-fallback") / "driver"
+@pytest.fixture
+def key_fallback_driver(tmp_path):
+    output = tmp_path / "driver"
     subprocess.run(
         [*shlex.split(os.environ.get("CC", "cc")), "-std=c99", "-D_GNU_SOURCE",
+         "-DNCURSES_NOMACROS",
          "-Iinclude", "tests/terminal_key_fallback_driver.c",
          "src/ui/terminal_input.c", "-o", str(output)],
         check=True,
@@ -35,9 +36,10 @@ def test_missing_modified_key_mapping_boundary(key_fallback_driver, mode, expect
     assert result.stdout.strip() == expected
 
 
-@pytest.fixture(scope="module")
-def missing_shift_f8_terminfo(tmp_path_factory):
-    root = tmp_path_factory.mktemp("missing-shift-f8")
+@pytest.fixture
+def missing_shift_f8_terminfo(tmp_path):
+    root = tmp_path / "terminfo"
+    root.mkdir()
     source = root / "entry.ti"
     source.write_text("ytnova-no-shift-f8|xterm without shifted F8,\n"
                       "\tkf20@,\n\tuse=xterm,\n", encoding="ascii")
