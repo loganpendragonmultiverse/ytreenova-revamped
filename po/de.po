@@ -402,3 +402,28 @@ msgstr "zurück"
 #: src/ui/runtime_help.c
 msgid "Keys on this page use the default bindings for this view."
 msgstr "Die Tasten auf dieser Seite verwenden die Standardbelegung dieser Ansicht."
+
+msgctxt "applications-menu.commands"
+msgid "background"
+msgstr "Hintergrund"
+
+msgid "Running"
+msgstr "Läuft"
+
+msgid "Completed"
+msgstr "Abgeschlossen"
+
+msgid "Command exited with an error"
+msgstr "Befehl mit Fehler beendet"
+
+msgid "Time limit reached"
+msgstr "Zeitlimit erreicht"
+
+msgid "Output limit reached"
+msgstr "Ausgabelimit erreicht"
+
+msgid "Stopped by a signal"
+msgstr "Durch ein Signal beendet"
+
+msgid "Could not run command"
+msgstr "Befehl konnte nicht gestartet werden"
