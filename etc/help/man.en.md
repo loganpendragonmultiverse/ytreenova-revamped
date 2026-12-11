@@ -448,6 +448,7 @@ Finally choose which result class to tag on the source side.
 
 * Logged-tree compare uses logged content only. It does not auto-log unopened `+` subdirectories.
 * `FILEDIFF` may use `%1` and `%2`. When those placeholders are missing, ytnova appends source and target paths to the helper command.
+* From a filesystem file, enter the path to a member of a logged archive to compare its contents. The helper receives a temporary copy, and changes to that copy do not change the archive.
 * External directory/tree compare launches `DIRDIFF` or `TREEDIFF` instead of tagging runtime results.
 * There is no separate compare-tagged-files mode.
 

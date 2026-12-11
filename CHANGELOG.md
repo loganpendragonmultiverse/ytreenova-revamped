@@ -6,6 +6,7 @@
 - Replace the prefilled filter when typing starts and report attempts to copy a file onto itself.
 - Offer the selected directory name when only an archive suffix is entered. Skip the recursion prompt for directories without subdirectories.
 - Show tagged-viewer search shortcuts only when they can move to a hit in the current file.
+- View files in archive subdirectories and use files from logged archives as targets for external file comparison.
 - Identify whether Output exports a directory listing, a selected file, or the matching tagged files. Read tagged files from their own disk or archive and keep hardcopy output raw.
 - Show path completion in Compare and Create Archive. Create Archive can browse for a parent directory while keeping archive filename history.
 - Preserve the main frame and command footer when a copy or move prompt is canceled, a transfer finishes, or a modal closes.
