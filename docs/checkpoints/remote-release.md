@@ -87,3 +87,9 @@ Inventory: `tests/archive_progress_gate.c` destination-write gate and opt-in chi
 The gate pauses after writing but before the progress callback. Fast batches can finish below the 0.1-second render interval, and waiting at the blocked gate cannot repaint. A four-glyph spinner can also alias across uncontrolled paints. The shim now freezes an explicitly enabled MONOTONIC clock only after arming. Ordinary tokens keep time fixed; final P/R batch tokens advance 1.1/0.2 seconds before the callback. Thus each observed frame has exactly one eligible paint at the intended completed-byte count. Other clocks and default-off consumers delegate to the real clock.
 
 RED: new clock-token contract failed against the old shim; existing filesystem progress failure reproduced on exact base. GREEN: clock, filesystem progress and all focused default-off archive consumers **7 passed in 10.89s**. Independent reviewer passed clock/filesystem cases **2 passed in 0.88s**, with no findings. All original percentage, bar, timing/rate, spinner and footer assertions remain. A final full suite is required on this test snapshot.
+
+## Matched static-analysis reconciliation
+
+Progress clock commit: `9a5fba559153014946dad7d80af6d03125564ad4`. The first exact Ubuntu CPPcheck 2.13 whole-tree run found only the new comparison theme helper's non-const context. Both read-only rendering helpers are now const-correct; their caller remains mutable for input and redraw. Rebuild produced the identical executable SHA256 `76c82c0fd052a35dbbe757f99048aaad4abefb3727ddfb931a88d35907d9329a`. Theme/localization tests **2 passed in 1.46s**. Scoped all-configuration analysis has no source findings, but exits for an unmatched global informational suppression that applies elsewhere in the tree; the exact full gate must be rerun without changing its flags/suppressions.
+
+A fresh complete **1449-case** pytest run is active on the clock-fixed source snapshot. No preview changes are in this checkout.

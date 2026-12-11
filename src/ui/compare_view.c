@@ -406,7 +406,7 @@ static void DrawText(WINDOW *window, int row, int column, int width,
   }
 }
 
-static void SetRole(ViewContext *ctx, WINDOW *window, int role, int attributes) {
+static void SetRole(const ViewContext *ctx, WINDOW *window, int role, int attributes) {
 #ifdef COLOR_SUPPORT
   if (ctx->color_enabled) {
     wattrset(window, COLOR_PAIR(role) | attributes);
@@ -418,7 +418,7 @@ static void SetRole(ViewContext *ctx, WINDOW *window, int role, int attributes) 
   wattrset(window, attributes);
 }
 
-static void DrawPane(ViewContext *ctx, const CompareDocument *doc, int side,
+static void DrawPane(const ViewContext *ctx, const CompareDocument *doc, int side,
                       const ComparePaneGeometry *geometry, size_t top, size_t horizontal,
                       const char *identity) {
   int height = geometry->height;
