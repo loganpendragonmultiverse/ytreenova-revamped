@@ -155,7 +155,7 @@ def test_tagged_viewer_hides_search_keys_without_hits(tmp_path, ytnova_binary):
         tui.send_keystroke(Keys.CTRL_V)
         assert tui.wait_for_text("View tagged files")
         footer = _footer_text(tui)
-        assert "next hit" not in footer and "prev hit" not in footer
+        assert {"/", "?"}.isdisjoint(footer.split())
         assert "(wrap)" not in footer
         tui.send_keystroke("q")
     finally:

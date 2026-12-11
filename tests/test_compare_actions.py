@@ -815,9 +815,10 @@ def test_file_compare_j_flow_uses_current_file_source_and_prompt_behavior(
 def test_file_compare_reads_member_of_logged_archive(ytnova_binary, tmp_path):
     archive = tmp_path / "a_bundle.zip"
     source = tmp_path / "b_source.txt"
+    archive_payload = "archive payload"
     source.write_text("disk payload", encoding="utf-8")
     with zipfile.ZipFile(archive, "w") as bundle:
-        bundle.writestr("child/member.txt", "archive payload")
+        bundle.writestr("child/member.txt", archive_payload)
 
     log_path = _configure_filediff_capture(tmp_path)
     helper = tmp_path / ".capture_filediff.sh"
@@ -848,7 +849,7 @@ def test_file_compare_reads_member_of_logged_archive(ytnova_binary, tmp_path):
             encoding="utf-8"
         ).splitlines()
         assert logged_source == str(source)
-        assert payload_path.read_text(encoding="utf-8") == "archive payload"
+        assert payload_path.read_text(encoding="utf-8") == archive_payload
         assert not os.path.exists(materialized_target)
     finally:
         tui.quit()
