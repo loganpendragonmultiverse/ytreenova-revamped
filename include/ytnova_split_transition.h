@@ -21,4 +21,8 @@ BOOL SplitTransition_HandleDirWindowAction(
     Statistic **s_ptr, const struct Volume **start_vol_ptr,
     BOOL *need_dsp_help_ptr, const int *ch_ptr, int *unput_char_ptr);
 
+BOOL SplitTransition_PreviewSplit(ViewContext *ctx, BOOL enabled,
+                                   DirEntry **directory);
+BOOL SplitTransition_PreviewFocus(ViewContext *ctx, DirEntry **directory);
+
 #endif /* YTNOVA_SPLIT_TRANSITION_H */

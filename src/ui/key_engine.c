@@ -800,6 +800,8 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
     return AppStateValidatedKeyAction(ACTION_END);
 
   case '\t':
+    if (ctx && ctx->preview_mode && ctx->is_split_screen)
+      return AppStateValidatedKeyAction(ACTION_PREVIEW_FOCUS);
     return AppStateValidatedKeyAction(
         (ctx && ctx->is_split_screen) ? ACTION_SWITCH_PANEL
                                       : ACTION_MOVE_SIBLING_NEXT);
@@ -823,7 +825,7 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   case LF:
     return AppStateValidatedKeyAction(ACTION_ENTER);
   case ESC:
-    return AppStateValidatedKeyAction(ACTION_ESCAPE);
+    return AppStateValidatedKeyAction(ctx && ctx->preview_mode ? ACTION_PREVIEW_CLOSE_LAST : ACTION_ESCAPE);
   case 'l':
   case 'L':
     return AppStateValidatedKeyAction(ACTION_LOG);
@@ -927,6 +929,7 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   case 'N':
     return AppStateValidatedKeyAction(ACTION_CMD_MKFILE);
   case 'o':
+    return AppStateValidatedKeyAction(ctx && ctx->preview_mode && ctx->is_split_screen ? ACTION_PREVIEW_ORIENTATION : ACTION_CMD_PRINT);
   case 'O':
     return AppStateValidatedKeyAction(ACTION_CMD_PRINT);
   case 'p':
@@ -990,10 +993,10 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   case KEY_F(1):
     return AppStateValidatedKeyAction(ACTION_HELP);
   case KEY_F(8):
-    return AppStateValidatedKeyAction(ACTION_SPLIT_SCREEN);
+    return AppStateValidatedKeyAction(ctx && ctx->preview_mode ? ACTION_PREVIEW_SPLIT : ACTION_SPLIT_SCREEN);
   case KEY_F(SHIFT_F8_TERMINFO_OFFSET):
     return AppStateValidatedKeyAction(
-        (ctx && ctx->is_split_screen && !ctx->preview_mode) ? ACTION_SWAP_PANELS
+        (ctx && ctx->is_split_screen) ? ACTION_SWAP_PANELS
                                                            : ACTION_NONE);
   case KEY_F(7):
     return AppStateValidatedKeyAction(ACTION_VIEW_PREVIEW);

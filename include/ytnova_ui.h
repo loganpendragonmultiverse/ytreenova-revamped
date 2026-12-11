@@ -356,13 +356,13 @@ extern BOOL handle_file_window_misc_dispatch_action(
     YtreeNovaAction *loop_action_ptr, int *unput_char_ptr,
     const int *start_x_ptr,
     BOOL *need_dsp_help_ptr, BOOL *maybe_change_x_step_ptr, Statistic *s,
-    long *preview_line_offset_ptr,
+    const long *preview_line_offset_ptr,
     void (*update_preview)(ViewContext *, const DirEntry *));
 extern BOOL handle_file_window_preview_action(
     ViewContext *ctx, YtreeNovaAction action, DirEntry **dir_entry_ptr,
     YtreeNovaAction *loop_action_ptr, Statistic **stats_ptr,
     struct Volume **start_vol_ptr, BOOL *need_dsp_help_ptr,
-    long *preview_line_offset_ptr, int *saved_fixed_width_ptr,
+    const long *preview_line_offset_ptr, int *saved_fixed_width_ptr,
     void (*update_preview)(ViewContext *, const DirEntry *));
 extern BOOL handle_file_window_navigation_action(
     ViewContext *ctx, YtreeNovaAction action, DirEntry *dir_entry, int *start_x_ptr,
@@ -410,7 +410,7 @@ extern BOOL FileInfoHandleDirAction(ViewContext *ctx, YtreeNovaAction action,
                                     const DirEntry *dir_entry, const Statistic *s);
 extern BOOL FileInfoHandleFileAction(
     ViewContext *ctx, YtreeNovaAction action, DirEntry *dir_entry,
-    const Statistic *s, int start_x, long *preview_line_offset_ptr,
+    const Statistic *s, int start_x, const long *preview_line_offset_ptr,
     void (*update_preview)(ViewContext *, const DirEntry *));
 
 /* fileinfo_git.c */
@@ -603,10 +603,7 @@ extern int InternalView(ViewContext *ctx, char *file_path,
 /* view_preview.c */
 extern void RenderFilePreview(ViewContext *ctx, WINDOW *win, char *filename,
                               long *line_offset_ptr, int col_offset);
-extern void RenderArchivePreview(ViewContext *ctx, WINDOW *win,
-                                 const char *archive_path,
-                                 const char *internal_path,
-                                 long *line_offset_ptr);
+
 
 /* quit.c */
 extern void Quit(ViewContext *ctx);

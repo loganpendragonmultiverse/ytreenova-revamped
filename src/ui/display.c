@@ -11,6 +11,7 @@
 #include "../../include/ytnova_panel_anchor.h"
 #include "../../include/ytnova_ui.h"
 #include "ytnova_appstate_actions.h"
+#include "ytnova_preview.h"
 #include "ytnova_appstate_focus.h"
 #include "ytnova_appstate_layout.h"
 #include "ytnova_appstate_render.h"
@@ -673,9 +674,22 @@ static const FooterCommandSpec file_footer_nav_to_dir_specs[] = {
 
 static const FooterCommandSpec preview_footer_nav_specs[] = {
     FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "help", "F1", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "refresh", "F5", NULL),
     FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "exit preview", "F7", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "split", "F8", NULL),
     FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "applications", "F9", NULL),
     FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "cancel", "Esc", NULL)};
+
+static const FooterCommandSpec dual_preview_footer_nav_specs[] = {
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "help"), "F1", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "refresh"), "F5", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "pane"), "Tab", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "list"), "F7", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "single"), "F8", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "layout"), "o", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "swap"), "Shift+F8", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "apps"), "F9", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "back"), "Esc", NULL)};
 
 static BOOL ActiveFooterVolumeIsArchive(const ViewContext *ctx) {
   return ctx != NULL && ctx->active != NULL && ctx->active->vol != NULL &&
@@ -805,8 +819,11 @@ static void ResolveFooterCommandSpec(const ViewContext *ctx, BOOL is_dir,
   }
   if (label == NULL)
     label = spec->command.label;
-  if (label != NULL)
+  if (label != NULL) {
+    if (ctx->preview_mode && ctx->is_split_screen && !spec->primary_action_id)
+      label = P_("preview.footer", label);
     (void)snprintf(resolved->label, sizeof(resolved->label), "%s", label);
+  }
   NormalizeFooterLabel(spec->command.layout, resolved->label);
 
   ResolveFooterActionKey(ctx, is_dir, spec->primary_action_id,
@@ -1430,17 +1447,21 @@ int UI_ShowHistoryHelpPopup(ViewContext *ctx) {
 
 void DisplayPreviewHelp(ViewContext *ctx) {
   ResolvedFooterCommand resolved[32];
-  ResolvedFooterCommand nav_resolved[8];
+  ResolvedFooterCommand nav_resolved[12];
   UICommandStripCommand commands[32];
-  UICommandStripCommand nav_commands[8];
+  UICommandStripCommand nav_commands[12];
   FooterPackResult pack;
   FooterPackResult nav_pack;
   int available_width;
   int base_y;
   size_t spec_count =
       sizeof(preview_footer_specs) / sizeof(preview_footer_specs[0]);
-  size_t nav_count =
-      sizeof(preview_footer_nav_specs) / sizeof(preview_footer_nav_specs[0]);
+  const FooterCommandSpec *nav_specs = ctx && ctx->is_split_screen
+                                           ? dual_preview_footer_nav_specs
+                                           : preview_footer_nav_specs;
+  size_t nav_count = ctx && ctx->is_split_screen
+      ? sizeof(dual_preview_footer_nav_specs) / sizeof(dual_preview_footer_nav_specs[0])
+      : sizeof(preview_footer_nav_specs) / sizeof(preview_footer_nav_specs[0]);
   size_t line1_count;
   const char *line1_signpost;
   const UICommandStripCommand *line0_truncated = NULL;
@@ -1466,7 +1487,7 @@ void DisplayPreviewHelp(ViewContext *ctx) {
       line1_truncated = &commands[pack.truncated_index];
   }
 
-  nav_count = ResolveFooterCommandList(ctx, FALSE, preview_footer_nav_specs,
+  nav_count = ResolveFooterCommandList(ctx, FALSE, nav_specs,
                                        nav_count, nav_resolved, nav_commands);
   nav_pack = PackFooterCommands(nav_commands, nav_count, available_width, 1, FALSE);
   base_y = Y_PROMPT(ctx) - 1;
@@ -1840,6 +1861,11 @@ void DisplayMenu(ViewContext *ctx) {
 
   /* Path will be filled in by caller (RefreshView) using
    * GetPath(dir_entry) */
+
+  if (ctx->preview_mode && ctx->is_split_screen) {
+    Preview_RenderFrames(ctx);
+    return;
+  }
 
   /* --- NATIVE ACS BORDERS --- */
   wattron(ctx->ctx_border_window, COLOR_PAIR(UI_ROLE_BOX_LINES) | A_ALTCHARSET);
@@ -2300,16 +2326,26 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
   }
 
   if (ctx->preview_mode) {
-    /* Preview mode always uses the active panel's big file window as the
-     * left list pane. Avoid SwitchToBigFileWindow because its separator
-     * surgery assumes standard tree/file geometry and corrupts preview
-     * borders.
-     */
-    AppStateSetPanelFileWindowHandle(ctx, ctx->active, TRUE);
-    DisplayFileWindow(ctx, ctx->active, dir_entry);
-    if (ctx->ctx_preview_window) {
-      touchwin(ctx->ctx_preview_window);
-      wnoutrefresh(ctx->ctx_preview_window);
+    YtreeNovaPanel *panels[] = {ctx->left, ctx->right};
+    for (size_t index = 0; index < 2; ++index) {
+      YtreeNovaPanel *panel = panels[index];
+      if (!ctx->is_split_screen && panel != ctx->active)
+        continue;
+      const DirEntry *directory = panel == ctx->active ? dir_entry : GetPanelDirEntry(panel);
+      (void)AppStateSetPanelFileWindowHandle(ctx, panel, TRUE);
+      if (directory) {
+        if (panel == ctx->active)
+          DisplayFileWindow(ctx, panel, directory);
+        else {
+          /* Rebuild only the derived list after a shared-volume refresh. The
+           * inactive pane's stable selection and viewport remain authoritative. */
+          BuildFileEntryList(ctx, panel);
+          DisplayFiles(ctx, panel, directory, panel->start_file,
+                         panel->start_file + panel->file_cursor_pos, 0,
+                         panel->pan_big_file_window);
+        }
+      }
+      Preview_RenderPanel(ctx, panel);
     }
   } else {
     if (ctx->is_split_screen && ctx->left && ctx->right && ctx->active) {

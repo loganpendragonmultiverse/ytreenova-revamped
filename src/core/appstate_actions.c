@@ -14,6 +14,316 @@ enum {
   APPSTATE_EVENT_COVERAGE_COUNT = 9
 };
 
+static const char *const kAppStateDispatchSurfaceTransitionSequenceRefs21[] = {
+  "sequence.preview-layer-composition"
+};
+static const char *const kAppStateDispatchSurfaceMigrationNotes21[] = {
+  "Preview input delegates layer and targeted pane state commits to their canonical owners."
+};
+static const char *const kAppStateDiffHarnessSnapshotPhases5[] = {
+  "before_guard",
+  "after_allowed_or_blocked_result"
+};
+static const char *const kAppStateDiffHarnessSnapshotRegions5[] = {
+  "ctx/session state",
+  "panel-local state",
+  "volume/shared topology and payload state",
+  "render/projection/invalidation state"
+};
+static const char *const kAppStateDiffHarnessTransitionIds5[] = {
+  "transition.keybinding.preview-state"
+};
+static const char *const kAppStateDiffHarnessOwnerFieldRefs5[] = {
+  "ctx.active",
+  "ctx.modal_state",
+  "ctx.layout",
+  "ctx.window_handles",
+  "panel.preview_state",
+  "panel.focus_shape",
+  "panel.file_selection_key",
+  "panel.file_viewport_origin",
+  "panel.panel_generation"
+};
+static const char *const kAppStateDiffHarnessInvariantIds5[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism"
+};
+static const char *const kAppStateDiffHarnessGenerationDomainIds5[] = {
+  "target.modal-command.session"
+};
+static const char *const kAppStateDiffHarnessMigrationNotes5[] = {
+  "Focused terminal tests exercise layer order, independent scrolling, focus, orientation, swap, resize and return identity."
+};
+static const char *const kAppStateActionCoverageTransitionSequenceRefs21[] = {
+  "sequence.preview-layer-composition"
+};
+static const char *const kAppStateActionCoverageDispatchSurfaceRefs21[] = {
+  "surface.preview-layer-dispatch"
+};
+static const char *const kAppStateActionCoverageInvariantRefs21[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism"
+};
+static const char *const kAppStateActionCoverageDiffHarnessRefs21[] = {
+  "harness.preview-pane-state"
+};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs18_0[] = {
+  "ACTION_VIEW_PREVIEW",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds18_0[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds18_0[] = {
+  "harness.preview-pane-state",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations18_0[] = {{"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."}};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs18_1[] = {
+  "ACTION_PREVIEW_SCROLL_UP",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds18_1[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds18_1[] = {
+  "harness.preview-pane-state",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations18_1[] = {{"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."}};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs18_2[] = {
+  "ACTION_PREVIEW_SCROLL_DOWN",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds18_2[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds18_2[] = {
+  "harness.preview-pane-state",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations18_2[] = {{"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."}};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs18_3[] = {
+  "ACTION_PREVIEW_HOME",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds18_3[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds18_3[] = {
+  "harness.preview-pane-state",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations18_3[] = {{"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."}};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs18_4[] = {
+  "ACTION_PREVIEW_END",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds18_4[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds18_4[] = {
+  "harness.preview-pane-state",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations18_4[] = {{"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."}};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs18_5[] = {
+  "ACTION_PREVIEW_PAGE_UP",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds18_5[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds18_5[] = {
+  "harness.preview-pane-state",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations18_5[] = {{"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."}};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs18_6[] = {
+  "ACTION_PREVIEW_PAGE_DOWN",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds18_6[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds18_6[] = {
+  "harness.preview-pane-state",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations18_6[] = {{"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."}};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs18_7[] = {
+  "ACTION_PREVIEW_SPLIT",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds18_7[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds18_7[] = {
+  "harness.preview-pane-state",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations18_7[] = {{"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."}};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs18_8[] = {
+  "ACTION_PREVIEW_FOCUS",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds18_8[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds18_8[] = {
+  "harness.preview-pane-state",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations18_8[] = {{"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."}};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs18_9[] = {
+  "ACTION_PREVIEW_ORIENTATION",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds18_9[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds18_9[] = {
+  "harness.preview-pane-state",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations18_9[] = {{"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."}};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs18_10[] = {
+  "ACTION_PREVIEW_CLOSE_LAST",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds18_10[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds18_10[] = {
+  "harness.preview-pane-state",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations18_10[] = {{"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."}};
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs18_11[] = {
+  "ACTION_VIEW_PREVIEW",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds18_11[] = {
+  "invariant.inactive-panel-frozen",
+  "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds18_11[] = {
+  "harness.preview-pane-state",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations18_11[] = {{"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."}};
+static const AppStateTransitionSequenceNoUnrelatedMutationMetadata kAppStateTransitionSequenceStepNoUnrelatedMutation18_11 = {"harness.preview-pane-state", "Keep both prior pane identities, selection, scroll and focus when entry cannot resolve a preview target."};
+static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceSteps18[] = {
+  {1, "view_preview", "transition.keybinding.preview-state", "ACTION_VIEW_PREVIEW", NULL, kAppStateTransitionSequenceStepActionCoverageRefs18_0, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_0) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_0[0]), NULL, 0, "allowed", kAppStateTransitionSequenceStepInvariantIds18_0, sizeof(kAppStateTransitionSequenceStepInvariantIds18_0) / sizeof(kAppStateTransitionSequenceStepInvariantIds18_0[0]), kAppStateTransitionSequenceStepDiffHarnessIds18_0, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_0) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_0[0]), kAppStateTransitionSequenceStepGenerationExpectations18_0, sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_0) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_0[0]), NULL, NULL, NULL},
+  {2, "preview_scroll_up", "transition.keybinding.preview-state", "ACTION_PREVIEW_SCROLL_UP", NULL, kAppStateTransitionSequenceStepActionCoverageRefs18_1, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_1) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_1[0]), NULL, 0, "allowed", kAppStateTransitionSequenceStepInvariantIds18_1, sizeof(kAppStateTransitionSequenceStepInvariantIds18_1) / sizeof(kAppStateTransitionSequenceStepInvariantIds18_1[0]), kAppStateTransitionSequenceStepDiffHarnessIds18_1, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_1) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_1[0]), kAppStateTransitionSequenceStepGenerationExpectations18_1, sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_1) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_1[0]), NULL, NULL, NULL},
+  {3, "preview_scroll_down", "transition.keybinding.preview-state", "ACTION_PREVIEW_SCROLL_DOWN", NULL, kAppStateTransitionSequenceStepActionCoverageRefs18_2, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_2) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_2[0]), NULL, 0, "allowed", kAppStateTransitionSequenceStepInvariantIds18_2, sizeof(kAppStateTransitionSequenceStepInvariantIds18_2) / sizeof(kAppStateTransitionSequenceStepInvariantIds18_2[0]), kAppStateTransitionSequenceStepDiffHarnessIds18_2, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_2) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_2[0]), kAppStateTransitionSequenceStepGenerationExpectations18_2, sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_2) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_2[0]), NULL, NULL, NULL},
+  {4, "preview_home", "transition.keybinding.preview-state", "ACTION_PREVIEW_HOME", NULL, kAppStateTransitionSequenceStepActionCoverageRefs18_3, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_3) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_3[0]), NULL, 0, "allowed", kAppStateTransitionSequenceStepInvariantIds18_3, sizeof(kAppStateTransitionSequenceStepInvariantIds18_3) / sizeof(kAppStateTransitionSequenceStepInvariantIds18_3[0]), kAppStateTransitionSequenceStepDiffHarnessIds18_3, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_3) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_3[0]), kAppStateTransitionSequenceStepGenerationExpectations18_3, sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_3) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_3[0]), NULL, NULL, NULL},
+  {5, "preview_end", "transition.keybinding.preview-state", "ACTION_PREVIEW_END", NULL, kAppStateTransitionSequenceStepActionCoverageRefs18_4, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_4) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_4[0]), NULL, 0, "allowed", kAppStateTransitionSequenceStepInvariantIds18_4, sizeof(kAppStateTransitionSequenceStepInvariantIds18_4) / sizeof(kAppStateTransitionSequenceStepInvariantIds18_4[0]), kAppStateTransitionSequenceStepDiffHarnessIds18_4, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_4) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_4[0]), kAppStateTransitionSequenceStepGenerationExpectations18_4, sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_4) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_4[0]), NULL, NULL, NULL},
+  {6, "preview_page_up", "transition.keybinding.preview-state", "ACTION_PREVIEW_PAGE_UP", NULL, kAppStateTransitionSequenceStepActionCoverageRefs18_5, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_5) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_5[0]), NULL, 0, "allowed", kAppStateTransitionSequenceStepInvariantIds18_5, sizeof(kAppStateTransitionSequenceStepInvariantIds18_5) / sizeof(kAppStateTransitionSequenceStepInvariantIds18_5[0]), kAppStateTransitionSequenceStepDiffHarnessIds18_5, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_5) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_5[0]), kAppStateTransitionSequenceStepGenerationExpectations18_5, sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_5) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_5[0]), NULL, NULL, NULL},
+  {7, "preview_page_down", "transition.keybinding.preview-state", "ACTION_PREVIEW_PAGE_DOWN", NULL, kAppStateTransitionSequenceStepActionCoverageRefs18_6, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_6) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_6[0]), NULL, 0, "allowed", kAppStateTransitionSequenceStepInvariantIds18_6, sizeof(kAppStateTransitionSequenceStepInvariantIds18_6) / sizeof(kAppStateTransitionSequenceStepInvariantIds18_6[0]), kAppStateTransitionSequenceStepDiffHarnessIds18_6, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_6) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_6[0]), kAppStateTransitionSequenceStepGenerationExpectations18_6, sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_6) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_6[0]), NULL, NULL, NULL},
+  {8, "preview_split", "transition.keybinding.preview-state", "ACTION_PREVIEW_SPLIT", NULL, kAppStateTransitionSequenceStepActionCoverageRefs18_7, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_7) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_7[0]), NULL, 0, "allowed", kAppStateTransitionSequenceStepInvariantIds18_7, sizeof(kAppStateTransitionSequenceStepInvariantIds18_7) / sizeof(kAppStateTransitionSequenceStepInvariantIds18_7[0]), kAppStateTransitionSequenceStepDiffHarnessIds18_7, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_7) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_7[0]), kAppStateTransitionSequenceStepGenerationExpectations18_7, sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_7) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_7[0]), NULL, NULL, NULL},
+  {9, "preview_focus", "transition.keybinding.preview-state", "ACTION_PREVIEW_FOCUS", NULL, kAppStateTransitionSequenceStepActionCoverageRefs18_8, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_8) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_8[0]), NULL, 0, "allowed", kAppStateTransitionSequenceStepInvariantIds18_8, sizeof(kAppStateTransitionSequenceStepInvariantIds18_8) / sizeof(kAppStateTransitionSequenceStepInvariantIds18_8[0]), kAppStateTransitionSequenceStepDiffHarnessIds18_8, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_8) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_8[0]), kAppStateTransitionSequenceStepGenerationExpectations18_8, sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_8) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_8[0]), NULL, NULL, NULL},
+  {10, "preview_orientation", "transition.keybinding.preview-state", "ACTION_PREVIEW_ORIENTATION", NULL, kAppStateTransitionSequenceStepActionCoverageRefs18_9, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_9) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_9[0]), NULL, 0, "allowed", kAppStateTransitionSequenceStepInvariantIds18_9, sizeof(kAppStateTransitionSequenceStepInvariantIds18_9) / sizeof(kAppStateTransitionSequenceStepInvariantIds18_9[0]), kAppStateTransitionSequenceStepDiffHarnessIds18_9, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_9) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_9[0]), kAppStateTransitionSequenceStepGenerationExpectations18_9, sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_9) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_9[0]), NULL, NULL, NULL},
+  {11, "preview_close_last", "transition.keybinding.preview-state", "ACTION_PREVIEW_CLOSE_LAST", NULL, kAppStateTransitionSequenceStepActionCoverageRefs18_10, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_10) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_10[0]), NULL, 0, "allowed", kAppStateTransitionSequenceStepInvariantIds18_10, sizeof(kAppStateTransitionSequenceStepInvariantIds18_10) / sizeof(kAppStateTransitionSequenceStepInvariantIds18_10[0]), kAppStateTransitionSequenceStepDiffHarnessIds18_10, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_10) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_10[0]), kAppStateTransitionSequenceStepGenerationExpectations18_10, sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_10) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_10[0]), NULL, NULL, NULL},
+  {12, "preview-blocked", "transition.keybinding.preview-state", "ACTION_VIEW_PREVIEW", NULL, kAppStateTransitionSequenceStepActionCoverageRefs18_11, sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_11) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs18_11[0]), NULL, 0, "blocked", kAppStateTransitionSequenceStepInvariantIds18_11, sizeof(kAppStateTransitionSequenceStepInvariantIds18_11) / sizeof(kAppStateTransitionSequenceStepInvariantIds18_11[0]), kAppStateTransitionSequenceStepDiffHarnessIds18_11, sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_11) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds18_11[0]), kAppStateTransitionSequenceStepGenerationExpectations18_11, sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_11) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations18_11[0]), &kAppStateTransitionSequenceStepNoUnrelatedMutation18_11, NULL, NULL},
+};
+static const char *const kAppStateActionCoverageGenerationDomainRefs21[] = {"target.modal-command.session"};
+static const char *const kAppStateActionCoverageMigrationNotes21[] = {"Preview layer and pane inspection mutations pass through the canonical preview owner."};
+static const char *const kAppStateTransitionWriteSet11[] = {
+  "ctx.active",
+  "ctx.modal_state",
+  "ctx.layout",
+  "ctx.window_handles",
+  "panel.preview_state",
+  "panel.focus_shape",
+  "panel.file_selection_key",
+  "panel.file_viewport_origin",
+  "panel.panel_generation",
+};
+static const char *const kAppStateActionCoverageOwnerFieldRefs21[] = {
+  "ctx.active",
+  "ctx.modal_state",
+  "ctx.layout",
+  "ctx.window_handles",
+  "panel.preview_state",
+  "panel.focus_shape",
+  "panel.file_selection_key",
+  "panel.file_viewport_origin",
+  "panel.panel_generation",
+};
+static const char *const kAppStateTransitionSideEffects11[] = {"Bounded archive-member extraction and pane-owned cache cleanup."};
+
 static const char *const kAppStateTransitionWriteSet10[] = {
   "ctx.layout",
   "ctx.window_handles",
@@ -397,6 +707,14 @@ static const AppStateOwnerFieldMetadata kAppStateOwnerFields[] = {
    "covered_by_runtime_registry",
    kAppStateOwnerFieldInvariantChecks21,
    sizeof(kAppStateOwnerFieldInvariantChecks21) / sizeof(kAppStateOwnerFieldInvariantChecks21[0])},
+  {"panel.preview_state",
+   "panel-local inspection state",
+   "YtreeNovaPanel preview owner",
+   "YtreeNovaPanel.preview target, mode, requested scroll and return snapshot; effective rendered offset and extracted member cache are derived projection/resource state",
+   "Preview transitions update only the targeted pane; composition explicitly targets both panes. Cache freshness and cleanup do not select files.",
+   "covered_by_runtime_registry",
+   kAppStateOwnerFieldInvariantChecks0,
+   sizeof(kAppStateOwnerFieldInvariantChecks0) / sizeof(kAppStateOwnerFieldInvariantChecks0[0])},
 };
 
 static const char *const kAppStateGenerationDomainIdentityFields0[] = {
@@ -436,6 +754,7 @@ static const char *const kAppStateGenerationDomainIdentityFields5[] = {
   "ctx.command_state",
   "ctx.pending_transition",
   "ctx.message_state",
+  "panel.preview_state",
 };
 static const char *const kAppStateGenerationDomainIdentityFields6[] = {
   "panel.tree_selection_key",
@@ -510,6 +829,7 @@ static const char *const kAppStateGenerationDomainCoverageTransitionIds5[] = {
   "transition.modal-action.dismiss",
   "transition.modal-action.completion",
   "transition.command-completion.user-command",
+  "transition.keybinding.preview-state",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds6[] = {
   "transition.refresh-rebuild.manual-refresh",
@@ -582,6 +902,7 @@ static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds5[] = {
   "transition.modal-action.dismiss",
   "transition.modal-action.completion",
   "transition.command-completion.user-command",
+  "transition.keybinding.preview-state",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds6[] = {
   "transition.refresh-rebuild.manual-refresh",
@@ -1182,6 +1503,7 @@ static const AppStateDiffHarnessMetadata kAppStateDiffHarnesses[] = {
    "covered_by_runtime_registry",
    kAppStateDiffHarnessMigrationNotes4,
    sizeof(kAppStateDiffHarnessMigrationNotes4) / sizeof(kAppStateDiffHarnessMigrationNotes4[0])},
+  {"harness.preview-pane-state", "transition_before_after_snapshot", kAppStateDiffHarnessSnapshotPhases5, sizeof(kAppStateDiffHarnessSnapshotPhases5) / sizeof(kAppStateDiffHarnessSnapshotPhases5[0]), kAppStateDiffHarnessSnapshotRegions5, sizeof(kAppStateDiffHarnessSnapshotRegions5) / sizeof(kAppStateDiffHarnessSnapshotRegions5[0]), kAppStateDiffHarnessTransitionIds5, sizeof(kAppStateDiffHarnessTransitionIds5) / sizeof(kAppStateDiffHarnessTransitionIds5[0]), kAppStateDiffHarnessOwnerFieldRefs5, sizeof(kAppStateDiffHarnessOwnerFieldRefs5) / sizeof(kAppStateDiffHarnessOwnerFieldRefs5[0]), kAppStateDiffHarnessInvariantIds5, sizeof(kAppStateDiffHarnessInvariantIds5) / sizeof(kAppStateDiffHarnessInvariantIds5[0]), kAppStateDiffHarnessGenerationDomainIds5, sizeof(kAppStateDiffHarnessGenerationDomainIds5) / sizeof(kAppStateDiffHarnessGenerationDomainIds5[0]), "Snapshot both pane inspection states around preview keys; only the targeted pane or explicitly composed layers may change.", "Reject state leakage, lost target identity, stale cache reuse or unclassified mutations.", "covered_by_runtime_registry", kAppStateDiffHarnessMigrationNotes5, sizeof(kAppStateDiffHarnessMigrationNotes5) / sizeof(kAppStateDiffHarnessMigrationNotes5[0])},
 };
 
 static const char *const kAppStateTransitionSequenceStepInvariantIds0_0[] = {
@@ -1926,13 +2248,19 @@ static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTr
 
 static const char *const kAppStateTransitionSequenceStepInvariantIds9_1[] = {
   "invariant.inactive-panel-frozen",
-  "invariant.panel-local-focus-restore",
   "invariant.render-projection-read-only",
+  "invariant.hidden-entry-visible-navigation",
+  "invariant.panel-local-focus-restore",
+  "invariant.viewport-identity-rebind",
+  "invariant.shared-state-panel-local-isolation",
+  "invariant.stale-snapshot-fail-closed",
+  "invariant.blocked-transition-determinism",
 };
 
 static const char *const kAppStateTransitionSequenceStepDiffHarnessIds9_1[] = {
   "harness.declared-write-set-diff",
   "harness.render-projection-read-only-diff",
+  "harness.preview-pane-state",
 };
 
 static const char *const kAppStateTransitionSequenceStepActionCoverageRefs9_1[] = {
@@ -1943,6 +2271,7 @@ static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTr
   {"generation.panel.local-authority", "Validate panel generation before and after the step; advance only when the transition declares panel-local writes."},
   {"identity.file.stable-key", "File identity remains durable across payload or view-shape changes."},
   {"reflow.layout.projection", "Layout reflow generation is projection-only unless resize transition declares it."},
+  {"target.modal-command.session", "Only explicit preview and targeted-pane inspection commits may change state."},
 };
 
 static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceSteps9[] = {
@@ -1967,7 +2296,7 @@ static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceS
    NULL},
   {2,
    "view-preview-shape",
-   "transition.keybinding.navigate-tree",
+   "transition.keybinding.preview-state",
    "ACTION_VIEW_PREVIEW",
    NULL,
    kAppStateTransitionSequenceStepActionCoverageRefs9_1,
@@ -2480,6 +2809,7 @@ static const AppStateTransitionSequenceMetadata kAppStateTransitionSequences[] =
    "covered_by_runtime_registry",
    kAppStateTransitionSequenceSteps14,
    sizeof(kAppStateTransitionSequenceSteps14) / sizeof(kAppStateTransitionSequenceSteps14[0])},
+  {"sequence.preview-layer-composition", "directory_file_transition", "file_small_big_transitions", "Compose preview and split in either order, keeping pane identities, inspection state and deterministic layer removal.", "covered_by_runtime_registry", kAppStateTransitionSequenceSteps18, sizeof(kAppStateTransitionSequenceSteps18) / sizeof(kAppStateTransitionSequenceSteps18[0])},
 };
 static const char *const kAppStateDispatchSurfaceMigrationNotes0[] = {
   "Current input polling and key normalization feed controller dispatch; AppState mutation remains in downstream handlers until runtime transition objects are introduced.",
@@ -2856,6 +3186,7 @@ static const AppStateDispatchSurfaceMetadata kAppStateDispatchSurfaces[] = {
        sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs12[0]),
    kAppStateDispatchSurfaceMigrationNotes12,
    sizeof(kAppStateDispatchSurfaceMigrationNotes12) / sizeof(kAppStateDispatchSurfaceMigrationNotes12[0])},
+  {"surface.preview-layer-dispatch", "key_decode_input_dispatch", "src/ui/preview_transition.c", "Preview_HandleAction", "transition.keybinding.preview-state", "covered_by_transition_record", NULL, 0, kAppStateDispatchSurfaceTransitionSequenceRefs21, sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs21) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs21[0]), kAppStateDispatchSurfaceMigrationNotes21, sizeof(kAppStateDispatchSurfaceMigrationNotes21) / sizeof(kAppStateDispatchSurfaceMigrationNotes21[0])},
 };
 static const char *const kAppStateInvariantProtectedFields0[] = {
   "ctx.active",
@@ -2869,6 +3200,7 @@ static const char *const kAppStateInvariantProtectedFields0[] = {
   "panel.focus_shape",
   "panel.restore_snapshot",
   "panel.panel_generation",
+  "panel.preview_state",
 };
 
 static const char *const kAppStateInvariantTransitionIds0[] = {
@@ -2880,6 +3212,7 @@ static const char *const kAppStateInvariantTransitionIds0[] = {
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.volume-operation.release-cycle",
   "transition.terminal-signal-resize",
+  "transition.keybinding.preview-state",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds0[] = {
@@ -2914,6 +3247,7 @@ static const char *const kAppStateInvariantTransitionIds1[] = {
   "transition.render-reflow.project-state",
   "transition.terminal-signal-resize",
   "transition.keybinding.swap-panels",
+  "transition.keybinding.preview-state",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds1[] = {
@@ -2942,6 +3276,7 @@ static const char *const kAppStateInvariantTransitionIds2[] = {
   "transition.refresh-rebuild.manual-refresh",
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.keybinding.preview-state",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds2[] = {
@@ -2972,6 +3307,7 @@ static const char *const kAppStateInvariantTransitionIds3[] = {
   "transition.modal-action.dismiss",
   "transition.modal-action.completion",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.keybinding.preview-state",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds3[] = {
@@ -3003,6 +3339,7 @@ static const char *const kAppStateInvariantTransitionIds4[] = {
   "transition.terminal-signal-resize",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.keybinding.preview-state",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds4[] = {
@@ -3031,6 +3368,7 @@ static const char *const kAppStateInvariantProtectedFields5[] = {
   "volume.logged_state",
   "volume.payload_cache",
   "volume.volume_generation",
+  "panel.preview_state",
 };
 
 static const char *const kAppStateInvariantTransitionIds5[] = {
@@ -3039,6 +3377,7 @@ static const char *const kAppStateInvariantTransitionIds5[] = {
   "transition.refresh-rebuild.watcher-live-refresh",
   "transition.volume-operation.release-cycle",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
+  "transition.keybinding.preview-state",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds5[] = {
@@ -3070,6 +3409,7 @@ static const char *const kAppStateInvariantTransitionIds6[] = {
   "transition.volume-operation.release-cycle",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.keybinding.preview-state",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds6[] = {
@@ -3114,6 +3454,7 @@ static const char *const kAppStateInvariantTransitionIds7[] = {
   "transition.command-completion.user-command",
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.render-reflow.project-state",
+  "transition.keybinding.preview-state",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds7[] = {
@@ -3520,11 +3861,11 @@ static const AppStateTransitionMetadata kAppStateTransitions[] = {
    sizeof(kAppStateTransitionWriteSet8) / sizeof(kAppStateTransitionWriteSet8[0])},
   {"transition.keybinding.swap-panels",
    "keybinding",
-   "AppState.layout=split and AppState.preview=off",
+   "AppState.layout=split with ordinary or preview panes",
    "canonical_key:shift_f8",
-   "Split view has two panels and no active preview.",
+   "Split view has two panes whose identities remain stable across position changes.",
    "Exchange the panel positions while preserving both panel identities and the active panel.",
-   "Keep the current positions and panel state outside split view or during preview.",
+   "Keep current positions and pane state outside split view.",
    "AppState.layout projects the same panel identities in opposite positions.",
    "ViewContext.layout_region",
    "Panel and volume generations do not change when swapping the panel positions.",
@@ -3552,7 +3893,22 @@ static const AppStateTransitionMetadata kAppStateTransitions[] = {
    "covered_by_transition_record",
    "Audit render paths so temporary projections cannot become restore authority.",
    kAppStateTransitionWriteSet9,
-   sizeof(kAppStateTransitionWriteSet9) / sizeof(kAppStateTransitionWriteSet9[0])}
+   sizeof(kAppStateTransitionWriteSet9) / sizeof(kAppStateTransitionWriteSet9[0])},
+  {"transition.keybinding.preview-state",
+   "keybinding",
+   "Preview and split layers may each be on or off.",
+   "canonical_key:f7_f8_tab_escape_orientation_preview_scroll",
+   "The requested layer transition has valid pane identities and resolvable preview selections.",
+   "Commit preview layers and only the targeted pane inspection state before projection.",
+   "Retain prior layers, pane identities, selections and viewports.",
+   "Pane-owned previews and composition order settle before window recreation.",
+   "ViewContext preview composition and YtreeNovaPanel inspection owner",
+   "Advance only targeted panel generation for inspection target, mode or viewport changes.",
+   kAppStateTransitionSideEffects11, sizeof(kAppStateTransitionSideEffects11) / sizeof(kAppStateTransitionSideEffects11[0]),
+   "layout,preview,footer",
+   "covered_by_transition_record",
+   "Preview rendering consumes committed pane identities and never selects files.",
+   kAppStateTransitionWriteSet11, sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0])},
 };
 
 static const AppStateActionTransitionMetadata
@@ -3692,13 +4048,17 @@ static const AppStateActionTransitionMetadata
   {ACTION_INVERT, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_SPLIT_SCREEN, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_SWITCH_PANEL, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_VIEW_PREVIEW, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_PREVIEW_SCROLL_UP, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_PREVIEW_SCROLL_DOWN, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_PREVIEW_HOME, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_PREVIEW_END, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_PREVIEW_PAGE_UP, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_PREVIEW_PAGE_DOWN, "transition.keybinding.navigate-tree", "keybinding"},
+  {ACTION_VIEW_PREVIEW, "transition.keybinding.preview-state", "keybinding"},
+  {ACTION_PREVIEW_SCROLL_UP, "transition.keybinding.preview-state", "keybinding"},
+  {ACTION_PREVIEW_SCROLL_DOWN, "transition.keybinding.preview-state", "keybinding"},
+  {ACTION_PREVIEW_HOME, "transition.keybinding.preview-state", "keybinding"},
+  {ACTION_PREVIEW_END, "transition.keybinding.preview-state", "keybinding"},
+  {ACTION_PREVIEW_PAGE_UP, "transition.keybinding.preview-state", "keybinding"},
+  {ACTION_PREVIEW_PAGE_DOWN, "transition.keybinding.preview-state", "keybinding"},
+  {ACTION_PREVIEW_SPLIT, "transition.keybinding.preview-state", "keybinding"},
+  {ACTION_PREVIEW_FOCUS, "transition.keybinding.preview-state", "keybinding"},
+  {ACTION_PREVIEW_ORIENTATION, "transition.keybinding.preview-state", "keybinding"},
+  {ACTION_PREVIEW_CLOSE_LAST, "transition.keybinding.preview-state", "keybinding"},
   {ACTION_COMPARE_FILE, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_COMPARE_DIR, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_COMPARE_TREE, "transition.keybinding.navigate-tree", "keybinding"},
@@ -6091,158 +6451,246 @@ static const AppStateActionCoverageMetadata
    sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
   {ACTION_VIEW_PREVIEW,
    "ACTION_VIEW_PREVIEW",
-   "transition.keybinding.navigate-tree",
+   "transition.keybinding.preview-state",
    "keybinding",
-   "YtreeNovaPanel(active)",
-   kAppStateTransitionWriteSet0,
-   sizeof(kAppStateTransitionWriteSet0) / sizeof(kAppStateTransitionWriteSet0[0]),
-   kAppStateActionCoverageOwnerFieldRefs0,
-   sizeof(kAppStateActionCoverageOwnerFieldRefs0) / sizeof(kAppStateActionCoverageOwnerFieldRefs0[0]),
-   kAppStateActionCoverageTransitionSequenceRefs0,
-   sizeof(kAppStateActionCoverageTransitionSequenceRefs0) / sizeof(kAppStateActionCoverageTransitionSequenceRefs0[0]),
-   kAppStateActionCoverageDispatchSurfaceRefs0,
-   sizeof(kAppStateActionCoverageDispatchSurfaceRefs0) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs0[0]),
-   kAppStateActionCoverageInvariantRefs0,
-   sizeof(kAppStateActionCoverageInvariantRefs0) / sizeof(kAppStateActionCoverageInvariantRefs0[0]),
-   kAppStateActionCoverageGenerationDomainRefs0,
-   sizeof(kAppStateActionCoverageGenerationDomainRefs0) / sizeof(kAppStateActionCoverageGenerationDomainRefs0[0]),
-   kAppStateActionCoverageDiffHarnessRefs0,
-   sizeof(kAppStateActionCoverageDiffHarnessRefs0) / sizeof(kAppStateActionCoverageDiffHarnessRefs0[0]),
+   "ViewContext preview composition and YtreeNovaPanel inspection owner",
+   kAppStateTransitionWriteSet11,
+   sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0]),
+   kAppStateActionCoverageOwnerFieldRefs21,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs21) / sizeof(kAppStateActionCoverageOwnerFieldRefs21[0]),
+   kAppStateActionCoverageTransitionSequenceRefs21,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs21) / sizeof(kAppStateActionCoverageTransitionSequenceRefs21[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs21,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs21) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs21[0]),
+   kAppStateActionCoverageInvariantRefs21,
+   sizeof(kAppStateActionCoverageInvariantRefs21) / sizeof(kAppStateActionCoverageInvariantRefs21[0]),
+   kAppStateActionCoverageGenerationDomainRefs21,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs21) / sizeof(kAppStateActionCoverageGenerationDomainRefs21[0]),
+   kAppStateActionCoverageDiffHarnessRefs21,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs21) / sizeof(kAppStateActionCoverageDiffHarnessRefs21[0]),
    "covered_by_transition_record",
-   kAppStateActionCoverageMigrationNotes0,
-   sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
+   kAppStateActionCoverageMigrationNotes21,
+   sizeof(kAppStateActionCoverageMigrationNotes21) / sizeof(kAppStateActionCoverageMigrationNotes21[0])},
   {ACTION_PREVIEW_SCROLL_UP,
    "ACTION_PREVIEW_SCROLL_UP",
-   "transition.keybinding.navigate-tree",
+   "transition.keybinding.preview-state",
    "keybinding",
-   "YtreeNovaPanel(active)",
-   kAppStateTransitionWriteSet0,
-   sizeof(kAppStateTransitionWriteSet0) / sizeof(kAppStateTransitionWriteSet0[0]),
-   kAppStateActionCoverageOwnerFieldRefs0,
-   sizeof(kAppStateActionCoverageOwnerFieldRefs0) / sizeof(kAppStateActionCoverageOwnerFieldRefs0[0]),
-   kAppStateActionCoverageTransitionSequenceRefs0,
-   sizeof(kAppStateActionCoverageTransitionSequenceRefs0) / sizeof(kAppStateActionCoverageTransitionSequenceRefs0[0]),
-   kAppStateActionCoverageDispatchSurfaceRefs0,
-   sizeof(kAppStateActionCoverageDispatchSurfaceRefs0) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs0[0]),
-   kAppStateActionCoverageInvariantRefs0,
-   sizeof(kAppStateActionCoverageInvariantRefs0) / sizeof(kAppStateActionCoverageInvariantRefs0[0]),
-   kAppStateActionCoverageGenerationDomainRefs0,
-   sizeof(kAppStateActionCoverageGenerationDomainRefs0) / sizeof(kAppStateActionCoverageGenerationDomainRefs0[0]),
-   kAppStateActionCoverageDiffHarnessRefs0,
-   sizeof(kAppStateActionCoverageDiffHarnessRefs0) / sizeof(kAppStateActionCoverageDiffHarnessRefs0[0]),
+   "ViewContext preview composition and YtreeNovaPanel inspection owner",
+   kAppStateTransitionWriteSet11,
+   sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0]),
+   kAppStateActionCoverageOwnerFieldRefs21,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs21) / sizeof(kAppStateActionCoverageOwnerFieldRefs21[0]),
+   kAppStateActionCoverageTransitionSequenceRefs21,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs21) / sizeof(kAppStateActionCoverageTransitionSequenceRefs21[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs21,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs21) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs21[0]),
+   kAppStateActionCoverageInvariantRefs21,
+   sizeof(kAppStateActionCoverageInvariantRefs21) / sizeof(kAppStateActionCoverageInvariantRefs21[0]),
+   kAppStateActionCoverageGenerationDomainRefs21,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs21) / sizeof(kAppStateActionCoverageGenerationDomainRefs21[0]),
+   kAppStateActionCoverageDiffHarnessRefs21,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs21) / sizeof(kAppStateActionCoverageDiffHarnessRefs21[0]),
    "covered_by_transition_record",
-   kAppStateActionCoverageMigrationNotes0,
-   sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
+   kAppStateActionCoverageMigrationNotes21,
+   sizeof(kAppStateActionCoverageMigrationNotes21) / sizeof(kAppStateActionCoverageMigrationNotes21[0])},
   {ACTION_PREVIEW_SCROLL_DOWN,
    "ACTION_PREVIEW_SCROLL_DOWN",
-   "transition.keybinding.navigate-tree",
+   "transition.keybinding.preview-state",
    "keybinding",
-   "YtreeNovaPanel(active)",
-   kAppStateTransitionWriteSet0,
-   sizeof(kAppStateTransitionWriteSet0) / sizeof(kAppStateTransitionWriteSet0[0]),
-   kAppStateActionCoverageOwnerFieldRefs0,
-   sizeof(kAppStateActionCoverageOwnerFieldRefs0) / sizeof(kAppStateActionCoverageOwnerFieldRefs0[0]),
-   kAppStateActionCoverageTransitionSequenceRefs0,
-   sizeof(kAppStateActionCoverageTransitionSequenceRefs0) / sizeof(kAppStateActionCoverageTransitionSequenceRefs0[0]),
-   kAppStateActionCoverageDispatchSurfaceRefs0,
-   sizeof(kAppStateActionCoverageDispatchSurfaceRefs0) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs0[0]),
-   kAppStateActionCoverageInvariantRefs0,
-   sizeof(kAppStateActionCoverageInvariantRefs0) / sizeof(kAppStateActionCoverageInvariantRefs0[0]),
-   kAppStateActionCoverageGenerationDomainRefs0,
-   sizeof(kAppStateActionCoverageGenerationDomainRefs0) / sizeof(kAppStateActionCoverageGenerationDomainRefs0[0]),
-   kAppStateActionCoverageDiffHarnessRefs0,
-   sizeof(kAppStateActionCoverageDiffHarnessRefs0) / sizeof(kAppStateActionCoverageDiffHarnessRefs0[0]),
+   "ViewContext preview composition and YtreeNovaPanel inspection owner",
+   kAppStateTransitionWriteSet11,
+   sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0]),
+   kAppStateActionCoverageOwnerFieldRefs21,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs21) / sizeof(kAppStateActionCoverageOwnerFieldRefs21[0]),
+   kAppStateActionCoverageTransitionSequenceRefs21,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs21) / sizeof(kAppStateActionCoverageTransitionSequenceRefs21[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs21,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs21) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs21[0]),
+   kAppStateActionCoverageInvariantRefs21,
+   sizeof(kAppStateActionCoverageInvariantRefs21) / sizeof(kAppStateActionCoverageInvariantRefs21[0]),
+   kAppStateActionCoverageGenerationDomainRefs21,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs21) / sizeof(kAppStateActionCoverageGenerationDomainRefs21[0]),
+   kAppStateActionCoverageDiffHarnessRefs21,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs21) / sizeof(kAppStateActionCoverageDiffHarnessRefs21[0]),
    "covered_by_transition_record",
-   kAppStateActionCoverageMigrationNotes0,
-   sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
+   kAppStateActionCoverageMigrationNotes21,
+   sizeof(kAppStateActionCoverageMigrationNotes21) / sizeof(kAppStateActionCoverageMigrationNotes21[0])},
   {ACTION_PREVIEW_HOME,
    "ACTION_PREVIEW_HOME",
-   "transition.keybinding.navigate-tree",
+   "transition.keybinding.preview-state",
    "keybinding",
-   "YtreeNovaPanel(active)",
-   kAppStateTransitionWriteSet0,
-   sizeof(kAppStateTransitionWriteSet0) / sizeof(kAppStateTransitionWriteSet0[0]),
-   kAppStateActionCoverageOwnerFieldRefs0,
-   sizeof(kAppStateActionCoverageOwnerFieldRefs0) / sizeof(kAppStateActionCoverageOwnerFieldRefs0[0]),
-   kAppStateActionCoverageTransitionSequenceRefs0,
-   sizeof(kAppStateActionCoverageTransitionSequenceRefs0) / sizeof(kAppStateActionCoverageTransitionSequenceRefs0[0]),
-   kAppStateActionCoverageDispatchSurfaceRefs0,
-   sizeof(kAppStateActionCoverageDispatchSurfaceRefs0) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs0[0]),
-   kAppStateActionCoverageInvariantRefs0,
-   sizeof(kAppStateActionCoverageInvariantRefs0) / sizeof(kAppStateActionCoverageInvariantRefs0[0]),
-   kAppStateActionCoverageGenerationDomainRefs0,
-   sizeof(kAppStateActionCoverageGenerationDomainRefs0) / sizeof(kAppStateActionCoverageGenerationDomainRefs0[0]),
-   kAppStateActionCoverageDiffHarnessRefs0,
-   sizeof(kAppStateActionCoverageDiffHarnessRefs0) / sizeof(kAppStateActionCoverageDiffHarnessRefs0[0]),
+   "ViewContext preview composition and YtreeNovaPanel inspection owner",
+   kAppStateTransitionWriteSet11,
+   sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0]),
+   kAppStateActionCoverageOwnerFieldRefs21,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs21) / sizeof(kAppStateActionCoverageOwnerFieldRefs21[0]),
+   kAppStateActionCoverageTransitionSequenceRefs21,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs21) / sizeof(kAppStateActionCoverageTransitionSequenceRefs21[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs21,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs21) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs21[0]),
+   kAppStateActionCoverageInvariantRefs21,
+   sizeof(kAppStateActionCoverageInvariantRefs21) / sizeof(kAppStateActionCoverageInvariantRefs21[0]),
+   kAppStateActionCoverageGenerationDomainRefs21,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs21) / sizeof(kAppStateActionCoverageGenerationDomainRefs21[0]),
+   kAppStateActionCoverageDiffHarnessRefs21,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs21) / sizeof(kAppStateActionCoverageDiffHarnessRefs21[0]),
    "covered_by_transition_record",
-   kAppStateActionCoverageMigrationNotes0,
-   sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
+   kAppStateActionCoverageMigrationNotes21,
+   sizeof(kAppStateActionCoverageMigrationNotes21) / sizeof(kAppStateActionCoverageMigrationNotes21[0])},
   {ACTION_PREVIEW_END,
    "ACTION_PREVIEW_END",
-   "transition.keybinding.navigate-tree",
+   "transition.keybinding.preview-state",
    "keybinding",
-   "YtreeNovaPanel(active)",
-   kAppStateTransitionWriteSet0,
-   sizeof(kAppStateTransitionWriteSet0) / sizeof(kAppStateTransitionWriteSet0[0]),
-   kAppStateActionCoverageOwnerFieldRefs0,
-   sizeof(kAppStateActionCoverageOwnerFieldRefs0) / sizeof(kAppStateActionCoverageOwnerFieldRefs0[0]),
-   kAppStateActionCoverageTransitionSequenceRefs0,
-   sizeof(kAppStateActionCoverageTransitionSequenceRefs0) / sizeof(kAppStateActionCoverageTransitionSequenceRefs0[0]),
-   kAppStateActionCoverageDispatchSurfaceRefs0,
-   sizeof(kAppStateActionCoverageDispatchSurfaceRefs0) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs0[0]),
-   kAppStateActionCoverageInvariantRefs0,
-   sizeof(kAppStateActionCoverageInvariantRefs0) / sizeof(kAppStateActionCoverageInvariantRefs0[0]),
-   kAppStateActionCoverageGenerationDomainRefs0,
-   sizeof(kAppStateActionCoverageGenerationDomainRefs0) / sizeof(kAppStateActionCoverageGenerationDomainRefs0[0]),
-   kAppStateActionCoverageDiffHarnessRefs0,
-   sizeof(kAppStateActionCoverageDiffHarnessRefs0) / sizeof(kAppStateActionCoverageDiffHarnessRefs0[0]),
+   "ViewContext preview composition and YtreeNovaPanel inspection owner",
+   kAppStateTransitionWriteSet11,
+   sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0]),
+   kAppStateActionCoverageOwnerFieldRefs21,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs21) / sizeof(kAppStateActionCoverageOwnerFieldRefs21[0]),
+   kAppStateActionCoverageTransitionSequenceRefs21,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs21) / sizeof(kAppStateActionCoverageTransitionSequenceRefs21[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs21,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs21) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs21[0]),
+   kAppStateActionCoverageInvariantRefs21,
+   sizeof(kAppStateActionCoverageInvariantRefs21) / sizeof(kAppStateActionCoverageInvariantRefs21[0]),
+   kAppStateActionCoverageGenerationDomainRefs21,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs21) / sizeof(kAppStateActionCoverageGenerationDomainRefs21[0]),
+   kAppStateActionCoverageDiffHarnessRefs21,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs21) / sizeof(kAppStateActionCoverageDiffHarnessRefs21[0]),
    "covered_by_transition_record",
-   kAppStateActionCoverageMigrationNotes0,
-   sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
+   kAppStateActionCoverageMigrationNotes21,
+   sizeof(kAppStateActionCoverageMigrationNotes21) / sizeof(kAppStateActionCoverageMigrationNotes21[0])},
   {ACTION_PREVIEW_PAGE_UP,
    "ACTION_PREVIEW_PAGE_UP",
-   "transition.keybinding.navigate-tree",
+   "transition.keybinding.preview-state",
    "keybinding",
-   "YtreeNovaPanel(active)",
-   kAppStateTransitionWriteSet0,
-   sizeof(kAppStateTransitionWriteSet0) / sizeof(kAppStateTransitionWriteSet0[0]),
-   kAppStateActionCoverageOwnerFieldRefs0,
-   sizeof(kAppStateActionCoverageOwnerFieldRefs0) / sizeof(kAppStateActionCoverageOwnerFieldRefs0[0]),
-   kAppStateActionCoverageTransitionSequenceRefs0,
-   sizeof(kAppStateActionCoverageTransitionSequenceRefs0) / sizeof(kAppStateActionCoverageTransitionSequenceRefs0[0]),
-   kAppStateActionCoverageDispatchSurfaceRefs0,
-   sizeof(kAppStateActionCoverageDispatchSurfaceRefs0) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs0[0]),
-   kAppStateActionCoverageInvariantRefs0,
-   sizeof(kAppStateActionCoverageInvariantRefs0) / sizeof(kAppStateActionCoverageInvariantRefs0[0]),
-   kAppStateActionCoverageGenerationDomainRefs0,
-   sizeof(kAppStateActionCoverageGenerationDomainRefs0) / sizeof(kAppStateActionCoverageGenerationDomainRefs0[0]),
-   kAppStateActionCoverageDiffHarnessRefs0,
-   sizeof(kAppStateActionCoverageDiffHarnessRefs0) / sizeof(kAppStateActionCoverageDiffHarnessRefs0[0]),
+   "ViewContext preview composition and YtreeNovaPanel inspection owner",
+   kAppStateTransitionWriteSet11,
+   sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0]),
+   kAppStateActionCoverageOwnerFieldRefs21,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs21) / sizeof(kAppStateActionCoverageOwnerFieldRefs21[0]),
+   kAppStateActionCoverageTransitionSequenceRefs21,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs21) / sizeof(kAppStateActionCoverageTransitionSequenceRefs21[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs21,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs21) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs21[0]),
+   kAppStateActionCoverageInvariantRefs21,
+   sizeof(kAppStateActionCoverageInvariantRefs21) / sizeof(kAppStateActionCoverageInvariantRefs21[0]),
+   kAppStateActionCoverageGenerationDomainRefs21,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs21) / sizeof(kAppStateActionCoverageGenerationDomainRefs21[0]),
+   kAppStateActionCoverageDiffHarnessRefs21,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs21) / sizeof(kAppStateActionCoverageDiffHarnessRefs21[0]),
    "covered_by_transition_record",
-   kAppStateActionCoverageMigrationNotes0,
-   sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
+   kAppStateActionCoverageMigrationNotes21,
+   sizeof(kAppStateActionCoverageMigrationNotes21) / sizeof(kAppStateActionCoverageMigrationNotes21[0])},
   {ACTION_PREVIEW_PAGE_DOWN,
    "ACTION_PREVIEW_PAGE_DOWN",
-   "transition.keybinding.navigate-tree",
+   "transition.keybinding.preview-state",
    "keybinding",
-   "YtreeNovaPanel(active)",
-   kAppStateTransitionWriteSet0,
-   sizeof(kAppStateTransitionWriteSet0) / sizeof(kAppStateTransitionWriteSet0[0]),
-   kAppStateActionCoverageOwnerFieldRefs0,
-   sizeof(kAppStateActionCoverageOwnerFieldRefs0) / sizeof(kAppStateActionCoverageOwnerFieldRefs0[0]),
-   kAppStateActionCoverageTransitionSequenceRefs0,
-   sizeof(kAppStateActionCoverageTransitionSequenceRefs0) / sizeof(kAppStateActionCoverageTransitionSequenceRefs0[0]),
-   kAppStateActionCoverageDispatchSurfaceRefs0,
-   sizeof(kAppStateActionCoverageDispatchSurfaceRefs0) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs0[0]),
-   kAppStateActionCoverageInvariantRefs0,
-   sizeof(kAppStateActionCoverageInvariantRefs0) / sizeof(kAppStateActionCoverageInvariantRefs0[0]),
-   kAppStateActionCoverageGenerationDomainRefs0,
-   sizeof(kAppStateActionCoverageGenerationDomainRefs0) / sizeof(kAppStateActionCoverageGenerationDomainRefs0[0]),
-   kAppStateActionCoverageDiffHarnessRefs0,
-   sizeof(kAppStateActionCoverageDiffHarnessRefs0) / sizeof(kAppStateActionCoverageDiffHarnessRefs0[0]),
+   "ViewContext preview composition and YtreeNovaPanel inspection owner",
+   kAppStateTransitionWriteSet11,
+   sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0]),
+   kAppStateActionCoverageOwnerFieldRefs21,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs21) / sizeof(kAppStateActionCoverageOwnerFieldRefs21[0]),
+   kAppStateActionCoverageTransitionSequenceRefs21,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs21) / sizeof(kAppStateActionCoverageTransitionSequenceRefs21[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs21,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs21) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs21[0]),
+   kAppStateActionCoverageInvariantRefs21,
+   sizeof(kAppStateActionCoverageInvariantRefs21) / sizeof(kAppStateActionCoverageInvariantRefs21[0]),
+   kAppStateActionCoverageGenerationDomainRefs21,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs21) / sizeof(kAppStateActionCoverageGenerationDomainRefs21[0]),
+   kAppStateActionCoverageDiffHarnessRefs21,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs21) / sizeof(kAppStateActionCoverageDiffHarnessRefs21[0]),
    "covered_by_transition_record",
-   kAppStateActionCoverageMigrationNotes0,
-   sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
+   kAppStateActionCoverageMigrationNotes21,
+   sizeof(kAppStateActionCoverageMigrationNotes21) / sizeof(kAppStateActionCoverageMigrationNotes21[0])},
+  {ACTION_PREVIEW_SPLIT,
+   "ACTION_PREVIEW_SPLIT",
+   "transition.keybinding.preview-state",
+   "keybinding",
+   "ViewContext preview composition and YtreeNovaPanel inspection owner",
+   kAppStateTransitionWriteSet11,
+   sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0]),
+   kAppStateActionCoverageOwnerFieldRefs21,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs21) / sizeof(kAppStateActionCoverageOwnerFieldRefs21[0]),
+   kAppStateActionCoverageTransitionSequenceRefs21,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs21) / sizeof(kAppStateActionCoverageTransitionSequenceRefs21[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs21,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs21) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs21[0]),
+   kAppStateActionCoverageInvariantRefs21,
+   sizeof(kAppStateActionCoverageInvariantRefs21) / sizeof(kAppStateActionCoverageInvariantRefs21[0]),
+   kAppStateActionCoverageGenerationDomainRefs21,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs21) / sizeof(kAppStateActionCoverageGenerationDomainRefs21[0]),
+   kAppStateActionCoverageDiffHarnessRefs21,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs21) / sizeof(kAppStateActionCoverageDiffHarnessRefs21[0]),
+   "covered_by_transition_record",
+   kAppStateActionCoverageMigrationNotes21,
+   sizeof(kAppStateActionCoverageMigrationNotes21) / sizeof(kAppStateActionCoverageMigrationNotes21[0])},
+  {ACTION_PREVIEW_FOCUS,
+   "ACTION_PREVIEW_FOCUS",
+   "transition.keybinding.preview-state",
+   "keybinding",
+   "ViewContext preview composition and YtreeNovaPanel inspection owner",
+   kAppStateTransitionWriteSet11,
+   sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0]),
+   kAppStateActionCoverageOwnerFieldRefs21,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs21) / sizeof(kAppStateActionCoverageOwnerFieldRefs21[0]),
+   kAppStateActionCoverageTransitionSequenceRefs21,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs21) / sizeof(kAppStateActionCoverageTransitionSequenceRefs21[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs21,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs21) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs21[0]),
+   kAppStateActionCoverageInvariantRefs21,
+   sizeof(kAppStateActionCoverageInvariantRefs21) / sizeof(kAppStateActionCoverageInvariantRefs21[0]),
+   kAppStateActionCoverageGenerationDomainRefs21,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs21) / sizeof(kAppStateActionCoverageGenerationDomainRefs21[0]),
+   kAppStateActionCoverageDiffHarnessRefs21,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs21) / sizeof(kAppStateActionCoverageDiffHarnessRefs21[0]),
+   "covered_by_transition_record",
+   kAppStateActionCoverageMigrationNotes21,
+   sizeof(kAppStateActionCoverageMigrationNotes21) / sizeof(kAppStateActionCoverageMigrationNotes21[0])},
+  {ACTION_PREVIEW_ORIENTATION,
+   "ACTION_PREVIEW_ORIENTATION",
+   "transition.keybinding.preview-state",
+   "keybinding",
+   "ViewContext preview composition and YtreeNovaPanel inspection owner",
+   kAppStateTransitionWriteSet11,
+   sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0]),
+   kAppStateActionCoverageOwnerFieldRefs21,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs21) / sizeof(kAppStateActionCoverageOwnerFieldRefs21[0]),
+   kAppStateActionCoverageTransitionSequenceRefs21,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs21) / sizeof(kAppStateActionCoverageTransitionSequenceRefs21[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs21,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs21) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs21[0]),
+   kAppStateActionCoverageInvariantRefs21,
+   sizeof(kAppStateActionCoverageInvariantRefs21) / sizeof(kAppStateActionCoverageInvariantRefs21[0]),
+   kAppStateActionCoverageGenerationDomainRefs21,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs21) / sizeof(kAppStateActionCoverageGenerationDomainRefs21[0]),
+   kAppStateActionCoverageDiffHarnessRefs21,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs21) / sizeof(kAppStateActionCoverageDiffHarnessRefs21[0]),
+   "covered_by_transition_record",
+   kAppStateActionCoverageMigrationNotes21,
+   sizeof(kAppStateActionCoverageMigrationNotes21) / sizeof(kAppStateActionCoverageMigrationNotes21[0])},
+  {ACTION_PREVIEW_CLOSE_LAST,
+   "ACTION_PREVIEW_CLOSE_LAST",
+   "transition.keybinding.preview-state",
+   "keybinding",
+   "ViewContext preview composition and YtreeNovaPanel inspection owner",
+   kAppStateTransitionWriteSet11,
+   sizeof(kAppStateTransitionWriteSet11) / sizeof(kAppStateTransitionWriteSet11[0]),
+   kAppStateActionCoverageOwnerFieldRefs21,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs21) / sizeof(kAppStateActionCoverageOwnerFieldRefs21[0]),
+   kAppStateActionCoverageTransitionSequenceRefs21,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs21) / sizeof(kAppStateActionCoverageTransitionSequenceRefs21[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs21,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs21) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs21[0]),
+   kAppStateActionCoverageInvariantRefs21,
+   sizeof(kAppStateActionCoverageInvariantRefs21) / sizeof(kAppStateActionCoverageInvariantRefs21[0]),
+   kAppStateActionCoverageGenerationDomainRefs21,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs21) / sizeof(kAppStateActionCoverageGenerationDomainRefs21[0]),
+   kAppStateActionCoverageDiffHarnessRefs21,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs21) / sizeof(kAppStateActionCoverageDiffHarnessRefs21[0]),
+   "covered_by_transition_record",
+   kAppStateActionCoverageMigrationNotes21,
+   sizeof(kAppStateActionCoverageMigrationNotes21) / sizeof(kAppStateActionCoverageMigrationNotes21[0])},
   {ACTION_COMPARE_FILE,
    "ACTION_COMPARE_FILE",
    "transition.keybinding.navigate-tree",

@@ -10,6 +10,7 @@
 #include "ytnova_appstate_actions.h"
 #include "ytnova_appstate_focus.h"
 #include "ytnova_appstate_layout.h"
+#include "ytnova_appstate_window.h"
 #include "ytnova_appstate_panel.h"
 #include "ytnova_appstate_session.h"
 #include "ytnova_appstate_visibility.h"
@@ -802,4 +803,48 @@ BOOL SplitTransition_HandleDirWindowAction(ViewContext *ctx, YtreeNovaAction act
   default:
     return FALSE;
   }
+}
+
+BOOL SplitTransition_PreviewSplit(ViewContext *ctx, BOOL enabled,
+                                   DirEntry **directory) {
+  if (!ctx || !ctx->preview_mode || !directory || !*directory ||
+      !AppStateValidatedTransition("transition.keybinding.preview-state"))
+    return FALSE;
+  CapturePanelSelectionAnchor(ctx, ctx->active, *directory);
+  if (enabled) {
+    YtreeNovaPanel *other = ctx->active == ctx->left ? ctx->right : ctx->left;
+    if (!other->vol) {
+      if (!DonatePanelState(ctx, other, ctx->active))
+        return FALSE;
+    }
+  } else if (ctx->active == ctx->right) {
+    if (!AppStateCommitSwapPanelPositions(ctx))
+      return FALSE;
+  }
+  return AppStateCommitSplitScreenLayout(ctx, enabled);
+}
+
+BOOL SplitTransition_PreviewFocus(ViewContext *ctx, DirEntry **directory) {
+  YtreeNovaPanel *other;
+  DirEntry *target;
+  if (!ctx || !ctx->preview_mode || !ctx->is_split_screen || !directory || !*directory ||
+      !AppStateValidatedTransition("transition.keybinding.preview-state"))
+    return FALSE;
+  CapturePanelSelectionAnchor(ctx, ctx->active, *directory);
+  other = ctx->active == ctx->left ? ctx->right : ctx->left;
+  target = GetPanelDirEntry(other);
+  if (!target)
+    return FALSE;
+  if (other->saved_focus != FOCUS_FILE) {
+    CapturePanelSelectionAnchor(ctx, other, target);
+    if (!AppStateCommitPanelFileAnchor(other, target) ||
+        !AppStateCommitPanelFileViewport(other, target->start_file, target->cursor_pos))
+      return FALSE;
+  }
+  if (!AppStateCommitActivePanel(ctx, other) ||
+      !AppStateCommitPanelFocus(ctx, other, FOCUS_FILE) ||
+      !RebindActiveFilePanelSelection(other, directory) ||
+      !AppStateSyncActiveWindowHandles(ctx))
+    return FALSE;
+  return TRUE;
 }

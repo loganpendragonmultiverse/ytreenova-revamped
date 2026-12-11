@@ -301,11 +301,11 @@
     {
       "id": "transition.keybinding.swap-panels",
       "category": "keybinding",
-      "source_state": "AppState.layout=split and AppState.preview=off",
+      "source_state": "AppState.layout=split with ordinary or preview panes",
       "event": "canonical_key:shift_f8",
-      "guard": "Split view has two panels and no active preview.",
+      "guard": "Split view has two panes whose identities remain stable across position changes.",
       "allowed_result": "Exchange the panel positions while preserving both panel identities and the active panel.",
-      "blocked_result": "Keep the current positions and panel state outside split view or during preview.",
+      "blocked_result": "Keep current positions and pane state outside split view.",
       "target_state": "AppState.layout projects the same panel identities in opposite positions.",
       "owner": "ViewContext.layout_region",
       "declared_write_set": [
@@ -319,6 +319,35 @@
       "render_invalidation": "full_screen_projection",
       "boundary_status": "covered_by_transition_record",
       "notes_follow_up": "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities."
+    },
+    {
+      "id": "transition.keybinding.preview-state",
+      "category": "keybinding",
+      "source_state": "Preview and split layers may each be on or off.",
+      "event": "canonical_key:f7_f8_tab_escape_orientation_preview_scroll",
+      "guard": "The requested layer transition has valid pane identities and resolvable preview selections.",
+      "allowed_result": "Commit preview layers and only the targeted pane inspection state before projection.",
+      "blocked_result": "Retain prior layers, pane identities, selections and viewports.",
+      "target_state": "Pane-owned previews and composition order settle before window recreation.",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
+      "declared_write_set": [
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
+        "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "generation_effect": "Advance only targeted panel generation for inspection target, mode or viewport changes.",
+      "side_effects": [
+        "Bounded archive-member extraction and pane-owned cache cleanup."
+      ],
+      "render_invalidation": "layout,preview,footer",
+      "boundary_status": "covered_by_transition_record",
+      "notes_follow_up": "Preview rendering consumes committed pane identities and never selects files."
     }
   ]
 }

@@ -14,10 +14,12 @@
 #include "../../include/sort.h"
 #include "../../include/watcher.h"
 #include "ytnova_appstate_actions.h"
+#include "ytnova_preview.h"
 #include "ytnova_appstate_render.h"
 #include "ytnova_appstate_focus.h"
 #include "ytnova_appstate_layout.h"
 #include "ytnova_appstate_mode.h"
+#include "ytnova_appstate_modal.h"
 #include "ytnova_appstate_panel.h"
 #include "ytnova_appstate_visibility.h"
 #include "../../include/ytnova_cmd.h"
@@ -30,8 +32,6 @@
 
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 
-static long preview_line_offset = 0;
-static int saved_fixed_width = 0;
 
 /* --- Forward Declarations --- */
 /* file_list.c: ReadFileList, ReadGlobalFileList, BuildFileEntryList,
@@ -53,6 +53,7 @@ static YtreeNovaAction FilterPreviewAction(YtreeNovaAction action) {
   case ACTION_ESCAPE:
   case ACTION_HELP:
   case ACTION_VIEW_PREVIEW:
+  case ACTION_SWAP_PANELS:
   case ACTION_MOVE_UP:
   case ACTION_MOVE_DOWN:
   case ACTION_PAGE_UP:
@@ -97,6 +98,7 @@ static YtreeNovaAction FilterPreviewAction(YtreeNovaAction action) {
   case ACTION_CMD_I:
   case ACTION_LIST_JUMP:
   case ACTION_TOGGLE_HIDDEN:
+  case ACTION_REFRESH:
   case ACTION_RESIZE:
     return action;
   default:
@@ -252,8 +254,6 @@ DirEntry *RefreshFileView(ViewContext *ctx, DirEntry *dir_entry) {
   return dir_entry;
 }
 
-/* External declarations */
-
 int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
   if (!AppStateValidatedDispatchSurface("surface.file-window-action-dispatch"))
     return ESC;
@@ -356,24 +356,8 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
 
   /* Initial Display using Centralized Function if applicable */
   if (ctx->preview_mode) {
-    int fixed_col_width;
-
-    /* F7 entered from tree mode arrives here with preview already enabled.
-     * Mirror the same initialization contract used by ACTION_VIEW_PREVIEW.
-     */
-    saved_fixed_width = ctx->fixed_col_width;
-    ReCreateWindows(ctx);
-    fixed_col_width = ctx->layout.big_file_win_width - 2;
-    if (fixed_col_width < 1)
-      fixed_col_width = 1;
-    if (!AppStateCommitFixedColumnWidth(ctx, fixed_col_width))
+    if (!Preview_InitializeFileWindow(ctx, dir_entry))
       return ESC;
-    FileNav_RereadWindowSize(ctx, dir_entry);
-
-    RefreshView(ctx, dir_entry);
-    UpdatePreview(ctx, dir_entry);
-    /* Note: preview mode doesn't show stats panel, so no UpdateStatsPanel
-     * needed */
   } else {
     /* Standard Logic for Big/Small Window */
     if (dir_entry->global_flag || dir_entry->big_window ||
@@ -432,6 +416,8 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
         fe_ptr = NULL;
       }
 
+      if (ctx->preview_mode)
+        (void)Preview_UpdateTarget(ctx, ctx->active, dir_entry);
       RefreshView(ctx, dir_entry);
       ch = (ctx->resize_request) ? -1 : GetEventOrKey(ctx);
       if (ch == LF)
@@ -476,6 +462,17 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
 #endif
 
     action = GetKeyAction(ctx, ch);
+    PreviewTransitionResult preview_result = {dir_entry, FALSE, FALSE};
+    if (Preview_HandleAction(ctx, action, &preview_result)) {
+      dir_entry = preview_result.directory;
+      switched_panel = preview_result.switched_panel;
+      s = &ctx->active->vol->vol_stats;
+      start_vol = ctx->active->vol;
+      need_dsp_help = TRUE;
+      action = preview_result.return_to_tree ? ACTION_ESCAPE : ACTION_NONE;
+      goto file_action_done;
+    }
+
 
     /* Special remapping for MODE_1: TAB/BTAB act as UP/DOWN */
     if (GetPanelFileMode(ctx->active) == MODE_1) {
@@ -551,7 +548,7 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
     case ACTION_PREVIEW_PAGE_DOWN:
       (void)handle_file_window_preview_action(
           ctx, action, &dir_entry, &action, &s, &start_vol, &need_dsp_help,
-          &preview_line_offset, &saved_fixed_width, UpdatePreview);
+          &ctx->active->preview.line_offset, &ctx->active->preview.saved_fixed_width, UpdatePreview);
       break;
 
     case ACTION_SWAP_PANELS:
@@ -580,7 +577,7 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
     case ACTION_HOME:
       (void)handle_file_window_navigation_action(
           ctx, action, dir_entry, &start_x, &need_dsp_help,
-          &preview_line_offset, UpdatePreview, ListJump);
+          &ctx->active->preview.line_offset, UpdatePreview, ListJump);
       break;
 
     case ACTION_CMD_A:
@@ -684,14 +681,14 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
     case ACTION_ESCAPE:
       (void)handle_file_window_misc_dispatch_action(
           ctx, action, &dir_entry, &action, &unput_char, &start_x,
-          &need_dsp_help, &maybe_change_x_step, s, &preview_line_offset,
+          &need_dsp_help, &maybe_change_x_step, s, &ctx->active->preview.line_offset,
           UpdatePreview);
       break;
 
     case ACTION_LIST_JUMP:
       (void)handle_file_window_navigation_action(
           ctx, action, dir_entry, &start_x, &need_dsp_help,
-          &preview_line_offset, UpdatePreview, ListJump);
+          &ctx->active->preview.line_offset, UpdatePreview, ListJump);
       break;
 
     case ACTION_TO_DIR:
@@ -712,6 +709,7 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
       break;
     } /* switch */
 
+file_action_done:
     if (switched_panel) {
       /*
        * Panel handoff must not inherit a stale synthetic navigation key from
@@ -1153,61 +1151,8 @@ static void ListJump(ViewContext *ctx, DirEntry *dir_entry, char *str) {
 
 
 static void UpdatePreview(ViewContext *ctx, const DirEntry *dir_entry) {
-  if (ctx->preview_mode && ctx->ctx_preview_window) {
-    FileEntry *fe = NULL;
-    if (ctx->active && ctx->active->file_entry_list &&
-        ctx->active->file_count > 0) {
-      int idx = dir_entry->start_file + dir_entry->cursor_pos;
-      if (idx >= 0 && (unsigned int)idx < ctx->active->file_count) {
-        fe = ctx->active->file_entry_list[idx].file;
-      }
-    }
-    if (fe) {
-      char path[PATH_LENGTH];
-      const Statistic *s = NULL;
-      GetFileNamePath(fe, path);
-      if (ctx->active->vol) {
-        s = &ctx->active->vol->vol_stats;
-      }
-
-      if (s && s->log_mode == ARCHIVE_MODE) {
-        char archive_root[PATH_LENGTH + 1];
-        char internal_path[PATH_LENGTH + 1];
-        const char *relative_path = path;
-        size_t root_len;
-        int written;
-
-        GetPath(ctx->active->vol->vol_stats.tree, archive_root);
-        root_len = strlen(archive_root);
-
-        if (root_len > 0 && strncmp(path, archive_root, root_len) == 0) {
-          relative_path = path + root_len;
-          if (*relative_path == FILE_SEPARATOR_CHAR) {
-            relative_path++;
-          }
-        }
-        if (*relative_path == '\0') {
-          relative_path = fe->name;
-        }
-
-        written = snprintf(internal_path, sizeof(internal_path), "%s",
-                           relative_path);
-        if (written < 0 || (size_t)written >= sizeof(internal_path)) {
-          werase(ctx->ctx_preview_window);
-          mvwprintw(ctx->ctx_preview_window, 0, 0, "Preview path too long.");
-          wnoutrefresh(ctx->ctx_preview_window);
-        } else {
-          RenderArchivePreview(ctx, ctx->ctx_preview_window,
-                               ctx->active->vol->vol_stats.log_path,
-                               internal_path, &preview_line_offset);
-        }
-      } else {
-        RenderFilePreview(ctx, ctx->ctx_preview_window, path,
-                          &preview_line_offset, 0);
-      }
-    } else {
-      RenderFilePreview(ctx, ctx->ctx_preview_window, "", &preview_line_offset,
-                        0);
-    }
-  }
+  if (!ctx->preview_mode)
+    return;
+  (void)Preview_UpdateTarget(ctx, ctx->active, dir_entry);
+  Preview_RenderPanel(ctx, ctx->active);
 }

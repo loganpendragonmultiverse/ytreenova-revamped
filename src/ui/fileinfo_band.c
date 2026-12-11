@@ -10,6 +10,7 @@
 #include "ytnova_appstate_panel.h"
 #include "ytnova_appstate_render.h"
 #include "ytnova_fs.h"
+#include "ytnova_preview.h"
 #include "ytnova_ui.h"
 
 #include <stdlib.h>
@@ -223,7 +224,7 @@ BOOL FileInfoHandleDirAction(ViewContext *ctx, YtreeNovaAction action,
 
 BOOL FileInfoHandleFileAction(
     ViewContext *ctx, YtreeNovaAction action, DirEntry *dir_entry,
-    const Statistic *s, int start_x, long *preview_line_offset_ptr,
+    const Statistic *s, int start_x, const long *preview_line_offset_ptr,
     void (*update_preview)(ViewContext *, const DirEntry *)) {
   int selection;
   BOOL is_disk_scope;
@@ -275,7 +276,7 @@ BOOL FileInfoHandleFileAction(
   DisplayFileWindow(ctx, ctx->active, dir_entry);
   UpdateStatsPanel(ctx, dir_entry, s);
   if (preview_line_offset_ptr)
-    *preview_line_offset_ptr = 0;
+    Preview_SetOffset(ctx, 0);
   if (update_preview && ctx->preview_mode)
     update_preview(ctx, dir_entry);
   return TRUE;

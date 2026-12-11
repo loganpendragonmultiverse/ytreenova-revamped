@@ -748,7 +748,7 @@ The preview owns scrolling while the underlying selection still owns the file ta
 
 * **Two scopes stay active**: the underlying file selection still moves with `Up`, `Down`, `PgUp`, `PgDn`, `Home`, and `End`, while the preview buffer scrolls with `Shift-Up/Shift-Down`, `C-p/C-n`, `Shift-PgUp/Shift-PgDn`, and `Shift-Home/Shift-End`.
 * **Leaving preview**: `F7` or `Esc` returns to the suspended directory/file surface without discarding its current selection.
-* **Blocked overlays**: `F8` split and `Tab` panel switching are disabled while preview is active.
+- **Composed preview**: `F7` and `F8` compose in either order. Default framed previews are stacked; `o` changes orientation, `Tab` focuses the other preview, and `Shift+F8` swaps complete panels. Uppercase `O` keeps selected-file Output, and configured user commands take precedence. `F5` refreshes both caches. `F7` removes preview, `F8` removes split, and `Esc` removes the latest layer. Each pane keeps its own target and viewport. Ordinary single-preview `Tab` stays in its pane. Archive extraction is capped at 64 MiB per member and caches are removed on exit.
 
 #### Preview command families
 

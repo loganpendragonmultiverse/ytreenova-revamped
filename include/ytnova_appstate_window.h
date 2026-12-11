@@ -13,6 +13,7 @@
 BOOL AppStateSyncActiveWindowHandles(ViewContext *ctx);
 BOOL AppStateSetPanelFileWindowHandle(ViewContext *ctx, YtreeNovaPanel *panel,
                                       BOOL big_file_window);
+BOOL AppStateSetPanelPreviewWindow(ViewContext *ctx, YtreeNovaPanel *panel, WINDOW *window);
 BOOL AppStateSetPreviewWindowHandle(ViewContext *ctx, WINDOW *preview_window);
 BOOL AppStateSetBorderWindowHandle(ViewContext *ctx, WINDOW *window);
 BOOL AppStateSetPathWindowHandle(ViewContext *ctx, WINDOW *window);

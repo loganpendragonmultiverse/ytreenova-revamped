@@ -133,6 +133,10 @@ static const struct {
   {"ACTION_PREVIEW_END", ACTION_PREVIEW_END},
   {"ACTION_PREVIEW_PAGE_UP", ACTION_PREVIEW_PAGE_UP},
   {"ACTION_PREVIEW_PAGE_DOWN", ACTION_PREVIEW_PAGE_DOWN},
+  {"ACTION_PREVIEW_SPLIT", ACTION_PREVIEW_SPLIT},
+  {"ACTION_PREVIEW_FOCUS", ACTION_PREVIEW_FOCUS},
+  {"ACTION_PREVIEW_ORIENTATION", ACTION_PREVIEW_ORIENTATION},
+  {"ACTION_PREVIEW_CLOSE_LAST", ACTION_PREVIEW_CLOSE_LAST},
   {"ACTION_COMPARE_FILE", ACTION_COMPARE_FILE},
   {"ACTION_COMPARE_DIR", ACTION_COMPARE_DIR},
   {"ACTION_COMPARE_TREE", ACTION_COMPARE_TREE},
@@ -190,6 +194,7 @@ static const char *const kAppStateRequiredTransitionIds[] = {
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.render-reflow.project-state",
   "transition.keybinding.swap-panels",
+  "transition.keybinding.preview-state",
 };
 
 static const char *const kAppStateRequiredOwnerFieldIds[] = {
@@ -219,6 +224,7 @@ static const char *const kAppStateRequiredOwnerFieldIds[] = {
   "volume.logged_state",
   "volume.payload_cache",
   "volume.volume_generation",
+  "panel.preview_state",
 };
 
 static const char *const kAppStateRequiredGenerationDomainIds[] = {
@@ -251,6 +257,7 @@ static const char *const kAppStateRequiredDispatchSurfaceIds[] = {
   "surface.command-completion-dispatch",
   "surface.volume-menu-selection",
   "surface.panel-anchor-rebind",
+  "surface.preview-layer-dispatch",
 };
 
 static const char *const kAppStateRequiredInvariantIds[] = {
@@ -270,6 +277,7 @@ static const char *const kAppStateRequiredDiffHarnessIds[] = {
   "harness.render-projection-read-only-diff",
   "harness.generation-mismatch-check",
   "harness.blocked-transition-no-unrelated-mutation",
+  "harness.preview-pane-state",
 };
 
 static const char *const kAppStateRequiredTransitionSequenceScenarioIds[] = {
@@ -291,6 +299,7 @@ static const char *const kAppStateRequiredTransitionSequenceScenarioIds[] = {
   "sequence.terminal-resize-reflow",
   "sequence.render-reflow-projection",
   "sequence.volume-menu-select",
+  "sequence.preview-layer-composition",
 };
 
 static int StringListContains(const char *const *values, size_t count,

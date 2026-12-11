@@ -84,49 +84,27 @@ def test_f8_split_memory_corruption_bug(controller, dual_panel_sandbox):
 
     yt.quit()
 
-def test_f8_cross_panel_autoview_sourcing_bug(controller, dual_panel_sandbox):
-    """
-    BUG: Autoview State Breakage
-    Verifies:
-    1. F7 previews the correct file from the active panel.
-    2. Pressing F8 while IN Autoview mode is ignored (does not reset to root).
-    """
-    yt = controller(cwd=str(dual_panel_sandbox))
-    yt.wait_for_startup()
+def test_f8_close_dual_preview_keeps_active_file_contents(ytnova_binary, dual_panel_sandbox):
+    """Both previewable selections compose; removing split keeps the active file."""
+    from tui_harness import YtreeNovaTUI
 
-    yt.child.send(Keys.EXPAND_ALL)
-    sync_state(yt)
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(dual_panel_sandbox))
+    try:
+        tui.send_keystroke(Keys.EXPAND_ALL)
+        tui.send_keystroke(Keys.DOWN)
+        assert tui.wait_for_text("very_long_filename_alpha")
+        assert tui.send_and_wait_for_screen_change(Keys.F8)
+        tui.send_keystroke(Keys.TAB)
+        tui.send_keystroke(Keys.DOWN)
+        assert tui.wait_for_condition(lambda screen: "/right_dir" in screen[0])
+        tui.send_keystroke(Keys.F7)
+        assert tui.wait_for_text("content of 0")
+        tui.send_keystroke(Keys.F8)
+        assert tui.wait_for_text("content of 0")
+        assert tui.wait_for_condition(lambda screen: "left content" not in "\n".join(screen))
+    finally:
+        tui.quit()
 
-    yt.child.send(Keys.F8)
-    detect_and_fix_auto_enter(yt)
-
-    yt.child.send(Keys.TAB)
-    sync_state(yt)
-
-    # Navigate to right_dir
-    yt.child.send(Keys.DOWN)
-    sync_state(yt)
-    yt.child.send(Keys.DOWN)
-    sync_state(yt)
-
-    # Trigger Autoview (F7)
-    assert yt.send_and_wait_for_screen_change(Keys.F7)
-    sync_state(yt)
-
-    screen = get_clean_screen(yt)
-
-    if "content of 0" not in screen:
-        pytest.fail("BUG: Autoview content pane is not displaying data for the selected file '0'.")
-
-    # NEW TEST: Press F8 during F7
-    assert yt.send_and_wait_for_screen_change(Keys.F8)
-    sync_state(yt)
-
-    screen_after_f8 = get_clean_screen(yt)
-    if "content of 0" not in screen_after_f8:
-        pytest.fail("BUG CONFIRMED: Pressing F8 during F7 Autoview breaks state and resets the view.")
-
-    yt.quit()
 
 def test_f7_header_shows_directory_only(controller, dual_panel_sandbox):
     """
@@ -171,6 +149,10 @@ def test_f7_visual_layout(ytnova_binary, dual_panel_sandbox):
     # Expand all
     tui.send_keystroke(Keys.EXPAND_ALL)
 
+    # Select a previewable directory before opening F7. The fixture root has
+    # directories only; empty selections now leave the original tree intact.
+    tui.send_keystroke(Keys.DOWN)
+    assert tui.wait_for_text("very_long_filename_alpha")
     # Trigger Autoview (F7)
     assert tui.send_and_wait_for_screen_change(Keys.F7) # Wait for view
 

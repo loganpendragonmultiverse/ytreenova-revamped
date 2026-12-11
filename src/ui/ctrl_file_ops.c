@@ -21,6 +21,7 @@
 #include "ytnova_runtime_launch.h"
 #include "ytnova_panel_anchor.h"
 #include "ytnova_ui.h"
+#include "ytnova_preview.h"
 #include "terminal_input.h"
 #include <assert.h>
 #include <ctype.h>
@@ -32,7 +33,7 @@ static void ResetPreviewAfterNavigation(
     void (*update_preview)(ViewContext *, const DirEntry *)) {
   if (!ctx->preview_mode)
     return;
-  *preview_line_offset_ptr = 0;
+  Preview_SetOffset(ctx, 0);
   if (update_preview)
     update_preview(ctx, dir_entry);
 }
@@ -271,7 +272,7 @@ BOOL handle_file_window_preview_action(
     ViewContext *ctx, YtreeNovaAction action, DirEntry **dir_entry_ptr,
     YtreeNovaAction *loop_action_ptr, Statistic **stats_ptr,
     struct Volume **start_vol_ptr, BOOL *need_dsp_help_ptr,
-    long *preview_line_offset_ptr, int *saved_fixed_width_ptr,
+    const long *preview_line_offset_ptr, int *saved_fixed_width_ptr,
     void (*update_preview)(ViewContext *, const DirEntry *)) {
   DirEntry *dir_entry;
 
@@ -280,69 +281,9 @@ BOOL handle_file_window_preview_action(
 
   dir_entry = *dir_entry_ptr;
   switch (action) {
-  case ACTION_VIEW_PREVIEW:
-    if (!ctx->preview_mode) {
-      if (!AppStateCommitPreviewReturn(ctx, ctx->active,
-                                       AppStateResolveActivePanelFocus(ctx)))
-        return FALSE;
-    }
-
-    if (!AppStateCommitPreviewMode(ctx, !ctx->preview_mode))
-      return FALSE;
-    if (ctx->preview_mode) {
-      int fixed_col_width;
-
-      *saved_fixed_width_ptr = ctx->fixed_col_width;
-      ReCreateWindows(ctx);
-      fixed_col_width = ctx->layout.big_file_win_width - 2;
-      if (fixed_col_width < 1)
-        fixed_col_width = 1;
-      if (!AppStateCommitFixedColumnWidth(ctx, fixed_col_width))
-        return FALSE;
-      FileNav_RereadWindowSize(ctx, dir_entry);
-    } else {
-      Statistic *stats_local;
-
-      if (!AppStateCommitActivePanel(ctx, ctx->preview_return_panel))
-        return FALSE;
-      if (!AppStateCommitPanelFocus(ctx, ctx->active, ctx->preview_return_focus))
-        return FALSE;
-      stats_local = &ctx->active->vol->vol_stats;
-      if (stats_ptr)
-        *stats_ptr = stats_local;
-      if (start_vol_ptr)
-        *start_vol_ptr = ctx->active->vol;
-
-      dir_entry = ResolveActiveDirEntry(ctx, stats_local);
-
-      if (!AppStateSyncActiveWindowHandles(ctx))
-        return FALSE;
-
-      if (!AppStateCommitFixedColumnWidth(ctx, *saved_fixed_width_ptr))
-        return FALSE;
-      ReCreateWindows(ctx);
-      FileNav_RereadWindowSize(ctx, dir_entry);
-      RefreshView(ctx, dir_entry);
-    }
-
-    RefreshView(ctx, dir_entry);
-    if (ctx->preview_mode && update_preview)
-      update_preview(ctx, dir_entry);
-
-    if (!ctx->preview_mode && loop_action_ptr) {
-      if (ctx->preview_return_focus == FOCUS_TREE)
-        *loop_action_ptr = ACTION_ESCAPE;
-      else
-        *loop_action_ptr = ACTION_NONE;
-    }
-
-    *need_dsp_help_ptr = TRUE;
-    *dir_entry_ptr = dir_entry;
-    return TRUE;
-
   case ACTION_PREVIEW_SCROLL_DOWN:
     if (ctx->preview_mode) {
-      (*preview_line_offset_ptr)++;
+      Preview_SetOffset(ctx, ctx->active->preview.rendered_offset + 1);
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -350,8 +291,8 @@ BOOL handle_file_window_preview_action(
 
   case ACTION_PREVIEW_SCROLL_UP:
     if (ctx->preview_mode) {
-      if (*preview_line_offset_ptr > 0)
-        (*preview_line_offset_ptr)--;
+      if (ctx->active->preview.rendered_offset > 0)
+        Preview_SetOffset(ctx, ctx->active->preview.rendered_offset - 1);
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -359,7 +300,7 @@ BOOL handle_file_window_preview_action(
 
   case ACTION_PREVIEW_HOME:
     if (ctx->preview_mode) {
-      *preview_line_offset_ptr = 0;
+      Preview_SetOffset(ctx, 0);
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -367,7 +308,7 @@ BOOL handle_file_window_preview_action(
 
   case ACTION_PREVIEW_END:
     if (ctx->preview_mode) {
-      *preview_line_offset_ptr = 2000000000L;
+      Preview_SetOffset(ctx, 2000000000L);
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -375,9 +316,7 @@ BOOL handle_file_window_preview_action(
 
   case ACTION_PREVIEW_PAGE_UP:
     if (ctx->preview_mode) {
-      *preview_line_offset_ptr -= (getmaxy(ctx->ctx_preview_window) - 1);
-      if (*preview_line_offset_ptr < 0)
-        *preview_line_offset_ptr = 0;
+      Preview_SetOffset(ctx, ctx->active->preview.rendered_offset - (getmaxy(ctx->ctx_preview_window) - 1));
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -385,7 +324,7 @@ BOOL handle_file_window_preview_action(
 
   case ACTION_PREVIEW_PAGE_DOWN:
     if (ctx->preview_mode) {
-      *preview_line_offset_ptr += (getmaxy(ctx->ctx_preview_window) - 1);
+      Preview_SetOffset(ctx, ctx->active->preview.rendered_offset + (getmaxy(ctx->ctx_preview_window) - 1));
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -1104,7 +1043,7 @@ BOOL handle_file_window_misc_dispatch_action(
     YtreeNovaAction *loop_action_ptr, int *unput_char_ptr,
     const int *start_x_ptr,
     BOOL *need_dsp_help_ptr, BOOL *maybe_change_x_step_ptr, Statistic *s,
-    long *preview_line_offset_ptr,
+    const long *preview_line_offset_ptr,
     void (*update_preview)(ViewContext *, const DirEntry *)) {
   DirEntry *dir_entry = NULL;
   FileEntry *fe_ptr = NULL;
@@ -1161,7 +1100,7 @@ BOOL handle_file_window_misc_dispatch_action(
     DisplayFileWindow(ctx, ctx->active, dir_entry);
     RefreshWindow(ctx->ctx_file_window);
     if (ctx->preview_mode) {
-      *preview_line_offset_ptr = 0;
+      Preview_SetOffset(ctx, 0);
       if (update_preview)
         update_preview(ctx, dir_entry);
     }

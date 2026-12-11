@@ -12,24 +12,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-static char last_preview_archive[PATH_LENGTH] = "";
-static char last_preview_internal[PATH_LENGTH] = "";
-static char preview_cache_file[PATH_LENGTH] = "";
-static int preview_cache_cleanup_registered = 0;
-
-static void CleanupPreviewTempFile(void) {
-  if (preview_cache_file[0] != '\0') {
-    unlink(preview_cache_file);
-    preview_cache_file[0] = '\0';
-  }
-}
-
-static void InvalidatePreviewCache(void) {
-  CleanupPreviewTempFile();
-  last_preview_archive[0] = '\0';
-  last_preview_internal[0] = '\0';
-}
-
 static int append_bounded(char *dst, size_t dst_size, const char *src) {
   size_t used;
   size_t src_len;
@@ -287,84 +269,4 @@ void RenderFilePreview(ViewContext *ctx, WINDOW *win, char *filename,
     RenderPreviewText(ctx, win, fd, max_y, max_x, line_offset_ptr, col_offset);
   }
   wnoutrefresh(win);
-}
-
-void RenderArchivePreview(ViewContext *ctx, WINDOW *win,
-                          const char *archive_path, const char *internal_path,
-                          long *line_offset_ptr) {
-  char canonical_internal_path[PATH_LENGTH];
-  BOOL needs_extract;
-
-  if (!ctx || !win || !archive_path || !internal_path) {
-    return;
-  }
-
-  if (Archive_ValidateInternalPath(internal_path, canonical_internal_path,
-                                   sizeof(canonical_internal_path)) != 0) {
-    InvalidatePreviewCache();
-    wclear(win);
-    mvwprintw(win, 0, 0, "Preview blocked: unsafe archive path.");
-    wnoutrefresh(win);
-    return;
-  }
-
-  needs_extract = (preview_cache_file[0] == '\0' ||
-                   strcmp(archive_path, last_preview_archive) != 0 ||
-                   strcmp(canonical_internal_path, last_preview_internal) != 0 ||
-                   access(preview_cache_file, F_OK) != 0);
-
-  if (needs_extract) {
-    int fd = -1;
-    int extract_result;
-    BOOL owns_progress;
-
-    InvalidatePreviewCache();
-    if (!Path_CreateTempFile(preview_cache_file, sizeof(preview_cache_file),
-                             "ytnova_preview_", FALSE, &fd)) {
-      wclear(win);
-      mvwprintw(win, 0, 0, "Preview extraction failed.");
-      wnoutrefresh(win);
-      return;
-    }
-
-    if (!preview_cache_cleanup_registered &&
-        atexit(CleanupPreviewTempFile) == 0) {
-      preview_cache_cleanup_registered = 1;
-    }
-
-    owns_progress = !ctx->progress.active;
-    if (owns_progress)
-      Progress_Start(ctx, "ARCHIVE PREVIEW", canonical_internal_path, "", 0, 0);
-    extract_result = ExtractArchiveEntry(
-        archive_path, canonical_internal_path, fd, UI_ArchiveCallback, ctx);
-    if (owns_progress)
-      Progress_Finish(ctx);
-    if (extract_result != 0) {
-      goto extract_failed;
-    }
-
-    close(fd);
-    fd = -1;
-
-    strncpy(last_preview_archive, archive_path, PATH_LENGTH - 1);
-    last_preview_archive[PATH_LENGTH - 1] = '\0';
-    strncpy(last_preview_internal, canonical_internal_path, PATH_LENGTH - 1);
-    last_preview_internal[PATH_LENGTH - 1] = '\0';
-    goto extract_done;
-
-  extract_failed:
-    if (fd != -1) {
-      close(fd);
-    }
-    InvalidatePreviewCache();
-    wclear(win);
-    mvwprintw(win, 0, 0, "Preview extraction failed.");
-    wnoutrefresh(win);
-    return;
-
-  extract_done:
-    ;
-  }
-
-  RenderFilePreview(ctx, win, preview_cache_file, line_offset_ptr, 0);
 }

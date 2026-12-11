@@ -273,6 +273,21 @@
       "transition_sequence_refs": [
         "sequence.split-swap-panels"
       ]
+    },
+    {
+      "surface_id": "surface.preview-layer-dispatch",
+      "category": "key_decode_input_dispatch",
+      "source_path": "src/ui/preview_transition.c",
+      "entry_symbol_or_path": "Preview_HandleAction",
+      "transition_id": "transition.keybinding.preview-state",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [],
+      "migration_notes": [
+        "Preview input delegates layer and targeted pane state commits to their canonical owners."
+      ],
+      "transition_sequence_refs": [
+        "sequence.preview-layer-composition"
+      ]
     }
   ]
 }

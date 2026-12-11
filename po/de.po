@@ -300,3 +300,57 @@ msgstr "n/p Diff  o Lage  F1 Hilfe  q Ende"
 #, c-format
 msgid "%s*Configure FILEDIFF for an external comparison helper."
 msgstr "%s*Für ein externes Vergleichsprogramm FILEDIFF konfigurieren."
+
+msgid "Both panes need a file for dual preview."
+msgstr "Beide Panels benötigen eine Datei für die doppelte Vorschau."
+
+msgid "Preview blocked: unsafe archive path."
+msgstr "Vorschau gesperrt: unsicherer Archivpfad."
+
+msgid "Preview archive is unreadable."
+msgstr "Das Vorschauarchiv ist nicht lesbar."
+
+msgid "Preview extraction failed."
+msgstr "Extraktion für die Vorschau fehlgeschlagen."
+
+msgid "Preview archive member exceeds 64 MiB."
+msgstr "Das Archivmitglied überschreitet die Vorschaugrenze von 64 MiB."
+
+msgid "No file to preview."
+msgstr "Keine Datei für die Vorschau."
+
+msgctxt "preview.footer"
+msgid "help"
+msgstr "Hilfe"
+
+msgctxt "preview.footer"
+msgid "refresh"
+msgstr "aktualisieren"
+
+msgctxt "preview.footer"
+msgid "pane"
+msgstr "Panel"
+
+msgctxt "preview.footer"
+msgid "list"
+msgstr "Liste"
+
+msgctxt "preview.footer"
+msgid "single"
+msgstr "einzeln"
+
+msgctxt "preview.footer"
+msgid "layout"
+msgstr "Anordnung"
+
+msgctxt "preview.footer"
+msgid "swap"
+msgstr "tauschen"
+
+msgctxt "preview.footer"
+msgid "apps"
+msgstr "Apps"
+
+msgctxt "preview.footer"
+msgid "back"
+msgstr "zurück"

@@ -17,6 +17,7 @@
 #include "ytnova_appstate_window.h"
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
+#include "ytnova_preview.h"
 #include "ytnova_panel_anchor.h"
 #include "ytnova_split_transition.h"
 #include "ytnova_ui.h"
@@ -1621,6 +1622,10 @@ HandleDirWindowPanelAction(ViewContext *ctx, YtreeNovaAction action,
   case ACTION_VIEW_PREVIEW: {
     const YtreeNovaPanel *saved_panel = ctx->active;
 
+    if (!Preview_PreparePanels(ctx, *dir_entry_ptr)) {
+      UI_Message(ctx, "Both panes need a file for dual preview.");
+      return DIR_WINDOW_DISPATCH_HANDLED;
+    }
     if (!AppStateCommitPreviewReturn(ctx, ctx->active,
                                      AppStateResolveActivePanelFocus(ctx)))
       return DIR_WINDOW_DISPATCH_RETURN_ESC;

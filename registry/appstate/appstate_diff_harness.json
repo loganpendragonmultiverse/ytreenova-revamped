@@ -263,6 +263,53 @@
       "migration_notes": [
         "Concrete blocked-result allowances should be derived from the target transition's blocked_result and declared_write_set records."
       ]
+    },
+    {
+      "harness_id": "harness.preview-pane-state",
+      "check_category": "transition_before_after_snapshot",
+      "snapshot_phases": [
+        "before_guard",
+        "after_allowed_or_blocked_result"
+      ],
+      "snapshot_regions": [
+        "ctx/session state",
+        "panel-local state",
+        "volume/shared topology and payload state",
+        "render/projection/invalidation state"
+      ],
+      "transition_ids": [
+        "transition.keybinding.preview-state"
+      ],
+      "owner_field_refs": [
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
+        "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "invariant_ids": [
+        "invariant.inactive-panel-frozen",
+        "invariant.render-projection-read-only",
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.panel-local-focus-restore",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.stale-snapshot-fail-closed",
+        "invariant.blocked-transition-determinism"
+      ],
+      "generation_domain_ids": [
+        "target.modal-command.session"
+      ],
+      "expected_behavior": "Snapshot both pane inspection states around preview keys; only the targeted pane or explicitly composed layers may change.",
+      "failure_mode": "Reject state leakage, lost target identity, stale cache reuse or unclassified mutations.",
+      "enforcement_status": "covered_by_runtime_registry",
+      "migration_notes": [
+        "Focused terminal tests exercise layer order, independent scrolling, focus, orientation, swap, resize and return identity."
+      ]
     }
   ]
 }

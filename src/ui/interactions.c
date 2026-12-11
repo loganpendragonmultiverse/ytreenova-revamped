@@ -15,6 +15,7 @@
 #include "ytnova_fs.h"
 #include "ytnova_panel_anchor.h"
 #include "ytnova_ui.h"
+#include "ytnova_preview.h"
 #include "interactions_panel_paths.h"
 #include "terminal_input.h"
 #include <ctype.h>
@@ -290,6 +291,7 @@ int UI_CoreQuitSaveHistory(ViewContext *ctx, const char *path_for_history) {
 void UI_CoreQuitCloseWatcher(ViewContext *ctx) { Watcher_Close(ctx); }
 
 void UI_CoreQuitCleanupVolumeTree(ViewContext *ctx) {
+  Preview_Cleanup(ctx);
   Volume_FreeAll(ctx);
   FreeDirEntryList(ctx);
 }

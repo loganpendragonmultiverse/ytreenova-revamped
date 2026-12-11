@@ -3,6 +3,10 @@
 
 #include "ytnova_defs.h"
 
+BOOL AppStateCommitPreviewComposition(ViewContext *ctx, BOOL split_last,
+                                       BOOL side_by_side);
+BOOL AppStateCommitPanelPreview(YtreeNovaPanel *panel,
+                                 const PanelPreviewState *preview);
 BOOL AppStateCommitPreviewMode(ViewContext *ctx, BOOL preview_mode);
 BOOL AppStateCommitPreviewReturn(ViewContext *ctx, YtreeNovaPanel *panel,
                                  ViewFocus focus);

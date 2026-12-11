@@ -5414,6 +5414,10 @@ BOOL DonatePanelState(const ViewContext *ctx, YtreeNovaPanel *dst,
   (void)src;
   return TRUE;
 }
+BOOL RebindActiveFilePanelSelection(YtreeNovaPanel *panel, DirEntry **directory) {
+  (void)panel; (void)directory; return TRUE;
+}
+BOOL AppStateSyncActiveWindowHandles(ViewContext *ctx) { (void)ctx; return TRUE; }
 void ReCreateWindows(ViewContext *ctx) { (void)ctx; }
 void SyncActivePanelWindows(ViewContext *ctx) { (void)ctx; }
 void PanelTags_Copy(YtreeNovaPanel *dst, const YtreeNovaPanel *src) {
@@ -6331,13 +6335,12 @@ def test_active_panel_session_commits_through_appstate_helper() -> None:
         "AppStateMirrorActivePanelFocus(ctx)"
     )
 
-    preview_start = ctrl_file_ops.index("BOOL handle_file_window_preview_action(")
-    preview_body = ctrl_file_ops[preview_start:]
-    preview_commit = "AppStateCommitActivePanel(ctx, ctx->preview_return_panel)"
-    assert preview_commit in preview_body
-    assert preview_body.index(preview_commit) < preview_body.index(
-        "AppStateCommitPanelFocus(ctx, ctx->active, ctx->preview_return_focus)"
-    )
+    # Closing preview restores the active pane's own return state; it no longer
+    # transfers the session to the panel that originally opened the layer.
+    preview_body = Path("src/ui/preview_transition.c").read_text(encoding="utf-8")
+    assert "const PanelPreviewState *state = &ctx->active->preview;" in preview_body
+    assert "AppStateCommitPanelFocus(ctx, ctx->active, state->return_focus)" in preview_body
+    assert "AppStateCommitActivePanel(" not in preview_body
 
     init_view_start = init_source.index("void InitView(")
     init_view_end = init_source.index("\nvoid CoreMainOps_Register(", init_view_start)
@@ -6553,11 +6556,11 @@ def test_fixed_column_width_commits_through_appstate_helper() -> None:
         assert not re.search(r"\bctx->fixed_col_width\s*=[^=]", source)
 
     assert "AppStateCommitFixedColumnWidth(ctx, 0)" in init_source
-    assert "AppStateCommitFixedColumnWidth(ctx, fixed_col_width)" in ctrl_file
-    assert "AppStateCommitFixedColumnWidth(ctx, fixed_col_width)" in ctrl_file_ops
-    assert "AppStateCommitFixedColumnWidth(ctx, *saved_fixed_width_ptr)" in (
-        ctrl_file_ops
-    )
+    assert "Preview_InitializeFileWindow(ctx, dir_entry)" in ctrl_file
+    preview_transition = Path("src/ui/preview_transition.c").read_text(encoding="utf-8")
+    assert "AppStateCommitFixedColumnWidth(ctx, state->saved_fixed_width)" in preview_transition
+    assert "AppStateCommitFixedColumnWidth(ctx, width)" in preview_transition
+    assert not re.search(r"\bctx->fixed_col_width\s*=[^=]", preview_transition)
     for source in [ctrl_dir, ctrl_file_ops]:
         assert "ResolveCompactFileWidth(" in source
 
@@ -6859,7 +6862,7 @@ def test_active_window_handles_sync_through_appstate_helper() -> None:
         assert helper_body.index(validation) < helper_body.index(assignment)
 
     assert "AppStateSyncActiveWindowHandles(ctx)" in init_source
-    assert "AppStateSyncActiveWindowHandles(ctx)" in ctrl_file_ops
+    assert "AppStateSyncActiveWindowHandles(ctx)" in Path("src/ui/preview_transition.c").read_text(encoding="utf-8")
     assert "AppStateSyncActiveWindowHandles(ctx)" in dir_ops
     for source in [init_source, ctrl_file_ops, dir_ops]:
         assert "ctx->ctx_dir_window = ctx->active->pan_dir_window;" not in source
@@ -6940,7 +6943,10 @@ def test_preview_window_handle_lifecycle_routes_through_appstate_helper() -> Non
     assert helper_body.index(validation) < helper_body.index(assignment)
 
     assert init_source.count("AppStateSetPreviewWindowHandle(ctx, NULL)") >= 2
-    assert "AppStateSetPreviewWindowHandle(ctx, preview_window)" in init_source
+    assert "AppStateSetPanelPreviewWindow(ctx, panel, window)" in init_source
+    assert "AppStateSetPanelPreviewWindow(ctx, preview_panels[index], NULL)" in init_source
+    assert "panel->pan_preview_window = window;" in helper
+    assert "ctx->ctx_preview_window = ctx->preview_mode ? ctx->active->pan_preview_window : NULL;" in helper
     assert not re.search(r"\bctx->ctx_preview_window\s*=[^=]", init_source)
 
 
@@ -7568,12 +7574,11 @@ def test_preview_modal_state_routes_through_appstate_helper() -> None:
     assert "AppStateCommitPreviewMode(ctx, FALSE)" in init_source
     assert "AppStateCommitPreviewMode(ctx, FALSE)" in ctrl_dir
     assert 'include "ytnova_appstate_focus.h"' in ctrl_file_ops
-    assert re.search(
-        r"AppStateCommitPreviewReturn\(\s*ctx,\s*ctx->active,\s*"
-        r"AppStateResolveActivePanelFocus\(ctx\)\s*\)",
-        ctrl_file_ops,
-    )
-    assert "AppStateCommitPreviewMode(ctx, !ctx->preview_mode)" in ctrl_file_ops
+    preview_transition = Path("src/ui/preview_transition.c").read_text(encoding="utf-8")
+    assert "ViewFocus focus = AppStateResolveActivePanelFocus(ctx);" in preview_transition
+    assert "AppStateCommitPreviewReturn(ctx, ctx->active, focus)" in preview_transition
+    assert "AppStateCommitPreviewMode(ctx, TRUE)" in preview_transition
+    assert "AppStateCommitPreviewMode(ctx, FALSE)" in preview_transition
     assert 'include "ytnova_appstate_focus.h"' in dir_ops
     assert re.search(
         r"AppStateCommitPreviewReturn\(\s*ctx,\s*ctx->active,\s*"
@@ -10077,10 +10082,9 @@ def test_compatibility_shim_boundaries_fail_closed_before_legacy_writes() -> Non
     assert "AppStateMirrorActivePanelFocus(ctx)" in dir_ops
 
     assert not re.search(r"\bctx->focused_window\s*=[^=]", ctrl_file_ops)
-    assert (
-        "AppStateCommitPanelFocus(ctx, ctx->active, ctx->preview_return_focus)"
-        in ctrl_file_ops
-    )
+    preview_transition = Path("src/ui/preview_transition.c").read_text(encoding="utf-8")
+    assert "AppStateCommitPanelFocus(ctx, ctx->active, state->return_focus)" in preview_transition
+    assert not re.search(r"\bctx->focused_window\s*=[^=]", preview_transition)
 
     commit_start = focus_helper.index("BOOL AppStateCommitPanelFocus(")
     commit_end = focus_helper.index("\nBOOL AppStateCommitPanelFileShape(", commit_start)

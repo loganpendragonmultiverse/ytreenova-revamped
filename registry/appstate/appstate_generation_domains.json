@@ -187,17 +187,20 @@
         "ctx.modal_state",
         "ctx.command_state",
         "ctx.pending_transition",
-        "ctx.message_state"
+        "ctx.message_state",
+        "panel.preview_state"
       ],
       "coverage_transition_ids": [
         "transition.modal-action.dismiss",
         "transition.modal-action.completion",
-        "transition.command-completion.user-command"
+        "transition.command-completion.user-command",
+        "transition.keybinding.preview-state"
       ],
       "advances_on_transition_ids": [
         "transition.modal-action.dismiss",
         "transition.modal-action.completion",
-        "transition.command-completion.user-command"
+        "transition.command-completion.user-command",
+        "transition.keybinding.preview-state"
       ],
       "stale_snapshot_policy": "Modal and command targets may write panel or volume state only through a declared follow-up transition boundary.",
       "fail_closed_fallback": "On blocked or failed command completion, preserve authoritative panel and volume state and write only declared message/modal fields.",

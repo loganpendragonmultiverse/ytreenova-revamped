@@ -27,6 +27,8 @@ typedef struct {
   int stats_width;
 } YtreeNovaPanelWindowGeometry;
 
+BOOL AppStateCommitPanelPreviewGeometry(YtreeNovaPanel *panel, int column, int row,
+                                          int width, int height);
 BOOL AppStateCommitSplitScreenLayout(ViewContext *ctx, BOOL is_split_screen);
 BOOL AppStateCommitSwapPanelPositions(ViewContext *ctx);
 BOOL AppStateCommitTerminalGeometryCache(ViewContext *ctx, int terminal_lines,

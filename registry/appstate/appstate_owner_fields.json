@@ -314,6 +314,18 @@
         "invariant.render-projection-read-only",
         "invariant.stale-snapshot-fail-closed"
       ]
+    },
+    {
+      "field": "panel.preview_state",
+      "owner_region": "panel-local inspection state",
+      "canonical_owner": "YtreeNovaPanel preview owner",
+      "runtime_carrier": "YtreeNovaPanel.preview target, mode, requested scroll and return snapshot; effective rendered offset and extracted member cache are derived projection/resource state",
+      "mutation_rule": "Preview transitions update only the targeted pane; composition explicitly targets both panes. Cache freshness and cleanup do not select files.",
+      "migration_status": "covered_by_runtime_registry",
+      "invariant_checks": [
+        "invariant.inactive-panel-frozen",
+        "invariant.shared-state-panel-local-isolation"
+      ]
     }
   ]
 }

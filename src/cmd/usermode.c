@@ -125,6 +125,13 @@ int FileUserMode(ViewContext *ctx, FileEntryList *file_entry_list, int ch,
       close(start_dir_fd);
     }
 
+    if (!command_str && ctx->preview_mode && ctx->is_split_screen &&
+        current_key == 'O' && chremap == 'o' &&
+        GetUserFileAction(ctx, chremap, NULL) == NULL) {
+      chremap = current_key;
+      break;
+    }
+
     /* Check if the chain ends */
     if (vi_keys_enabled && command_str == NULL &&
         ((current_key == 'D' && chremap == 'd') ||

@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 00:21-0500\n"
+"POT-Creation-Date: 2026-12-11 01:33-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -23,8 +23,8 @@ msgstr ""
 msgid "Edit not possible!*\"%s\"*%s"
 msgstr ""
 
-#: src/cmd/edit.c:35 src/cmd/edit.c:45 src/ui/ctrl_file_ops.c:1535
-#: src/ui/ctrl_file_ops.c:1544 src/ui/ctrl_file_ops.c:1596
+#: src/cmd/edit.c:35 src/cmd/edit.c:45 src/ui/ctrl_file_ops.c:1474
+#: src/ui/ctrl_file_ops.c:1483 src/ui/ctrl_file_ops.c:1535
 msgid "Malloc failed"
 msgstr ""
 
@@ -59,7 +59,7 @@ msgstr ""
 
 #: src/cmd/profile.c:628 src/ui/archive_transfer.c:477
 #: src/ui/archive_transfer.c:616 src/ui/ctrl_dir.c:351
-#: src/ui/interactions.c:819 src/ui/interactions.c:824 src/ui/progress.c:268
+#: src/ui/interactions.c:821 src/ui/interactions.c:826 src/ui/progress.c:268
 #: src/ui/runtime_ports.c:46 src/ui/view_internal.c:171
 #: src/ui/view_internal.c:358 src/ui/view_internal.c:415
 #: src/ui/view_internal.c:425 src/ui/view_internal.c:432
@@ -68,7 +68,7 @@ msgstr ""
 msgid "%s"
 msgstr ""
 
-#: src/core/main.c:2459
+#: src/core/main.c:2468
 msgid "Cannot resolve target profile path. Set HOME or pass -p <file>.\n"
 msgstr ""
 
@@ -142,7 +142,7 @@ msgstr ""
 msgid "Archive destination does not support directory transfer"
 msgstr ""
 
-#: src/ui/archive_transfer.c:439 src/ui/interactions.c:678
+#: src/ui/archive_transfer.c:439 src/ui/interactions.c:680
 msgid "Invalid archive destination path"
 msgstr ""
 
@@ -215,12 +215,12 @@ msgid "Invalid date. Use YYYY-MM-DD [HH:MM[:SS]]"
 msgstr ""
 
 #: src/ui/attr_actions.c:484 src/ui/attr_actions.c:523
-#: src/ui/ctrl_file_ops.c:1691
+#: src/ui/ctrl_file_ops.c:1630
 msgid "MODE (octal/rwx):"
 msgstr ""
 
 #: src/ui/attr_actions.c:490 src/ui/attr_actions.c:529
-#: src/ui/ctrl_file_ops.c:1697
+#: src/ui/ctrl_file_ops.c:1636
 msgid "Invalid mode. Use 3/4-digit octal or -rwxrwxrwx"
 msgstr ""
 
@@ -445,7 +445,7 @@ msgstr ""
 msgid "Destination already exists"
 msgstr ""
 
-#: src/ui/ctrl_dir.c:323 src/ui/interactions.c:700
+#: src/ui/ctrl_dir.c:323 src/ui/interactions.c:702
 msgid "Cannot access destination path"
 msgstr ""
 
@@ -453,7 +453,7 @@ msgstr ""
 msgid "Path too long"
 msgstr ""
 
-#: src/ui/ctrl_dir.c:339 src/ui/ctrl_file_ops.c:1567
+#: src/ui/ctrl_dir.c:339 src/ui/ctrl_file_ops.c:1506
 msgid "Command too long"
 msgstr ""
 
@@ -461,47 +461,47 @@ msgstr ""
 msgid "Directory moved"
 msgstr ""
 
-#: src/ui/ctrl_dir.c:1189 src/ui/ctrl_file_ops.c:1184 src/ui/interactions.c:719
+#: src/ui/ctrl_dir.c:1189 src/ui/ctrl_file_ops.c:1123 src/ui/interactions.c:721
 msgid "Nothing to archive"
 msgstr ""
 
-#: src/ui/ctrl_file.c:147
+#: src/ui/ctrl_file.c:149
 #, c-format
 msgid "chown failed!*\"%s\"*%s"
 msgstr ""
 
-#: src/ui/ctrl_file.c:164
+#: src/ui/ctrl_file.c:166
 #, c-format
 msgid "chgrp failed!*\"%s\"*%s"
 msgstr ""
 
-#: src/ui/ctrl_file_ops.c:738
+#: src/ui/ctrl_file_ops.c:677
 #, c-format
 msgid "This archive does not support %s"
 msgstr ""
 
-#: src/ui/ctrl_file_ops.c:946 src/ui/dir_ops.c:923
+#: src/ui/ctrl_file_ops.c:885 src/ui/dir_ops.c:924
 msgid "MAKE FILE:"
 msgstr ""
 
-#: src/ui/ctrl_file_ops.c:1459
+#: src/ui/ctrl_file_ops.c:1398
 msgid "^P is not available in archive mode"
 msgstr ""
 
-#: src/ui/ctrl_file_ops.c:1484 src/ui/print_controller.c:301
+#: src/ui/ctrl_file_ops.c:1423 src/ui/print_controller.c:301
 #, c-format
 msgid "execution of command*%s*failed"
 msgstr ""
 
-#: src/ui/ctrl_file_ops.c:1505
+#: src/ui/ctrl_file_ops.c:1444
 msgid "pipe command failed"
 msgstr ""
 
-#: src/ui/ctrl_file_ops.c:1591
+#: src/ui/ctrl_file_ops.c:1530
 msgid "^X is not available in archive mode"
 msgstr ""
 
-#: src/ui/ctrl_file_ops.c:1708
+#: src/ui/ctrl_file_ops.c:1647
 msgid "Mode value too long."
 msgstr ""
 
@@ -582,37 +582,87 @@ msgstr ""
 msgid "AppState volume cache update failed*ABORT"
 msgstr ""
 
-#: src/ui/dir_ops.c:1017
+#: src/ui/dir_ops.c:1018
 msgid "MAKE DIRECTORY:"
 msgstr ""
 
-#: src/ui/dir_ops.c:2370
+#: src/ui/dir_ops.c:1626 src/ui/preview_transition.c:80
+#: src/ui/preview_transition.c:97
+msgid "Both panes need a file for dual preview."
+msgstr ""
+
+#: src/ui/dir_ops.c:2375
 msgid "Current directory disappeared"
 msgstr ""
 
-#: src/ui/display.c:22
+#: src/ui/display.c:23
 msgctxt "history.commands"
 msgid "help"
 msgstr ""
 
-#: src/ui/display.c:24
+#: src/ui/display.c:25
 msgctxt "history.commands"
 msgid "Delete"
 msgstr ""
 
-#: src/ui/display.c:26
+#: src/ui/display.c:27
 msgctxt "history.commands"
 msgid "Pin/unpin"
 msgstr ""
 
-#: src/ui/display.c:28
+#: src/ui/display.c:29
 msgctxt "history.commands"
 msgid "select"
 msgstr ""
 
-#: src/ui/display.c:30
+#: src/ui/display.c:31
 msgctxt "history.commands"
 msgid "cancel"
+msgstr ""
+
+#: src/ui/display.c:684
+msgctxt "preview.footer"
+msgid "help"
+msgstr ""
+
+#: src/ui/display.c:685
+msgctxt "preview.footer"
+msgid "refresh"
+msgstr ""
+
+#: src/ui/display.c:686
+msgctxt "preview.footer"
+msgid "pane"
+msgstr ""
+
+#: src/ui/display.c:687
+msgctxt "preview.footer"
+msgid "list"
+msgstr ""
+
+#: src/ui/display.c:688
+msgctxt "preview.footer"
+msgid "single"
+msgstr ""
+
+#: src/ui/display.c:689
+msgctxt "preview.footer"
+msgid "layout"
+msgstr ""
+
+#: src/ui/display.c:690
+msgctxt "preview.footer"
+msgid "swap"
+msgstr ""
+
+#: src/ui/display.c:691
+msgctxt "preview.footer"
+msgid "apps"
+msgstr ""
+
+#: src/ui/display.c:692
+msgctxt "preview.footer"
+msgid "back"
 msgstr ""
 
 #: src/ui/error.c:133
@@ -802,139 +852,139 @@ msgctxt "prompt.hints"
 msgid "help"
 msgstr ""
 
-#: src/ui/interactions.c:42
+#: src/ui/interactions.c:43
 msgctxt "sort.commands"
 msgid "AccTime"
 msgstr ""
 
-#: src/ui/interactions.c:44
+#: src/ui/interactions.c:45
 msgctxt "sort.commands"
 msgid "ChgTime"
 msgstr ""
 
-#: src/ui/interactions.c:46
+#: src/ui/interactions.c:47
 msgctxt "sort.commands"
 msgid "Extension"
 msgstr ""
 
-#: src/ui/interactions.c:48
+#: src/ui/interactions.c:49
 msgctxt "sort.commands"
 msgid "Group"
 msgstr ""
 
-#: src/ui/interactions.c:50
+#: src/ui/interactions.c:51
 msgctxt "sort.commands"
 msgid "ModTime"
 msgstr ""
 
-#: src/ui/interactions.c:52
+#: src/ui/interactions.c:53
 msgctxt "sort.commands"
 msgid "Name"
 msgstr ""
 
-#: src/ui/interactions.c:54
+#: src/ui/interactions.c:55
 msgctxt "sort.commands"
 msgid "Size"
 msgstr ""
 
-#: src/ui/interactions.c:57 src/ui/interactions.c:62
+#: src/ui/interactions.c:58 src/ui/interactions.c:63
 msgctxt "sort.commands"
 msgid "Owner"
 msgstr ""
 
-#: src/ui/interactions.c:59
+#: src/ui/interactions.c:60
 msgctxt "sort.commands"
 msgid "Order [ascending]"
 msgstr ""
 
-#: src/ui/interactions.c:64
+#: src/ui/interactions.c:65
 msgctxt "sort.commands"
 msgid "Order [descending]"
 msgstr ""
 
-#: src/ui/interactions.c:110
+#: src/ui/interactions.c:111
 msgid "To Directory:"
 msgstr ""
 
-#: src/ui/interactions.c:469
+#: src/ui/interactions.c:471
 msgid "Cannot access selected source path"
 msgstr ""
 
-#: src/ui/interactions.c:664
+#: src/ui/interactions.c:666
 msgid "Create archive: name with suffix"
 msgstr ""
 
-#: src/ui/interactions.c:672
+#: src/ui/interactions.c:674
 msgid "Archive name is too long"
 msgstr ""
 
-#: src/ui/interactions.c:688
+#: src/ui/interactions.c:690
 msgid "Archive name required before suffix"
 msgstr ""
 
-#: src/ui/interactions.c:728
+#: src/ui/interactions.c:730
 msgid "Out of memory while creating archive"
 msgstr ""
 
-#: src/ui/interactions.c:749
+#: src/ui/interactions.c:751
 #, c-format
 msgid "Unsupported archive format: %s"
 msgstr ""
 
-#: src/ui/interactions.c:752
+#: src/ui/interactions.c:754
 msgid "Failed to create archive"
 msgstr ""
 
-#: src/ui/interactions.c:756
+#: src/ui/interactions.c:758
 msgid "Archive creation requires libarchive support"
 msgstr ""
 
-#: src/ui/interactions.c:780
+#: src/ui/interactions.c:782
 msgid "Can't rename: New name same as old name."
 msgstr ""
 
-#: src/ui/interactions.c:785
+#: src/ui/interactions.c:787
 msgid "Invalid new name:*No slashes when renaming!"
 msgstr ""
 
-#: src/ui/interactions.c:903
+#: src/ui/interactions.c:905
 msgid "SEARCH TAGGED:"
 msgstr ""
 
-#: src/ui/interactions.c:921
+#: src/ui/interactions.c:923
 msgid "Search command too long."
 msgstr ""
 
-#: src/ui/interactions.c:939
+#: src/ui/interactions.c:941
 msgid "Pipe-Command:"
 msgstr ""
 
-#: src/ui/interactions.c:1022
+#: src/ui/interactions.c:1024
 msgctxt "filter.hints"
 msgid "all files"
 msgstr ""
 
-#: src/ui/interactions.c:1023
+#: src/ui/interactions.c:1025
 msgctxt "filter.hints"
 msgid "tagged"
 msgstr ""
 
-#: src/ui/interactions.c:1025
+#: src/ui/interactions.c:1027
 msgctxt "filter.hints"
 msgid "history"
 msgstr ""
 
-#: src/ui/interactions.c:1027
+#: src/ui/interactions.c:1029
 msgctxt "filter.hints"
 msgid "OK"
 msgstr ""
 
-#: src/ui/interactions.c:1029
+#: src/ui/interactions.c:1031
 msgctxt "filter.hints"
 msgid "cancel"
 msgstr ""
 
-#: src/ui/interactions.c:1055
+#: src/ui/interactions.c:1057
 msgid "Invalid Filter Spec"
 msgstr ""
 
@@ -946,6 +996,27 @@ msgstr ""
 #: src/ui/key_engine.c:389
 msgctxt "choice-prompt.commands"
 msgid "cancel"
+msgstr ""
+
+#: src/ui/preview_state.c:150
+msgid "Preview blocked: unsafe archive path."
+msgstr ""
+
+#: src/ui/preview_state.c:152
+msgid "Preview archive is unreadable."
+msgstr ""
+
+#: src/ui/preview_state.c:158 src/ui/preview_state.c:167
+#: src/ui/preview_state.c:174
+msgid "Preview extraction failed."
+msgstr ""
+
+#: src/ui/preview_state.c:166
+msgid "Preview archive member exceeds 64 MiB."
+msgstr ""
+
+#: src/ui/preview_state.c:196
+msgid "No file to preview."
 msgstr ""
 
 #: src/ui/print_controller.c:24

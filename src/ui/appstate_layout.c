@@ -27,7 +27,7 @@ BOOL AppStateCommitSwapPanelPositions(ViewContext *ctx) {
   if (!AppStateValidatedTransition("transition.keybinding.swap-panels") ||
       !AppStateValidatedGenerationDomain("reflow.layout.projection") ||
       !AppStateValidatedOwnerField("ctx.layout") || !ctx || !ctx->is_split_screen ||
-      ctx->preview_mode || !ctx->left || !ctx->right ||
+      !ctx->left || !ctx->right ||
       (ctx->active != ctx->left && ctx->active != ctx->right))
     return FALSE;
 
@@ -129,5 +129,17 @@ BOOL AppStateCommitFullLineHighlight(ViewContext *ctx,
     return FALSE;
 
   ctx->highlight_full_line = highlight_full_line ? TRUE : FALSE;
+  return TRUE;
+}
+
+BOOL AppStateCommitPanelPreviewGeometry(YtreeNovaPanel *panel, int column, int row,
+                                          int width, int height) {
+  if (!panel || !AppStateValidatedGenerationDomain("reflow.layout.projection") ||
+      !AppStateValidatedOwnerField("ctx.layout"))
+    return FALSE;
+  panel->preview_x = column;
+  panel->preview_y = row;
+  panel->preview_w = width;
+  panel->preview_h = height;
   return TRUE;
 }

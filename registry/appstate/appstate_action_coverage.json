@@ -3567,366 +3567,596 @@
     },
     {
       "action": "ACTION_VIEW_PREVIEW",
-      "transition_id": "transition.keybinding.navigate-tree",
+      "transition_id": "transition.keybinding.preview-state",
       "category": "keybinding",
-      "owner": "YtreeNovaPanel(active)",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
       "declared_write_set": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "owner_field_refs": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "boundary_status": "covered_by_transition_record",
       "migration_notes": [
-        "Runtime action coverage is validated through the shared keybinding transition record and decoded-action dispatch metadata."
+        "Preview layer and pane inspection mutations pass through the canonical preview owner."
       ],
       "transition_sequence_refs": [
-        "sequence.dotfile-reveal-conceal",
-        "sequence.enter-directory-file-transition",
-        "sequence.file-small-big-transitions",
-        "sequence.search-jump",
-        "sequence.showall-global-tagged-only",
-        "sequence.split-close-reopen",
-        "sequence.split-toggle-f8",
-        "sequence.tab-panel-switch"
+        "sequence.preview-layer-composition"
       ],
       "dispatch_surface_refs": [
-        "surface.key-decode-input-dispatch",
-        "surface.directory-window-action-dispatch",
-        "surface.file-window-action-dispatch"
+        "surface.preview-layer-dispatch"
       ],
       "invariant_refs": [
-        "invariant.inactive-panel-frozen"
+        "invariant.inactive-panel-frozen",
+        "invariant.render-projection-read-only",
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.panel-local-focus-restore",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.stale-snapshot-fail-closed",
+        "invariant.blocked-transition-determinism"
       ],
       "generation_domain_refs": [
-        "generation.panel.local-authority",
-        "shape.panel.focus",
-        "state.visibility-filter.panel-volume"
+        "target.modal-command.session"
       ],
       "diff_harness_refs": [
-        "harness.transition-before-after-snapshot",
-        "harness.declared-write-set-diff",
-        "harness.blocked-transition-no-unrelated-mutation"
+        "harness.preview-pane-state"
       ]
     },
     {
       "action": "ACTION_PREVIEW_SCROLL_UP",
-      "transition_id": "transition.keybinding.navigate-tree",
+      "transition_id": "transition.keybinding.preview-state",
       "category": "keybinding",
-      "owner": "YtreeNovaPanel(active)",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
       "declared_write_set": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "owner_field_refs": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "boundary_status": "covered_by_transition_record",
       "migration_notes": [
-        "Runtime action coverage is validated through the shared keybinding transition record and decoded-action dispatch metadata."
+        "Preview layer and pane inspection mutations pass through the canonical preview owner."
       ],
       "transition_sequence_refs": [
-        "sequence.dotfile-reveal-conceal",
-        "sequence.enter-directory-file-transition",
-        "sequence.file-small-big-transitions",
-        "sequence.search-jump",
-        "sequence.showall-global-tagged-only",
-        "sequence.split-close-reopen",
-        "sequence.split-toggle-f8",
-        "sequence.tab-panel-switch"
+        "sequence.preview-layer-composition"
       ],
       "dispatch_surface_refs": [
-        "surface.key-decode-input-dispatch",
-        "surface.directory-window-action-dispatch",
-        "surface.file-window-action-dispatch"
+        "surface.preview-layer-dispatch"
       ],
       "invariant_refs": [
-        "invariant.inactive-panel-frozen"
+        "invariant.inactive-panel-frozen",
+        "invariant.render-projection-read-only",
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.panel-local-focus-restore",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.stale-snapshot-fail-closed",
+        "invariant.blocked-transition-determinism"
       ],
       "generation_domain_refs": [
-        "generation.panel.local-authority",
-        "shape.panel.focus",
-        "state.visibility-filter.panel-volume"
+        "target.modal-command.session"
       ],
       "diff_harness_refs": [
-        "harness.transition-before-after-snapshot",
-        "harness.declared-write-set-diff",
-        "harness.blocked-transition-no-unrelated-mutation"
+        "harness.preview-pane-state"
       ]
     },
     {
       "action": "ACTION_PREVIEW_SCROLL_DOWN",
-      "transition_id": "transition.keybinding.navigate-tree",
+      "transition_id": "transition.keybinding.preview-state",
       "category": "keybinding",
-      "owner": "YtreeNovaPanel(active)",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
       "declared_write_set": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "owner_field_refs": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "boundary_status": "covered_by_transition_record",
       "migration_notes": [
-        "Runtime action coverage is validated through the shared keybinding transition record and decoded-action dispatch metadata."
+        "Preview layer and pane inspection mutations pass through the canonical preview owner."
       ],
       "transition_sequence_refs": [
-        "sequence.dotfile-reveal-conceal",
-        "sequence.enter-directory-file-transition",
-        "sequence.file-small-big-transitions",
-        "sequence.search-jump",
-        "sequence.showall-global-tagged-only",
-        "sequence.split-close-reopen",
-        "sequence.split-toggle-f8",
-        "sequence.tab-panel-switch"
+        "sequence.preview-layer-composition"
       ],
       "dispatch_surface_refs": [
-        "surface.key-decode-input-dispatch",
-        "surface.directory-window-action-dispatch",
-        "surface.file-window-action-dispatch"
+        "surface.preview-layer-dispatch"
       ],
       "invariant_refs": [
-        "invariant.inactive-panel-frozen"
+        "invariant.inactive-panel-frozen",
+        "invariant.render-projection-read-only",
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.panel-local-focus-restore",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.stale-snapshot-fail-closed",
+        "invariant.blocked-transition-determinism"
       ],
       "generation_domain_refs": [
-        "generation.panel.local-authority",
-        "shape.panel.focus",
-        "state.visibility-filter.panel-volume"
+        "target.modal-command.session"
       ],
       "diff_harness_refs": [
-        "harness.transition-before-after-snapshot",
-        "harness.declared-write-set-diff",
-        "harness.blocked-transition-no-unrelated-mutation"
+        "harness.preview-pane-state"
       ]
     },
     {
       "action": "ACTION_PREVIEW_HOME",
-      "transition_id": "transition.keybinding.navigate-tree",
+      "transition_id": "transition.keybinding.preview-state",
       "category": "keybinding",
-      "owner": "YtreeNovaPanel(active)",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
       "declared_write_set": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "owner_field_refs": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "boundary_status": "covered_by_transition_record",
       "migration_notes": [
-        "Runtime action coverage is validated through the shared keybinding transition record and decoded-action dispatch metadata."
+        "Preview layer and pane inspection mutations pass through the canonical preview owner."
       ],
       "transition_sequence_refs": [
-        "sequence.dotfile-reveal-conceal",
-        "sequence.enter-directory-file-transition",
-        "sequence.file-small-big-transitions",
-        "sequence.search-jump",
-        "sequence.showall-global-tagged-only",
-        "sequence.split-close-reopen",
-        "sequence.split-toggle-f8",
-        "sequence.tab-panel-switch"
+        "sequence.preview-layer-composition"
       ],
       "dispatch_surface_refs": [
-        "surface.key-decode-input-dispatch",
-        "surface.directory-window-action-dispatch",
-        "surface.file-window-action-dispatch"
+        "surface.preview-layer-dispatch"
       ],
       "invariant_refs": [
-        "invariant.inactive-panel-frozen"
+        "invariant.inactive-panel-frozen",
+        "invariant.render-projection-read-only",
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.panel-local-focus-restore",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.stale-snapshot-fail-closed",
+        "invariant.blocked-transition-determinism"
       ],
       "generation_domain_refs": [
-        "generation.panel.local-authority",
-        "shape.panel.focus",
-        "state.visibility-filter.panel-volume"
+        "target.modal-command.session"
       ],
       "diff_harness_refs": [
-        "harness.transition-before-after-snapshot",
-        "harness.declared-write-set-diff",
-        "harness.blocked-transition-no-unrelated-mutation"
+        "harness.preview-pane-state"
       ]
     },
     {
       "action": "ACTION_PREVIEW_END",
-      "transition_id": "transition.keybinding.navigate-tree",
+      "transition_id": "transition.keybinding.preview-state",
       "category": "keybinding",
-      "owner": "YtreeNovaPanel(active)",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
       "declared_write_set": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "owner_field_refs": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "boundary_status": "covered_by_transition_record",
       "migration_notes": [
-        "Runtime action coverage is validated through the shared keybinding transition record and decoded-action dispatch metadata."
+        "Preview layer and pane inspection mutations pass through the canonical preview owner."
       ],
       "transition_sequence_refs": [
-        "sequence.dotfile-reveal-conceal",
-        "sequence.enter-directory-file-transition",
-        "sequence.file-small-big-transitions",
-        "sequence.search-jump",
-        "sequence.showall-global-tagged-only",
-        "sequence.split-close-reopen",
-        "sequence.split-toggle-f8",
-        "sequence.tab-panel-switch"
+        "sequence.preview-layer-composition"
       ],
       "dispatch_surface_refs": [
-        "surface.key-decode-input-dispatch",
-        "surface.directory-window-action-dispatch",
-        "surface.file-window-action-dispatch"
+        "surface.preview-layer-dispatch"
       ],
       "invariant_refs": [
-        "invariant.inactive-panel-frozen"
+        "invariant.inactive-panel-frozen",
+        "invariant.render-projection-read-only",
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.panel-local-focus-restore",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.stale-snapshot-fail-closed",
+        "invariant.blocked-transition-determinism"
       ],
       "generation_domain_refs": [
-        "generation.panel.local-authority",
-        "shape.panel.focus",
-        "state.visibility-filter.panel-volume"
+        "target.modal-command.session"
       ],
       "diff_harness_refs": [
-        "harness.transition-before-after-snapshot",
-        "harness.declared-write-set-diff",
-        "harness.blocked-transition-no-unrelated-mutation"
+        "harness.preview-pane-state"
       ]
     },
     {
       "action": "ACTION_PREVIEW_PAGE_UP",
-      "transition_id": "transition.keybinding.navigate-tree",
+      "transition_id": "transition.keybinding.preview-state",
       "category": "keybinding",
-      "owner": "YtreeNovaPanel(active)",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
       "declared_write_set": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "owner_field_refs": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "boundary_status": "covered_by_transition_record",
       "migration_notes": [
-        "Runtime action coverage is validated through the shared keybinding transition record and decoded-action dispatch metadata."
+        "Preview layer and pane inspection mutations pass through the canonical preview owner."
       ],
       "transition_sequence_refs": [
-        "sequence.dotfile-reveal-conceal",
-        "sequence.enter-directory-file-transition",
-        "sequence.file-small-big-transitions",
-        "sequence.search-jump",
-        "sequence.showall-global-tagged-only",
-        "sequence.split-close-reopen",
-        "sequence.split-toggle-f8",
-        "sequence.tab-panel-switch"
+        "sequence.preview-layer-composition"
       ],
       "dispatch_surface_refs": [
-        "surface.key-decode-input-dispatch",
-        "surface.directory-window-action-dispatch",
-        "surface.file-window-action-dispatch"
+        "surface.preview-layer-dispatch"
       ],
       "invariant_refs": [
-        "invariant.inactive-panel-frozen"
+        "invariant.inactive-panel-frozen",
+        "invariant.render-projection-read-only",
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.panel-local-focus-restore",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.stale-snapshot-fail-closed",
+        "invariant.blocked-transition-determinism"
       ],
       "generation_domain_refs": [
-        "generation.panel.local-authority",
-        "shape.panel.focus",
-        "state.visibility-filter.panel-volume"
+        "target.modal-command.session"
       ],
       "diff_harness_refs": [
-        "harness.transition-before-after-snapshot",
-        "harness.declared-write-set-diff",
-        "harness.blocked-transition-no-unrelated-mutation"
+        "harness.preview-pane-state"
       ]
     },
     {
       "action": "ACTION_PREVIEW_PAGE_DOWN",
-      "transition_id": "transition.keybinding.navigate-tree",
+      "transition_id": "transition.keybinding.preview-state",
       "category": "keybinding",
-      "owner": "YtreeNovaPanel(active)",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
       "declared_write_set": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "owner_field_refs": [
-        "panel.tree_selection_key",
-        "panel.tree_cursor_pos",
-        "panel.tree_viewport_origin",
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
         "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
         "panel.panel_generation"
       ],
       "boundary_status": "covered_by_transition_record",
       "migration_notes": [
-        "Runtime action coverage is validated through the shared keybinding transition record and decoded-action dispatch metadata."
+        "Preview layer and pane inspection mutations pass through the canonical preview owner."
       ],
       "transition_sequence_refs": [
-        "sequence.dotfile-reveal-conceal",
-        "sequence.enter-directory-file-transition",
-        "sequence.file-small-big-transitions",
-        "sequence.search-jump",
-        "sequence.showall-global-tagged-only",
-        "sequence.split-close-reopen",
-        "sequence.split-toggle-f8",
-        "sequence.tab-panel-switch"
+        "sequence.preview-layer-composition"
       ],
       "dispatch_surface_refs": [
-        "surface.key-decode-input-dispatch",
-        "surface.directory-window-action-dispatch",
-        "surface.file-window-action-dispatch"
+        "surface.preview-layer-dispatch"
       ],
       "invariant_refs": [
-        "invariant.inactive-panel-frozen"
+        "invariant.inactive-panel-frozen",
+        "invariant.render-projection-read-only",
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.panel-local-focus-restore",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.stale-snapshot-fail-closed",
+        "invariant.blocked-transition-determinism"
       ],
       "generation_domain_refs": [
-        "generation.panel.local-authority",
-        "shape.panel.focus",
-        "state.visibility-filter.panel-volume"
+        "target.modal-command.session"
       ],
       "diff_harness_refs": [
-        "harness.transition-before-after-snapshot",
-        "harness.declared-write-set-diff",
-        "harness.blocked-transition-no-unrelated-mutation"
+        "harness.preview-pane-state"
+      ]
+    },
+    {
+      "action": "ACTION_PREVIEW_SPLIT",
+      "transition_id": "transition.keybinding.preview-state",
+      "category": "keybinding",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
+      "declared_write_set": [
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
+        "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "owner_field_refs": [
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
+        "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "boundary_status": "covered_by_transition_record",
+      "migration_notes": [
+        "Preview layer and pane inspection mutations pass through the canonical preview owner."
+      ],
+      "transition_sequence_refs": [
+        "sequence.preview-layer-composition"
+      ],
+      "dispatch_surface_refs": [
+        "surface.preview-layer-dispatch"
+      ],
+      "invariant_refs": [
+        "invariant.inactive-panel-frozen",
+        "invariant.render-projection-read-only",
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.panel-local-focus-restore",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.stale-snapshot-fail-closed",
+        "invariant.blocked-transition-determinism"
+      ],
+      "generation_domain_refs": [
+        "target.modal-command.session"
+      ],
+      "diff_harness_refs": [
+        "harness.preview-pane-state"
+      ]
+    },
+    {
+      "action": "ACTION_PREVIEW_FOCUS",
+      "transition_id": "transition.keybinding.preview-state",
+      "category": "keybinding",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
+      "declared_write_set": [
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
+        "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "owner_field_refs": [
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
+        "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "boundary_status": "covered_by_transition_record",
+      "migration_notes": [
+        "Preview layer and pane inspection mutations pass through the canonical preview owner."
+      ],
+      "transition_sequence_refs": [
+        "sequence.preview-layer-composition"
+      ],
+      "dispatch_surface_refs": [
+        "surface.preview-layer-dispatch"
+      ],
+      "invariant_refs": [
+        "invariant.inactive-panel-frozen",
+        "invariant.render-projection-read-only",
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.panel-local-focus-restore",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.stale-snapshot-fail-closed",
+        "invariant.blocked-transition-determinism"
+      ],
+      "generation_domain_refs": [
+        "target.modal-command.session"
+      ],
+      "diff_harness_refs": [
+        "harness.preview-pane-state"
+      ]
+    },
+    {
+      "action": "ACTION_PREVIEW_ORIENTATION",
+      "transition_id": "transition.keybinding.preview-state",
+      "category": "keybinding",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
+      "declared_write_set": [
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
+        "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "owner_field_refs": [
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
+        "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "boundary_status": "covered_by_transition_record",
+      "migration_notes": [
+        "Preview layer and pane inspection mutations pass through the canonical preview owner."
+      ],
+      "transition_sequence_refs": [
+        "sequence.preview-layer-composition"
+      ],
+      "dispatch_surface_refs": [
+        "surface.preview-layer-dispatch"
+      ],
+      "invariant_refs": [
+        "invariant.inactive-panel-frozen",
+        "invariant.render-projection-read-only",
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.panel-local-focus-restore",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.stale-snapshot-fail-closed",
+        "invariant.blocked-transition-determinism"
+      ],
+      "generation_domain_refs": [
+        "target.modal-command.session"
+      ],
+      "diff_harness_refs": [
+        "harness.preview-pane-state"
+      ]
+    },
+    {
+      "action": "ACTION_PREVIEW_CLOSE_LAST",
+      "transition_id": "transition.keybinding.preview-state",
+      "category": "keybinding",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
+      "declared_write_set": [
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
+        "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "owner_field_refs": [
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
+        "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "boundary_status": "covered_by_transition_record",
+      "migration_notes": [
+        "Preview layer and pane inspection mutations pass through the canonical preview owner."
+      ],
+      "transition_sequence_refs": [
+        "sequence.preview-layer-composition"
+      ],
+      "dispatch_surface_refs": [
+        "surface.preview-layer-dispatch"
+      ],
+      "invariant_refs": [
+        "invariant.inactive-panel-frozen",
+        "invariant.render-projection-read-only",
+        "invariant.hidden-entry-visible-navigation",
+        "invariant.panel-local-focus-restore",
+        "invariant.viewport-identity-rebind",
+        "invariant.shared-state-panel-local-isolation",
+        "invariant.stale-snapshot-fail-closed",
+        "invariant.blocked-transition-determinism"
+      ],
+      "generation_domain_refs": [
+        "target.modal-command.session"
+      ],
+      "diff_harness_refs": [
+        "harness.preview-pane-state"
       ]
     },
     {
@@ -4696,6 +4926,40 @@
       ]
     },
     {
+      "action": "ACTION_SWAP_PANELS",
+      "transition_id": "transition.keybinding.swap-panels",
+      "category": "keybinding",
+      "owner": "ViewContext.layout_region",
+      "declared_write_set": [
+        "ctx.layout",
+        "ctx.window_handles"
+      ],
+      "owner_field_refs": [
+        "ctx.layout",
+        "ctx.window_handles"
+      ],
+      "boundary_status": "covered_by_transition_record",
+      "migration_notes": [
+        "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities."
+      ],
+      "transition_sequence_refs": [
+        "sequence.split-swap-panels"
+      ],
+      "dispatch_surface_refs": [
+        "surface.split-panel-position-swap"
+      ],
+      "invariant_refs": [
+        "invariant.render-projection-read-only"
+      ],
+      "generation_domain_refs": [
+        "reflow.layout.projection",
+        "generation.panel.local-authority"
+      ],
+      "diff_harness_refs": [
+        "harness.generation-mismatch-check"
+      ]
+    },
+    {
       "action": "ACTION_USER_CMD",
       "transition_id": "transition.command-completion.user-command",
       "category": "command_completion",
@@ -4731,40 +4995,6 @@
       "diff_harness_refs": [
         "harness.declared-write-set-diff",
         "harness.blocked-transition-no-unrelated-mutation"
-      ]
-    },
-    {
-      "action": "ACTION_SWAP_PANELS",
-      "transition_id": "transition.keybinding.swap-panels",
-      "category": "keybinding",
-      "owner": "ViewContext.layout_region",
-      "declared_write_set": [
-        "ctx.layout",
-        "ctx.window_handles"
-      ],
-      "owner_field_refs": [
-        "ctx.layout",
-        "ctx.window_handles"
-      ],
-      "boundary_status": "covered_by_transition_record",
-      "migration_notes": [
-        "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities."
-      ],
-      "transition_sequence_refs": [
-        "sequence.split-swap-panels"
-      ],
-      "dispatch_surface_refs": [
-        "surface.split-panel-position-swap"
-      ],
-      "invariant_refs": [
-        "invariant.render-projection-read-only"
-      ],
-      "generation_domain_refs": [
-        "reflow.layout.projection",
-        "generation.panel.local-authority"
-      ],
-      "diff_harness_refs": [
-        "harness.generation-mismatch-check"
       ]
     }
   ]

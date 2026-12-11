@@ -445,6 +445,10 @@ typedef enum {
   ACTION_PREVIEW_END,
   ACTION_PREVIEW_PAGE_UP,
   ACTION_PREVIEW_PAGE_DOWN,
+  ACTION_PREVIEW_SPLIT,
+  ACTION_PREVIEW_FOCUS,
+  ACTION_PREVIEW_ORIENTATION,
+  ACTION_PREVIEW_CLOSE_LAST,
   ACTION_COMPARE_FILE,
   ACTION_COMPARE_DIR,
   ACTION_COMPARE_TREE,
@@ -851,17 +855,38 @@ typedef struct {
 } ArchivePayload;
 
 typedef struct {
+  char target[PATH_LENGTH + 1];
+  char archive[PATH_LENGTH + 1];
+  char member[PATH_LENGTH + 1];
+  char cache[PATH_LENGTH + 1];
+  struct stat archive_stat;
+  long line_offset;
+  long rendered_offset; /* Derived viewport clamp; paint never advances generation. */
+  int column_offset;
+  int mode;
+  int saved_fixed_width;
+  ViewFocus return_focus;
+  int return_start_file;
+  int return_cursor;
+  char return_target[PATH_LENGTH + 1];
+} PanelPreviewState;
+
+typedef struct {
 #ifdef YTNOVA_TUI
+  WINDOW *pan_preview_window;
   WINDOW *pan_dir_window;
   WINDOW *pan_small_file_window;
   WINDOW *pan_big_file_window;
   WINDOW *pan_file_window;
 #else
+  void *pan_preview_window;
   void *pan_dir_window;
   void *pan_small_file_window;
   void *pan_big_file_window;
   void *pan_file_window;
 #endif
+  PanelPreviewState preview;
+  int preview_x, preview_y, preview_w, preview_h;
   struct Volume *vol;
   FileEntryList *file_entry_list;
   size_t file_entry_list_capacity;
@@ -1116,6 +1141,8 @@ typedef struct _ViewContext {
   int dir_mode;
   BOOL show_stats;
   BOOL preview_mode;
+  BOOL preview_split_last;
+  BOOL preview_side_by_side;
   BOOL clock_print_time;
   int fixed_col_width;
   int refresh_mode;
