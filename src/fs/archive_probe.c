@@ -30,20 +30,74 @@ static int ProbeMemberRelation(const char *stored, const char *requested) {
   return PROBE_NO_MATCH;
 }
 
+typedef struct {
+  struct archive *reader;
+  int descriptor;
+} ArchiveProbe;
+
+static int OpenArchiveProbe(const char *path, ArchiveProbe *probe) {
+  struct stat container;
+  int flags = O_RDONLY | O_NONBLOCK;
+
+#ifdef O_CLOEXEC
+  flags |= O_CLOEXEC;
+#endif
+  probe->descriptor = open(path, flags);
+  if (probe->descriptor < 0 ||
+      fstat(probe->descriptor, &container) != 0 || !S_ISREG(container.st_mode))
+    return -1;
+  probe->reader = archive_read_new();
+  if (!probe->reader)
+    return -1;
+  archive_read_support_filter_all(probe->reader);
+  archive_read_support_format_all(probe->reader);
+  return archive_read_open_fd(probe->reader, probe->descriptor, PROBE_READ_BLOCK_SIZE)
+      == ARCHIVE_OK ? 0 : -1;
+}
+
+static void CloseArchiveProbe(ArchiveProbe *probe) {
+  if (probe->reader)
+    archive_read_free(probe->reader);
+  if (probe->descriptor >= 0)
+    close(probe->descriptor);
+}
+
+int Archive_VisitMembers(const char *archive_path, ArchiveMemberVisitor visit,
+                         void *data, ArchiveProgressCallback cb, void *user_data) {
+  ArchiveProbe probe = {NULL, -1};
+  struct archive_entry *entry;
+  int result = -1, read_status;
+
+  if (OpenArchiveProbe(archive_path, &probe) != 0)
+    goto finished;
+  while ((read_status = archive_read_next_header(probe.reader, &entry)) == ARCHIVE_OK) {
+    const char *name = archive_entry_pathname(entry);
+
+    if (cb && cb(ARCHIVE_STATUS_PROGRESS, NULL, 0, 1, user_data) == ARCHIVE_CB_ABORT)
+      goto finished;
+    if (name)
+      visit(name, data);
+    if (archive_read_data_skip(probe.reader) != ARCHIVE_OK)
+      goto finished;
+  }
+  if (read_status == ARCHIVE_EOF)
+    result = 0;
+finished:
+  CloseArchiveProbe(&probe);
+  return result;
+}
+
 ArchiveEntryStatus Archive_ProbeEntry(
     const char *archive_path, const char *member_path, struct stat *metadata,
     ArchiveProgressCallback cb, void *user_data) {
-  struct archive *reader = NULL;
+  ArchiveProbe probe = {NULL, -1};
   struct archive_entry *entry;
-  struct stat container;
   struct stat found_metadata;
   char canonical[PATH_LENGTH + 1];
   ArchiveEntryStatus result = ARCHIVE_ENTRY_ERROR;
   BOOL found = FALSE;
   BOOL directory = FALSE;
   BOOL exact = FALSE;
-  int descriptor;
-  int flags = O_RDONLY | O_NONBLOCK;
   int read_status;
   size_t length;
 
@@ -58,23 +112,10 @@ ArchiveEntryStatus Archive_ProbeEntry(
   if (length > 0 && canonical[length - 1] == '/')
     canonical[length - 1] = '\0';
 
-#ifdef O_CLOEXEC
-  flags |= O_CLOEXEC;
-#endif
-  descriptor = open(archive_path, flags);
-  if (descriptor < 0)
-    return ARCHIVE_ENTRY_ERROR;
-  if (fstat(descriptor, &container) != 0 || !S_ISREG(container.st_mode))
-    goto finished;
-  reader = archive_read_new();
-  if (!reader)
-    goto finished;
-  archive_read_support_filter_all(reader);
-  archive_read_support_format_all(reader);
-  if (archive_read_open_fd(reader, descriptor, PROBE_READ_BLOCK_SIZE) != ARCHIVE_OK)
+  if (OpenArchiveProbe(archive_path, &probe) != 0)
     goto finished;
 
-  while ((read_status = archive_read_next_header(reader, &entry)) == ARCHIVE_OK) {
+  while ((read_status = archive_read_next_header(probe.reader, &entry)) == ARCHIVE_OK) {
     int relation;
 
     if (cb && cb(ARCHIVE_STATUS_PROGRESS, NULL, 0, 1, user_data) ==
@@ -96,7 +137,7 @@ ArchiveEntryStatus Archive_ProbeEntry(
       if (relation == PROBE_DIRECTORY_MATCH || archive_entry_filetype(entry) == AE_IFDIR)
         directory = TRUE;
     }
-    if (archive_read_data_skip(reader) != ARCHIVE_OK)
+    if (archive_read_data_skip(probe.reader) != ARCHIVE_OK)
       goto finished;
   }
   if (read_status != ARCHIVE_EOF)
@@ -111,9 +152,7 @@ ArchiveEntryStatus Archive_ProbeEntry(
   }
 
 finished:
-  if (reader)
-    archive_read_free(reader);
-  close(descriptor);
+  CloseArchiveProbe(&probe);
   return result;
 }
 #endif

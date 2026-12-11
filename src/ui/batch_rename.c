@@ -7,10 +7,21 @@
 
 enum { BATCH_PREVIEW_ROWS = 32, BATCH_PREVIEW_MARGIN = 12 };
 
-typedef enum { KEEP_CASE, LOWER_CASE, UPPER_CASE, NUMBER_NAMES } BatchRenameMode;
+typedef enum {
+  KEEP_CASE,
+  LOWER_CASE,
+  UPPER_CASE,
+  NUMBER_NAMES,
+  REPLACE_LITERAL,
+  KEEP_MATCH,
+  REMOVE_MATCH
+} BatchRenameMode;
 
 typedef struct {
   char *pattern;
+  const char *replacement;
+  regex_t expression;
+  BOOL expression_ready;
   BatchRenameMode mode;
   unsigned int sequence;
   unsigned int applied;
@@ -26,11 +37,30 @@ static BOOL RenameContainsControl(const char *name) {
   return FALSE;
 }
 
-static BOOL BuildBatchName(BatchRenameState *state, FileEntry *file,
-                            char *result) {
+static BOOL ApplyRenameExpression(const BatchRenameState *state,
+                                   const char *original, char *result) {
+  regmatch_t match;
+  int status = regexec(&state->expression, original, 1, &match, 0);
+  int written;
+
+  if (status == REG_NOMATCH || (status == 0 && match.rm_eo == match.rm_so))
+    written = snprintf(result, PATH_LENGTH + 1, "%s", original);
+  else if (status != 0)
+    return FALSE;
+  else if (state->mode == KEEP_MATCH)
+    written = snprintf(result, PATH_LENGTH + 1, "%.*s",
+                       (int)(match.rm_eo - match.rm_so), original + match.rm_so);
+  else
+    written = snprintf(result, PATH_LENGTH + 1, "%.*s%s",
+                       (int)match.rm_so, original, original + match.rm_eo);
+
+  return written >= 0 && written <= PATH_LENGTH;
+}
+
+static BOOL ExpandRenamePattern(const BatchRenameState *state, FileEntry *file,
+                                char *result) {
   char expanded[PATH_LENGTH + 1];
   char *pattern = state->pattern;
-  state->sequence++;
 
   if (state->mode == NUMBER_NAMES) {
     char number[32];
@@ -48,7 +78,23 @@ static BOOL BuildBatchName(BatchRenameState *state, FileEntry *file,
     if (value < 0x80 && state->mode == LOWER_CASE)
       *ch = (char)tolower(value);
   }
-  return result[0] && !strchr(result, '/') && strcmp(result, ".") != 0 &&
+  return TRUE;
+}
+
+static BOOL BuildBatchName(BatchRenameState *state, FileEntry *file,
+                           char *result) {
+  BOOL built;
+
+  state->sequence++;
+  if (state->mode == REPLACE_LITERAL)
+    built = String_Replace(result, PATH_LENGTH + 1, file->name, state->pattern,
+                           state->replacement) == 0;
+  else if (state->expression_ready)
+    built = ApplyRenameExpression(state, file->name, result);
+  else
+    built = ExpandRenamePattern(state, file, result);
+
+  return built && result[0] && !strchr(result, '/') && strcmp(result, ".") != 0 &&
          strcmp(result, "..") != 0 && !RenameContainsControl(result);
 }
 
@@ -158,7 +204,8 @@ static void ParseBatchMode(BatchRenameState *state, char *pattern) {
     const char *prefix;
     BatchRenameMode mode;
   } modes[] = {
-      {"@lower:", LOWER_CASE}, {"@upper:", UPPER_CASE}, {"@number:", NUMBER_NAMES}};
+      {"@lower:", LOWER_CASE}, {"@upper:", UPPER_CASE}, {"@number:", NUMBER_NAMES},
+      {"@replace:", REPLACE_LITERAL}, {"@keep:", KEEP_MATCH}, {"@remove:", REMOVE_MATCH}};
 
   state->pattern = pattern;
   for (size_t index = 0; index < sizeof(modes) / sizeof(modes[0]); ++index) {
@@ -171,6 +218,30 @@ static void ParseBatchMode(BatchRenameState *state, char *pattern) {
   }
 }
 
+static BOOL PrepareBatchRule(ViewContext *ctx, BatchRenameState *state) {
+  if (state->mode == REPLACE_LITERAL) {
+    char *separator = strchr(state->pattern, ':');
+    if (!separator || separator == state->pattern) {
+      UI_ShowStatusLineError(ctx, "Use @replace:old:new with a nonempty old name part.");
+      return FALSE;
+    }
+    *separator = '\0';
+    state->replacement = separator + 1;
+  } else if (state->mode == KEEP_MATCH || state->mode == REMOVE_MATCH) {
+    if (!state->pattern[0] ||
+        regcomp(&state->expression, state->pattern, REG_EXTENDED) != 0) {
+      UI_ShowStatusLineError(ctx, "Invalid rename expression.");
+      return FALSE;
+    }
+    state->expression_ready = TRUE;
+  } else if (!state->pattern[0] ||
+             (state->mode == NUMBER_NAMES && !strchr(state->pattern, '#'))) {
+    UI_ShowStatusLineError(ctx, "Use a rename pattern with # for numbering.");
+    return FALSE;
+  }
+  return TRUE;
+}
+
 BOOL UI_BatchRenameTagged(ViewContext *ctx, DirEntry *directory) {
   BatchRenameState state = {0};
   WalkingPackage package = {0};
@@ -181,14 +252,13 @@ BOOL UI_BatchRenameTagged(ViewContext *ctx, DirEntry *directory) {
          "RENAME TAGGED FILES TO:", pattern, PATH_LENGTH, HST_FILE, &options) != CR)
     return FALSE;
   ParseBatchMode(&state, pattern);
-  if (!state.pattern[0] ||
-      (state.mode == NUMBER_NAMES && !strchr(state.pattern, '#'))) {
-    UI_ShowStatusLineError(ctx, "Use a rename pattern with # for numbering.");
+  if (!PrepareBatchRule(ctx, &state))
     return FALSE;
-  }
   package.function_data.rename.batch_state = &state;
   FileTags_WalkTaggedFiles(ctx, directory->start_file, directory->cursor_pos,
                            ApplyBatchRename, &package);
+  if (state.expression_ready)
+    regfree(&state.expression);
   InvalidateVolumePanels(ctx, ctx->active->vol);
   BuildFileEntryList(ctx, ctx->active);
   UI_RefreshSyncPanels(ctx, directory);

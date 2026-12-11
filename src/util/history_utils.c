@@ -238,7 +238,7 @@ static int ParseHistoryLine(ViewContext *ctx, const char *filename,
   *first_colon = '\0';
   *second_colon = '\0';
   if (!ParseHistoryLongValue(line, &parsed_type) || parsed_type < HST_GENERAL ||
-      parsed_type > HST_PRINT_FRAME) {
+      parsed_type > HST_COMPARE_OPTIONS) {
     return HistoryValidationError(ctx, filename, line_number,
                                   "history type is out of range");
   }

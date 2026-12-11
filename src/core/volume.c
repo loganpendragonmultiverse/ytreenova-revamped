@@ -57,6 +57,16 @@ static int Volume_ReadTreeDepth(const ViewContext *ctx) {
   return (int)strtol(depth_str, NULL, 0);
 }
 
+static int Volume_DefaultFileSort(const ViewContext *ctx) {
+  const char *case_sensitive = ctx->hook_get_profile_value
+      ? ctx->hook_get_profile_value(ctx, "SORT_CASE_SENSITIVE") : NULL;
+  int method = SORT_BY_NAME + SORT_ASC;
+
+  if (case_sensitive && strtol(case_sensitive, NULL, 0) == 1)
+    method += SORT_CASE;
+  return method;
+}
+
 static void Volume_DeleteTree(ViewContext *ctx, DirEntry *tree) {
   if (!ctx || !tree)
     return;
@@ -340,7 +350,7 @@ struct Volume *Volume_LoadWithMethod(
   s = &vol->vol_stats;
 
   /* 5. Setup */
-  s->kind_of_sort = SORT_BY_NAME + SORT_ASC;
+  s->kind_of_sort = Volume_DefaultFileSort(ctx);
   strncpy(s->file_spec, DEFAULT_FILE_SPEC, FILE_SPEC_LENGTH);
   s->file_spec[FILE_SPEC_LENGTH] = '\0';
 
@@ -394,7 +404,7 @@ struct Volume *Volume_LoadWithMethod(
         Volume_DeleteTree(ctx, s->tree);
         s->tree = NULL;
         memset(s, 0, sizeof(Statistic));
-        s->kind_of_sort = SORT_BY_NAME + SORT_ASC;
+        s->kind_of_sort = Volume_DefaultFileSort(ctx);
         strncpy(s->file_spec, DEFAULT_FILE_SPEC, FILE_SPEC_LENGTH);
         s->file_spec[FILE_SPEC_LENGTH] = '\0';
       }
@@ -415,7 +425,7 @@ struct Volume *Volume_LoadWithMethod(
         Volume_DeleteTree(ctx, s->tree);
         s->tree = NULL;
         memset(s, 0, sizeof(Statistic));
-        s->kind_of_sort = SORT_BY_NAME + SORT_ASC;
+        s->kind_of_sort = Volume_DefaultFileSort(ctx);
         strncpy(s->file_spec, DEFAULT_FILE_SPEC, FILE_SPEC_LENGTH);
         s->file_spec[FILE_SPEC_LENGTH] = '\0';
       }

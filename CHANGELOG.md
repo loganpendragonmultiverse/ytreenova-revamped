@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.9.0
+
+- Recall recent directory-sync destinations with Up and pin favorites with P. Each run opens a fresh preview before files are copied.
+- Press B in the split-tree archive prompt to include both selected directories. Store their contents relative to their common ancestor.
+- Keep both files in supported writable archive transfers by editing an available member name. Refuse a conflicting member before publishing the staged archive.
+- Preview tagged rename rules for literal replacement and for keeping or removing the first nonempty match of a POSIX extended regular expression. Use native no-replace rename on supporting FreeBSD versions as well as Linux.
+- Set `COMPARE_REMEMBER_OPTIONS=1` to retain the last accepted directory compare scope, basis and result tag across restarts.
+- Complete the current path argument in a simple command line with Tab while preserving the other arguments.
+- Show optional path breadcrumbs in the header and switch between case-sensitive and case-insensitive file sorting.
+
 ## 3.7.0
 
 - Recheck source-file checksums before applying a directory sync. An edit that preserves the file size and timestamp now requires a fresh preview.

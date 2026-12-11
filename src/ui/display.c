@@ -1751,8 +1751,46 @@ enum {
   SPLIT_PATH_MIN_HEADER_WIDTH = 14
 };
 
+static void DisplayBreadcrumbPath(WINDOW *window, int column, int width,
+                                  const char *path, int color) {
+  const char separator[] = " > ";
+  char breadcrumb[PATH_LENGTH * 3 + 1];
+  size_t length = 0;
+
+  if (width <= 0)
+    return;
+  for (size_t index = 0; index < PATH_LENGTH && path[index]; ++index) {
+    if (path[index] != FILE_SEPARATOR_CHAR) {
+      breadcrumb[length++] = path[index];
+      continue;
+    }
+    if (index == 0)
+      breadcrumb[length++] = FILE_SEPARATOR_CHAR;
+    if (path[index + 1] && path[index + 1] != FILE_SEPARATOR_CHAR &&
+        (index == 0 || path[index - 1] != FILE_SEPARATOR_CHAR)) {
+      memcpy(breadcrumb + length, separator, sizeof(separator) - 1);
+      length += sizeof(separator) - 1;
+    }
+  }
+  breadcrumb[length] = '\0';
+
+  if (StrVisualLength(breadcrumb) > width) {
+    UI_RenderClippedText(window, 0, column, width, "...", color);
+    if (width > 3) {
+      char *tail = StrRight(breadcrumb, (size_t)(width - 3));
+      const int excess = StrVisualLength(tail) - (width - 3);
+      const int skip = excess > 0 ? VisualPositionToBytePosition(tail, excess + 1) : 0;
+      UI_RenderClippedText(window, 0, column + 3, width - 3, tail + skip, color);
+      free(tail);
+    }
+  } else {
+    UI_RenderClippedText(window, 0, column, width, breadcrumb, color);
+  }
+}
+
 static void DisplaySplitHeaderPath(WINDOW *window, int column, int width,
-                                   const char *path, const char *label) {
+                                   const char *path, const char *label,
+                                   BOOL breadcrumbs) {
   int color = COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT);
   int path_column = column + SPLIT_PATH_LABEL_WIDTH;
   int path_width = width - SPLIT_PATH_LABEL_WIDTH;
@@ -1761,7 +1799,9 @@ static void DisplaySplitHeaderPath(WINDOW *window, int column, int width,
   size_t length = strlen(path);
 
   UI_RenderClippedText(window, 0, column, width, label, color);
-  if (length <= (size_t)path_width) {
+  if (breadcrumbs) {
+    DisplayBreadcrumbPath(window, path_column, path_width, path, color);
+  } else if (length <= (size_t)path_width) {
     UI_RenderClippedText(window, 0, path_column, path_width, path, color);
   } else {
     int suffix_width = path_width - ellipsis_width;
@@ -1780,11 +1820,13 @@ static void DisplaySplitHeaderPath(WINDOW *window, int column, int width,
 void DisplayHeaderPath(ViewContext *ctx, const char *path) {
   char display_buffer[PATH_LENGTH + 1];
   int available_width;
+  BOOL breadcrumbs;
 
   if (!ctx->ctx_path_window)
     return;
 
   available_width = MAXIMUM(0, getmaxx(ctx->ctx_path_window) - 1);
+  breadcrumbs = strtol(GetProfileValue(ctx, "PATH_BREADCRUMBS"), NULL, 0) == 1;
 
   WbkgdSet(ctx, ctx->ctx_path_window, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
   wattrset(ctx->ctx_path_window, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
@@ -1809,11 +1851,14 @@ void DisplayHeaderPath(ViewContext *ctx, const char *path) {
     }
     DisplaySplitHeaderPath(ctx->ctx_path_window, 0, right_x - 1,
                            left_active ? path : other_path,
-                           left_active ? "L* " : "L: ");
+                           left_active ? "L* " : "L: ", breadcrumbs);
     DisplaySplitHeaderPath(ctx->ctx_path_window, right_x,
                            available_width - right_x - 1,
                            left_active ? other_path : path,
-                           left_active ? "R: " : "R* ");
+                           left_active ? "R: " : "R* ", breadcrumbs);
+  } else if (breadcrumbs) {
+    DisplayBreadcrumbPath(ctx->ctx_path_window, 0, available_width, path,
+                          COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
   } else {
     if (available_width > PATH_LENGTH)
       available_width = PATH_LENGTH;

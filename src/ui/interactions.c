@@ -25,6 +25,7 @@
 #include <fcntl.h>
 #include <grp.h>
 #include <libgen.h>
+#include <limits.h>
 #include <pwd.h>
 #include <stdlib.h>
 #include <string.h>
@@ -55,17 +56,6 @@ static const UICommandStripCommand sort_by_commands[] = {
      "sort.commands"},
     {UI_COMMAND_LAYOUT_MNEMONIC, NP_("sort.commands", "Size"), "S", NULL,
      "sort.commands"}};
-static const UICommandStripCommand sort_commands_ascending[] = {
-    {UI_COMMAND_LAYOUT_MNEMONIC, NP_("sort.commands", "Owner"), "W", NULL,
-     "sort.commands"},
-    {UI_COMMAND_LAYOUT_MNEMONIC, NP_("sort.commands", "Order [ascending]"),
-     "O", NULL, "sort.commands"}};
-static const UICommandStripCommand sort_commands_descending[] = {
-    {UI_COMMAND_LAYOUT_MNEMONIC, NP_("sort.commands", "Owner"), "W", NULL,
-     "sort.commands"},
-    {UI_COMMAND_LAYOUT_MNEMONIC, NP_("sort.commands", "Order [descending]"),
-     "O", NULL, "sort.commands"}};
-
 static void CopyBoundedString(char *dst, size_t dst_size, const char *src) {
   int written;
 
@@ -236,7 +226,22 @@ static int ShowPromptHelpCallback(ViewContext *ctx, void *help_data) {
   return 0;
 }
 
-static void DrawSortPrompt(ViewContext *ctx, WINDOW *win, BOOL ascending) {
+static void DrawSortPrompt(ViewContext *ctx, BOOL ascending,
+                           BOOL case_sensitive) {
+  WINDOW *win = ctx && ctx->ctx_menu_window ? ctx->ctx_menu_window : stdscr;
+  const UICommandStripCommand commands[] = {
+      {UI_COMMAND_LAYOUT_MNEMONIC, NP_("sort.commands", "Owner"), "W", NULL,
+       "sort.commands"},
+      {UI_COMMAND_LAYOUT_MNEMONIC,
+       ascending ? NP_("sort.commands", "Order [ascending]")
+                 : NP_("sort.commands", "Order [descending]"),
+       "O", NULL, "sort.commands"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX,
+       case_sensitive ? NP_("sort.commands", "case [sensitive]")
+                      : NP_("sort.commands", "case [insensitive]"),
+       "I", NULL, "sort.commands"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("sort.commands", "help"), "F1", NULL,
+       "sort.commands"}};
   int y0;
 
   if (!ctx || !win)
@@ -265,7 +270,7 @@ static void DrawSortPrompt(ViewContext *ctx, WINDOW *win, BOOL ascending) {
   Print(win, y0 + 1, 0, "COMMANDS", UI_ROLE_STATIC_TEXT);
   UI_RenderAdaptiveCommandStrip(
       win, y0 + 1, StrVisualLength("COMMANDS") + 2,
-      ascending ? sort_commands_ascending : sort_commands_descending, 2,
+      commands, sizeof(commands) / sizeof(commands[0]),
       UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
   wnoutrefresh(win);
   doupdate();
@@ -395,6 +400,46 @@ static BOOL ArchiveDirectoryMayHaveSubdirectories(const char *path) {
   return found;
 }
 
+static BOOL ArchivePeerDirectory(ViewContext *ctx, const struct stat *source,
+                                 char *path) {
+  YtreeNovaPanel *peer = UI_GetInactivePanel(ctx);
+  struct stat info;
+
+  return peer && peer->vol && peer->vol->vol_stats.log_mode != ARCHIVE_MODE &&
+         UI_GetPanelSelectedDirPath(ctx, peer, path) == 0 &&
+         strcmp(path, FILE_SEPARATOR_STRING) != 0 && lstat(path, &info) == 0 &&
+         S_ISDIR(info.st_mode) &&
+         (info.st_dev != source->st_dev || info.st_ino != source->st_ino);
+}
+
+static int ChooseArchiveDirectoryScope(ViewContext *ctx,
+                                        const struct stat *source_info,
+                                        char **paths, size_t *count,
+                                        BOOL *recursive) {
+  char peer_path[PATH_LENGTH + 1];
+  BOOL can_include_peer = strcmp(paths[0], FILE_SEPARATOR_STRING) != 0 &&
+                          ArchivePeerDirectory(ctx, source_info, peer_path);
+  int choice;
+
+  if (!can_include_peer && !ArchiveDirectoryMayHaveSubdirectories(paths[0]))
+    return 0;
+
+  choice = can_include_peer
+      ? InputChoiceLiteral(ctx, _("Recursive? (Y/n), (B)oth split directories"),
+                           "YNB\033")
+      : InputChoiceLiteral(ctx, "Recursive? (Y/n)", "YN\033");
+  if (choice != 'Y' && choice != 'N' && choice != 'B')
+    return 1;
+  *recursive = choice != 'N';
+  if (choice == 'B') {
+    paths[1] = xstrdup(peer_path);
+    if (!paths[1])
+      return -1;
+    *count = 2;
+  }
+  return 0;
+}
+
 int UI_GatherArchivePayload(ViewContext *ctx, DirEntry *selected_dir,
                             FileEntry *selected_file,
                             ArchivePayload *payload) {
@@ -445,9 +490,7 @@ int UI_GatherArchivePayload(ViewContext *ctx, DirEntry *selected_dir,
   if (selected_count == 0) {
     char source_path[PATH_LENGTH + 1];
     struct stat source_st;
-    int recursive_choice;
-
-    selected_paths = (char **)xcalloc(1, sizeof(*selected_paths));
+    selected_paths = (char **)xcalloc(2, sizeof(*selected_paths));
     if (!selected_paths)
       return -1;
 
@@ -474,16 +517,13 @@ int UI_GatherArchivePayload(ViewContext *ctx, DirEntry *selected_dir,
       UI_ShowStatusLineError(ctx, "Cannot access selected source path");
       goto cleanup;
     }
-    if (S_ISDIR(source_st.st_mode) &&
-        ArchiveDirectoryMayHaveSubdirectories(source_path)) {
-      recursive_choice = InputChoiceLiteral(ctx, "Recursive? (Y/n)", "YN\033");
-      if (recursive_choice == ESC) {
+    if (S_ISDIR(source_st.st_mode)) {
+      rc = ChooseArchiveDirectoryScope(ctx, &source_st, selected_paths,
+                                       &selected_count, &recursive_directories);
+      if (rc != 0) {
         RefreshView(ctx, selected_dir);
-        rc = 1;
         goto cleanup;
       }
-      if (recursive_choice == 'N')
-        recursive_directories = FALSE;
     }
   }
 
@@ -1129,18 +1169,27 @@ void UI_HandleSort(ViewContext *ctx, DirEntry *dir_entry, Statistic *s,
   int c;
   int sort_kind = 0;
   int order = SORT_ASC;
-  WINDOW *sort_win =
-      (ctx && ctx->ctx_menu_window) ? ctx->ctx_menu_window : stdscr;
+  BOOL case_sensitive;
 
   if (!ctx || !ctx->active || !s)
     return;
 
-  DrawSortPrompt(ctx, sort_win, TRUE);
+  case_sensitive = s->kind_of_sort >= SORT_CASE;
+  DrawSortPrompt(ctx, TRUE, case_sensitive);
 
   do {
     c = Getch(ctx);
-    if (c == -1 || c == ESC)
+    if (c < 0 || c == ESC)
       return;
+    if (c == KEY_F(1)) {
+      (void)UI_ShowGeneratedContextHelp(
+          ctx, s->log_mode == ARCHIVE_MODE ? "main.archive-file" : "main.file",
+          NULL, 0);
+      DrawSortPrompt(ctx, order == SORT_ASC, case_sensitive);
+      continue;
+    }
+    if (c > UCHAR_MAX)
+      continue;
     c = toupper(c);
     if (c == 'Q')
       return;
@@ -1171,17 +1220,17 @@ void UI_HandleSort(ViewContext *ctx, DirEntry *dir_entry, Statistic *s,
       sort_kind = SORT_BY_SIZE;
       break;
     case 'O':
-      if (order == SORT_ASC) {
-        order = SORT_DSC;
-      } else {
-        order = SORT_ASC;
-      }
-      DrawSortPrompt(ctx, sort_win, (order == SORT_ASC));
+      order = order == SORT_ASC ? SORT_DSC : SORT_ASC;
+      DrawSortPrompt(ctx, order == SORT_ASC, case_sensitive);
+      break;
+    case 'I':
+      case_sensitive = !case_sensitive;
+      DrawSortPrompt(ctx, order == SORT_ASC, case_sensitive);
       break;
     }
-  } while (!strchr("ACEGMNWS", c));
+  } while (!sort_kind);
 
-  SetKindOfSort(sort_kind + order, s);
+  SetKindOfSort(sort_kind + order + (case_sensitive ? SORT_CASE : 0), s);
 
   (void)AppStateCommitDirEntryFileViewport(dir_entry, 0, 0);
 

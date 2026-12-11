@@ -16,6 +16,12 @@
 
 #define FILE_SEPARATOR_CHAR '/'
 
+#if defined(__linux__) && defined(RENAME_NOREPLACE)
+#define YTNOVA_RENAME_EXCLUSIVE RENAME_NOREPLACE
+#elif defined(__FreeBSD__) && defined(AT_RENAME_NOREPLACE)
+#define YTNOVA_RENAME_EXCLUSIVE AT_RENAME_NOREPLACE
+#endif
+
 #if defined(S_IFLNK)
 #define STAT_(a, b) lstat(a, b)
 #else
@@ -223,8 +229,8 @@ static int RenameFileWithPolicy(ViewContext *ctx, FileEntry *fe_ptr,
   }
 
   if (no_replace) {
-#if defined(__linux__) && defined(RENAME_NOREPLACE)
-    if (renameat2(AT_FDCWD, from_path, AT_FDCWD, to_path, RENAME_NOREPLACE))
+#ifdef YTNOVA_RENAME_EXCLUSIVE
+    if (renameat2(AT_FDCWD, from_path, AT_FDCWD, to_path, YTNOVA_RENAME_EXCLUSIVE))
       return -1;
     stat_struct = fe_ptr->stat_struct;
 #else

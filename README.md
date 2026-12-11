@@ -102,8 +102,8 @@ Earlier development and build reports cover WSL Ubuntu 24.04.4 LTS with GCC 13.3
 ## Known limitations
 
 - Downloads contain source code and a checksum. Build the source on the target system. Final native BSD and illumos runtime verification is pending.
-- Tagged rename requires atomic no-replace support on Linux. Generated copy and move names cover regular filesystem files and require destination hard links. Directory sync previews one-way updates and preserves destination-only files.
-- Generated conflict names for archives, complete watcher and cross-volume restoration, bounded F7 helper preparation, and remaining interface and batch workflows are open. See the [itemized handoff](docs/RELEASE_SCOPE.md).
+- Tagged rename requires a Linux or FreeBSD system and filesystem with native atomic no-replace support. Generated copy and move names cover regular files and supported writable archive destinations. Filesystem destinations need hard-link support. Directory sync previews one-way updates and preserves destination-only files.
+- Complete watcher and cross-volume restoration, bounded F7 helper preparation, and remaining interface and batch workflows are open. See the [itemized handoff](docs/RELEASE_SCOPE.md).
 
 ## Documentation Guide
 

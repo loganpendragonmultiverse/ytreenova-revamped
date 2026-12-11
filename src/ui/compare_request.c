@@ -6,6 +6,7 @@
  ***************************************************************************/
 
 #include "interactions_panel_paths.h"
+#include "ytnova_cmd.h"
 #include "ytnova_fs.h"
 #include "ytnova_ui.h"
 #include <stdio.h>
@@ -262,8 +263,7 @@ static void AdvanceComparePromptScope(CompareTargetPromptState *state,
 static BOOL HandleCompareTargetAction(ViewContext *ctx, YtreeNovaPanel *panel,
                                       int ch, const char *buffer, int max_len,
                                       int *cursor_pos, void *action_data) {
-  const CompareTargetPromptState *state =
-      (CompareTargetPromptState *)action_data;
+  CompareTargetPromptState *state = action_data;
 
   (void)ctx;
   (void)panel;
@@ -275,8 +275,7 @@ static BOOL HandleCompareTargetAction(ViewContext *ctx, YtreeNovaPanel *panel,
   switch (ch) {
 #ifdef KEY_F
   case KEY_F(COMPARE_SCOPE_CYCLE_KEY):
-    AdvanceComparePromptScope((CompareTargetPromptState *)state,
-                              state->request->target_path, cursor_pos);
+    AdvanceComparePromptScope(state, state->request->target_path, cursor_pos);
     return TRUE;
 
   case KEY_F(COMPARE_BASIS_CYCLE_KEY):
@@ -293,6 +292,48 @@ static BOOL HandleCompareTargetAction(ViewContext *ctx, YtreeNovaPanel *panel,
   default:
     return FALSE;
   }
+}
+
+static BOOL RememberCompareOptions(const ViewContext *ctx) {
+  return strcmp(GetProfileValue(ctx, "COMPARE_REMEMBER_OPTIONS"), "1") == 0;
+}
+
+static void RestoreCompareOptions(const ViewContext *ctx, CompareRequest *request,
+                                  BOOL *external) {
+  enum { COMPARE_SAVED_FIELD_COUNT = 4 };
+  const History *entry;
+
+  if (!RememberCompareOptions(ctx))
+    return;
+  for (entry = ctx->history_head; entry; entry = entry->next) {
+    int flow, basis, tag, mode;
+    char invalid;
+
+    if (entry->type == HST_COMPARE_OPTIONS &&
+        sscanf(entry->hst, "%1d:%1d:%1d:%1d%c", &flow, &basis, &tag,
+               &mode, &invalid) == COMPARE_SAVED_FIELD_COUNT &&
+        (flow == COMPARE_FLOW_DIRECTORY || flow == COMPARE_FLOW_LOGGED_TREE) &&
+        basis >= COMPARE_BASIS_SIZE && basis <= COMPARE_BASIS_HASH &&
+        tag >= COMPARE_TAG_DIFFERENT && tag <= COMPARE_TAG_ERROR &&
+        (mode == 0 || mode == 1)) {
+      request->flow_type = (CompareFlowType)flow;
+      request->basis = (CompareBasis)basis;
+      request->tag_result = (CompareTagResult)tag;
+      *external = (mode != 0);
+      return;
+    }
+  }
+}
+
+static void SaveCompareOptions(ViewContext *ctx, const CompareRequest *request,
+                               BOOL external) {
+  char entry[32];
+
+  if (!RememberCompareOptions(ctx))
+    return;
+  (void)snprintf(entry, sizeof(entry), "%d:%d:%d:%d", (int)request->flow_type,
+                 (int)request->basis, (int)request->tag_result, external ? 1 : 0);
+  InsHistory(ctx, entry, HST_COMPARE_OPTIONS);
 }
 
 static int PromptDirectoryCompareTarget(ViewContext *ctx, DirEntry *source_dir,
@@ -316,6 +357,7 @@ static int PromptDirectoryCompareTarget(ViewContext *ctx, DirEntry *source_dir,
   request->used_split_default_target = FALSE;
   request->target_path[0] = '\0';
   *launch_external = FALSE;
+  RestoreCompareOptions(ctx, request, launch_external);
 
   SyncCompareTargetPromptState(&state, request->target_path, NULL);
   memset(&options, 0, sizeof(options));
@@ -339,6 +381,7 @@ static int PromptDirectoryCompareTarget(ViewContext *ctx, DirEntry *source_dir,
     return -1;
 
   request->target_path[PATH_LENGTH] = '\0';
+  SaveCompareOptions(ctx, request, *launch_external);
   return 0;
 }
 

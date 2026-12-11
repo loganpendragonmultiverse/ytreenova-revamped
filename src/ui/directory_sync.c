@@ -1,6 +1,7 @@
 #include "ytnova_directory_sync.h"
 #include "interactions_panel_paths.h"
 #include "ytnova_appstate_actions.h"
+#include "ytnova_cmd.h"
 #include "ytnova_fs.h"
 #include "ytnova_runtime_capture.h"
 #include "ytnova_ui.h"
@@ -174,7 +175,7 @@ void UI_SyncDirectory(ViewContext *ctx, DirEntry *directory) {
   char path[PATH_LENGTH + 1];
   SyncDirectory source, destination;
   RuntimeCaptureResult plan;
-  const UIPromptOptions options = {.browse_file_parent = FALSE};
+  const UIPromptOptions options = {.suppress_history_record = TRUE};
 
   if (!ctx || !directory ||
       !AppStateValidatedDispatchSurface("surface.filesystem-mutation-result") ||
@@ -190,7 +191,8 @@ void UI_SyncDirectory(ViewContext *ctx, DirEntry *directory) {
       (void)UI_GetPanelSelectedDirPath(ctx, peer, input);
   }
   if (UI_ReadStringWithPromptOptions(ctx, ctx->active, "Sync destination directory:",
-                                      input, PATH_LENGTH, HST_PATH, &options) != CR ||
+                                      input, PATH_LENGTH, HST_SYNC_DESTINATION,
+                                      &options) != CR ||
       !input[0])
     return;
 
@@ -208,11 +210,14 @@ void UI_SyncDirectory(ViewContext *ctx, DirEntry *directory) {
   }
 
   plan = RunDirectorySync(ctx, &source, &destination, TRUE);
-  if (plan.status != RUNTIME_CAPTURE_OK)
+  if (plan.status != RUNTIME_CAPTURE_OK) {
     UI_ShowStatusLineError(ctx, "Unable to preview sync. Check rsync and directory access.");
-  else if (plan.length == 0)
-    UI_ShowStatusLineNotice(ctx, "Directory sync has no updates");
-  else if (ShowSyncPlan(ctx, &source, &destination, plan.output))
-    ApplySyncPlan(ctx, &source, &destination, plan);
+  } else {
+    InsHistory(ctx, destination.path, HST_SYNC_DESTINATION);
+    if (plan.length == 0)
+      UI_ShowStatusLineNotice(ctx, "Directory sync has no updates");
+    else if (ShowSyncPlan(ctx, &source, &destination, plan.output))
+      ApplySyncPlan(ctx, &source, &destination, plan);
+  }
   free(plan.output);
 }

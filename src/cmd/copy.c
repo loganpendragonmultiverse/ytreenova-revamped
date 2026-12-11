@@ -56,7 +56,6 @@ typedef struct CopyOperation {
 
 #define COPY_ARCHIVE_SKIPPED 2
 #define COPY_GENERATED 3
-static int CopyHandleConflict(CopyOperation *op, const TransferEndpoint *destination);
 
 static int CopyAssignPath(char *dest, size_t dest_size, const char *src) {
   int written = snprintf(dest, dest_size, "%s", src);
@@ -301,7 +300,27 @@ static int CopyArchiveConflict(CopyOperation *op,
   if (!op->conflict_cb &&
       !(op->overwrite_mode && *op->overwrite_mode == CONFLICT_ALL))
     return -1;
-  return CopyHandleConflict(op, &destination);
+  if (op->overwrite_mode && *op->overwrite_mode == CONFLICT_ALL)
+    return 0;
+  TransferConflictRequest request;
+  if (TransferEndpoint_FromFile(&request.source, op->source_stats,
+                                 op->source_file) != 0) {
+    MESSAGE(op->ctx, "Cannot resolve transfer conflict endpoints");
+    return -1;
+  }
+  request.destination = destination;
+  op->alternate_name[0] = '\0';
+  request.alternate_name =
+      request.source.metadata_known && S_ISREG(request.source.metadata.st_mode) &&
+              S_ISREG(metadata.st_mode)
+          ? op->alternate_name : NULL;
+  int decision = op->conflict_cb(op->ctx, &request, op->overwrite_mode);
+
+  if (decision == CONFLICT_ABORT)
+    return COPY_CONFLICT_ABORTED;
+  if (decision == CONFLICT_GENERATED)
+    return request.alternate_name ? COPY_GENERATED : -1;
+  return decision == CONFLICT_SKIP ? COPY_ARCHIVE_SKIPPED : 0;
 }
 #endif
 
@@ -344,9 +363,106 @@ static void CopyBindArchiveOwner(CopyOperation *op,
   }
 }
 
+#ifdef HAVE_LIBARCHIVE
+static BOOL CopyStartArchiveProgress(CopyOperation *op, const char *member) {
+  if (!op->ctx || op->ctx->progress.active ||
+      !op->ctx->hook_progress_start || !op->ctx->hook_progress_finish)
+    return FALSE;
+
+  long long progress_total = 0;
+  unsigned int progress_items = 0;
+
+  if (op->target.target_stats &&
+      op->target.target_stats->disk_total_bytes >= 0 &&
+      op->source_file->stat_struct.st_size >= 0) {
+    long long source_bytes = op->source_file->stat_struct.st_size;
+
+    progress_total = op->target.target_stats->disk_total_bytes;
+    if (source_bytes <= LLONG_MAX - progress_total)
+      progress_total += source_bytes;
+    else
+      progress_total = 0;
+    if (progress_total > 0 &&
+        op->source_stats->log_mode == ARCHIVE_MODE) {
+      if (source_bytes <= LLONG_MAX - progress_total)
+        progress_total += source_bytes;
+      else
+        progress_total = 0;
+    }
+  }
+  if (op->target.target_stats) {
+    progress_items = op->target.target_stats->archive_member_count;
+    if (progress_items < UINT_MAX)
+      progress_items++;
+    if (op->source_stats->log_mode == ARCHIVE_MODE &&
+        progress_items < UINT_MAX)
+      progress_items++;
+  }
+  op->ctx->hook_progress_start(op->ctx, "ARCHIVE COPY", op->from_path,
+                               member, progress_total,
+                               progress_items);
+  return TRUE;
+}
+
+static int CopyWriteArchiveMember(CopyOperation *op,
+                                  const TransferArchiveDestination *target,
+                                  const char *member, ArchiveAddMode mode) {
+  struct stat archive_entry_stat;
+  const char *archive_src_path;
+  char extracted_path[PATH_LENGTH + 1];
+  BOOL extracted_from_archive;
+  BOOL owns_progress = CopyStartArchiveProgress(op, member);
+  int result = -1;
+
+  if (CopyPrepareArchiveSourceFile(op, &archive_src_path, extracted_path,
+                                   sizeof(extracted_path),
+                                   &extracted_from_archive) != 0)
+    goto finished;
+  if (STAT_(archive_src_path, &archive_entry_stat) != 0)
+    goto finished;
+  if (!S_ISREG(archive_entry_stat.st_mode)) {
+    if (op->ctx && op->ctx->hook_archive_callback)
+      (void)op->ctx->hook_archive_callback(
+          ARCHIVE_STATUS_ERROR, "Error writing new archive entry", 0, 0,
+          op->ctx);
+    goto finished;
+  }
+
+  result = Archive_AddFile(
+      target->log_path, archive_src_path, member, mode,
+      op->ctx ? op->ctx->hook_archive_callback : NULL, op->ctx);
+  if (result != 0) {
+    DEBUG_LOG("CopyFile Archive_AddFile failed: archive=%s entry=%s",
+              target->log_path, member);
+  } else if (op->target.target_stats &&
+             op->target.target_stats->log_mode == ARCHIVE_MODE &&
+             op->target.target_stats->tree) {
+    result = ArchiveUpsertFileEntry(op->ctx, op->target.target_stats->tree,
+                                     member, &archive_entry_stat,
+                                     op->target.target_stats);
+  }
+finished:
+  if (extracted_from_archive)
+    (void)unlink(extracted_path);
+  if (owns_progress)
+    op->ctx->hook_progress_finish(op->ctx);
+  return result;
+}
+
+static int CopyArchiveMemberPath(const TransferArchiveDestination *target,
+                                  const char *name, char *member) {
+  char relative[PATH_LENGTH + 1];
+
+  return Path_Join(relative, sizeof(relative), target->member_directory, name) != 0 ||
+         Archive_ValidateInternalPath(relative, member, PATH_LENGTH + 1) != 0
+             ? -1 : 0;
+}
+#endif
+
 static int CopyTryArchiveDestination(CopyOperation *op) {
 #ifdef HAVE_LIBARCHIVE
   TransferArchiveDestination target;
+  char member[PATH_LENGTH + 1], alternate[PATH_LENGTH + 1];
   int resolved = TransferResolveArchiveDestination(
       op->to_path, op->target.target_stats, &target);
 
@@ -361,124 +477,32 @@ static int CopyTryArchiveDestination(CopyOperation *op) {
     return -1;
   }
   CopyBindArchiveOwner(op, &target);
-  {
-    char relative_path[PATH_LENGTH + 1];
-    char archive_entry_path[PATH_LENGTH + 1];
-    struct stat archive_entry_stat;
-    const char *archive_src_path;
-    char extracted_path[PATH_LENGTH + 1];
-    BOOL extracted_from_archive;
-    BOOL owns_progress = FALSE;
-    int archive_add_result;
-    int source_stat_result;
-
-    if (Path_Join(relative_path, sizeof(relative_path), target.member_directory,
-                    op->to_file) != 0 ||
-        Archive_ValidateInternalPath(relative_path, archive_entry_path,
-                                      sizeof(archive_entry_path)) != 0) {
-      MESSAGE(op->ctx, "Unsafe archive internal path requested");
-      return -1;
-    }
-    {
-      int conflict = CopyArchiveConflict(op, &target, archive_entry_path);
-      if (conflict < 0)
-        return conflict;
-      if (conflict > 0)
-        return COPY_ARCHIVE_SKIPPED;
-    }
-    if (op->ctx && !op->ctx->progress.active &&
-        op->ctx->hook_progress_start && op->ctx->hook_progress_finish) {
-      long long progress_total = 0;
-      unsigned int progress_items = 0;
-
-      owns_progress = TRUE;
-      if (op->target.target_stats &&
-          op->target.target_stats->disk_total_bytes >= 0 &&
-          op->source_file->stat_struct.st_size >= 0) {
-        long long source_bytes = op->source_file->stat_struct.st_size;
-
-        progress_total = op->target.target_stats->disk_total_bytes;
-        if (source_bytes <= LLONG_MAX - progress_total)
-          progress_total += source_bytes;
-        else
-          progress_total = 0;
-        if (progress_total > 0 &&
-            op->source_stats->log_mode == ARCHIVE_MODE) {
-          if (source_bytes <= LLONG_MAX - progress_total)
-            progress_total += source_bytes;
-          else
-            progress_total = 0;
-        }
-      }
-      if (op->target.target_stats) {
-        progress_items = op->target.target_stats->archive_member_count;
-        if (progress_items < UINT_MAX)
-          progress_items++;
-        if (op->source_stats->log_mode == ARCHIVE_MODE &&
-            progress_items < UINT_MAX)
-          progress_items++;
-      }
-      op->ctx->hook_progress_start(op->ctx, "ARCHIVE COPY", op->from_path,
-                                   archive_entry_path, progress_total,
-                                   progress_items);
-    }
-    if (CopyPrepareArchiveSourceFile(op, &archive_src_path, extracted_path,
-                                     sizeof(extracted_path),
-                                     &extracted_from_archive) != 0) {
-      if (op->ctx && owns_progress)
-        op->ctx->hook_progress_finish(op->ctx);
-      return -1;
-    }
-
-    source_stat_result = STAT_(archive_src_path, &archive_entry_stat);
-    if (source_stat_result != 0 || !S_ISREG(archive_entry_stat.st_mode)) {
-      if (source_stat_result == 0 && op->ctx && op->ctx->hook_archive_callback)
-        (void)op->ctx->hook_archive_callback(
-            ARCHIVE_STATUS_ERROR, "Error writing new archive entry", 0, 0,
-            op->ctx);
-      if (extracted_from_archive) {
-        (void)unlink(extracted_path);
-      }
-      if (op->ctx && owns_progress)
-        op->ctx->hook_progress_finish(op->ctx);
-      return -1;
-    }
-
-    archive_add_result = Archive_AddFile(
-        target.log_path, archive_src_path, archive_entry_path, FALSE,
-        op->ctx ? op->ctx->hook_archive_callback : NULL, op->ctx);
-    if (archive_add_result != 0) {
-      DEBUG_LOG("CopyFile Archive_AddFile failed: archive=%s entry=%s",
-                target.log_path, archive_entry_path);
-      if (extracted_from_archive) {
-        (void)unlink(extracted_path);
-      }
-      if (op->ctx && owns_progress)
-        op->ctx->hook_progress_finish(op->ctx);
-      return -1;
-    }
-
-    if (op->target.target_stats &&
-        op->target.target_stats->log_mode == ARCHIVE_MODE &&
-        op->target.target_stats->tree &&
-        ArchiveUpsertFileEntry(op->ctx, op->target.target_stats->tree,
-                                archive_entry_path, &archive_entry_stat,
-                                op->target.target_stats) != 0) {
-      if (extracted_from_archive) {
-        (void)unlink(extracted_path);
-      }
-      if (op->ctx && owns_progress)
-        op->ctx->hook_progress_finish(op->ctx);
-      return -1;
-    }
-    if (extracted_from_archive) {
-      (void)unlink(extracted_path);
-    }
-    if (op->ctx && owns_progress)
-      op->ctx->hook_progress_finish(op->ctx);
+  if (CopyArchiveMemberPath(&target, op->to_file, member) != 0) {
+    MESSAGE(op->ctx, "Unsafe archive internal path requested");
+    return -1;
   }
+  for (;;) {
+    int conflict = CopyArchiveConflict(op, &target, member);
 
-  return 1;
+    if (conflict <= -1 || conflict == COPY_ARCHIVE_SKIPPED)
+      return conflict;
+    if (conflict != COPY_GENERATED)
+      return CopyWriteArchiveMember(op, &target, member, ARCHIVE_REPLACE_FILE) == 0 ? 1 : -1;
+    if (!op->alternate_name[0] || strchr(op->alternate_name, FILE_SEPARATOR_CHAR) ||
+        CopyArchiveMemberPath(&target, op->alternate_name, alternate) != 0) {
+      MESSAGE(op->ctx, "Unsafe archive internal path requested");
+      continue;
+    }
+    int result = CopyWriteArchiveMember(op, &target, alternate, ARCHIVE_ADD_NEW_FILE);
+    if (result == 0)
+      return 1;
+    if (result != ARCHIVE_MEMBER_EXISTS) {
+      if (result == ARCHIVE_DESTINATION_CHANGED)
+        MESSAGE(op->ctx, "Archive destination changed before publication");
+      return -1;
+    }
+    MESSAGE(op->ctx, "That filename already exists");
+  }
 #else
   (void)op;
   return 0;
@@ -496,32 +520,6 @@ static int CopyEnsureFilesystemDestination(CopyOperation *op) {
   }
 
   op->target.dest_dir_entry = tmp_dest_dir_entry;
-  return 0;
-}
-
-static int CopyHandleConflict(CopyOperation *op, const TransferEndpoint *destination) {
-  if (!(op->overwrite_mode && *op->overwrite_mode == CONFLICT_ALL) &&
-      op->conflict_cb) {
-    TransferConflictRequest request;
-    int conflict_res;
-
-    if (TransferEndpoint_FromFile(&request.source, op->source_stats,
-                                   op->source_file) != 0) {
-      MESSAGE(op->ctx, "Cannot resolve transfer conflict endpoints");
-      return -1;
-    }
-    request.destination = *destination;
-    request.alternate_name = NULL;
-    conflict_res = op->conflict_cb(op->ctx, &request, op->overwrite_mode);
-
-    if (conflict_res == CONFLICT_ABORT) {
-      return COPY_CONFLICT_ABORTED;
-    }
-    if (conflict_res == CONFLICT_SKIP) {
-      return 1;
-    }
-  }
-
   return 0;
 }
 

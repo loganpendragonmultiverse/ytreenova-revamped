@@ -131,50 +131,63 @@ static void BuildConflictPrompt(ViewContext *ctx,
   free(identity);
 }
 
-static BOOL SuggestConflictName(const char *path, char *suggestion) {
+typedef struct {
+  const char *leaf;
+  const char *suffix;
+  size_t limit;
+} ConflictNamePattern;
+
+static ConflictNamePattern BuildConflictNamePattern(const char *leaf, size_t limit) {
+  const char *suffix = strrchr(leaf, '.');
+
+  if (!suffix || suffix == leaf)
+    suffix = leaf + strlen(leaf);
+  return (ConflictNamePattern){leaf, suffix, limit};
+}
+
+static BOOL FormatConflictName(const ConflictNamePattern *pattern, unsigned int index,
+                                char *output) {
+  char serial[16];
+  int digits = snprintf(serial, sizeof(serial), ".%u", index);
+  size_t suffix_length = strlen(pattern->suffix);
+  size_t stem = (size_t)(pattern->suffix - pattern->leaf);
+
+  if (digits < 0 || suffix_length >= pattern->limit ||
+      (size_t)digits >= pattern->limit - suffix_length)
+    return FALSE;
+  size_t used = suffix_length + (size_t)digits;
+  if (stem > pattern->limit - used)
+    stem = pattern->limit - used;
+  while (stem && ((unsigned char)pattern->leaf[stem] & 0xc0U) == 0x80U)
+    --stem;
+  if (!stem)
+    return FALSE;
+  (void)snprintf(output, NAME_MAX + 1, "%.*s%s%s", (int)stem, pattern->leaf,
+                 serial, pattern->suffix);
+  return TRUE;
+}
+
+static BOOL SuggestDiskConflictName(const char *path, char *suggestion) {
   char parent[PATH_LENGTH + 1];
   char candidate[PATH_LENGTH + 1];
   const char *slash = strrchr(path, FILE_SEPARATOR_CHAR);
   const char *leaf = slash ? slash + 1 : path;
-  const char *suffix = strrchr(leaf, '.');
-  size_t prefix_length = slash ? (size_t)(slash - path + 1) : 0;
-  size_t stem_length;
-  size_t suffix_length;
   long limit;
 
-  if (!*leaf || prefix_length >= sizeof(parent))
-    return FALSE;
-  if (!suffix || suffix == leaf)
-    suffix = leaf + strlen(leaf);
-  stem_length = (size_t)(suffix - leaf);
-  suffix_length = strlen(suffix);
   if (slash)
-    (void)snprintf(parent, sizeof(parent), "%.*s", (int)prefix_length, path);
+    (void)snprintf(parent, sizeof(parent), "%.*s", (int)(leaf - path), path);
   else
     (void)snprintf(parent, sizeof(parent), ".");
   limit = pathconf(parent, _PC_NAME_MAX);
   if (limit <= 0 || limit > NAME_MAX)
     limit = NAME_MAX;
 
+  ConflictNamePattern pattern = BuildConflictNamePattern(leaf, (size_t)limit);
   for (unsigned int index = 1; index <= CONFLICT_GENERATED_LIMIT; ++index) {
-    char serial[16];
     struct stat existing;
-    int digits = snprintf(serial, sizeof(serial), ".%u", index);
-    size_t stem = stem_length;
-    size_t name_limit = (size_t)limit;
 
-    if (digits < 0 || suffix_length + (size_t)digits >= name_limit)
-      return FALSE;
-    name_limit -= suffix_length + (size_t)digits;
-    if (stem > name_limit)
-      stem = name_limit;
-    while (stem && ((unsigned char)leaf[stem] & 0xc0U) == 0x80U)
-      --stem;
-    if (!stem)
-      return FALSE;
-    (void)snprintf(suggestion, PATH_LENGTH + 1, "%.*s%s%s", (int)stem,
-                   leaf, serial, suffix);
-    if (Path_Join(candidate, sizeof(candidate), parent, suggestion) != 0)
+    if (!FormatConflictName(&pattern, index, suggestion) ||
+        Path_Join(candidate, sizeof(candidate), parent, suggestion) != 0)
       return FALSE;
     if (lstat(candidate, &existing) != 0)
       return errno == ENOENT;
@@ -182,11 +195,93 @@ static BOOL SuggestConflictName(const char *path, char *suggestion) {
   return FALSE;
 }
 
+#ifdef HAVE_LIBARCHIVE
+typedef struct {
+  ConflictNamePattern pattern;
+  const char *path;
+  size_t parent_length;
+  BOOL used[CONFLICT_GENERATED_LIMIT + 1];
+} ArchiveConflictNames;
+
+static unsigned int ArchiveConflictSerial(const char *leaf, size_t length,
+                                           const char *suffix) {
+  size_t suffix_length = strlen(suffix);
+  const char *end, *digits;
+  char *after;
+  unsigned long number;
+
+  if (length <= suffix_length ||
+      memcmp(leaf + length - suffix_length, suffix, suffix_length) != 0)
+    return 0;
+  end = leaf + length - suffix_length;
+  for (digits = end; digits > leaf && digits[-1] >= '0' && digits[-1] <= '9';)
+    --digits;
+  if (digits == end || digits == leaf || digits[-1] != '.')
+    return 0;
+  number = strtoul(digits, &after, 10);
+  return after == end && number <= CONFLICT_GENERATED_LIMIT ? (unsigned int)number : 0;
+}
+
+static void VisitArchiveConflictName(const char *stored, void *data) {
+  ArchiveConflictNames *names = data;
+  char candidate[NAME_MAX + 1];
+  const char *basename;
+  size_t length;
+  unsigned int index;
+
+  if (stored[0] == '.' && stored[1] == '/')
+    stored += 2;
+  if (strncmp(stored, names->path, names->parent_length) != 0)
+    return;
+  basename = stored + names->parent_length;
+  length = strcspn(basename, FILE_SEPARATOR_STRING);
+  if (length > names->pattern.limit)
+    return;
+  index = ArchiveConflictSerial(basename, length, names->pattern.suffix);
+  if (index && FormatConflictName(&names->pattern, index, candidate) &&
+      strlen(candidate) == length && memcmp(candidate, basename, length) == 0)
+    names->used[index] = TRUE;
+}
+
+static BOOL SuggestArchiveConflictName(ViewContext *ctx,
+                                       const TransferEndpoint *destination,
+                                       char *suggestion) {
+  const char *path = destination->member_path;
+  const char *slash = strrchr(path, FILE_SEPARATOR_CHAR);
+  const char *leaf = slash ? slash + 1 : path;
+  size_t parent_length = (size_t)(leaf - path);
+  size_t limit = MINIMUM(NAME_MAX, PATH_LENGTH - 1 - parent_length);
+  ArchiveConflictNames names = {
+      .pattern = BuildConflictNamePattern(leaf, limit),
+      .path = path, .parent_length = parent_length};
+
+  if (Archive_VisitMembers(destination->archive_path, VisitArchiveConflictName,
+                            &names, ctx->hook_archive_callback, ctx) != 0)
+    return FALSE;
+  for (unsigned int index = 1; index <= CONFLICT_GENERATED_LIMIT; ++index)
+    if (!names.used[index])
+      return FormatConflictName(&names.pattern, index, suggestion);
+  return FALSE;
+}
+#endif
+
+static BOOL SuggestConflictName(ViewContext *ctx,
+                                 const TransferEndpoint *destination,
+                                 char *suggestion) {
+#ifdef HAVE_LIBARCHIVE
+  if (destination->kind == TRANSFER_ENDPOINT_ARCHIVE)
+    return SuggestArchiveConflictName(ctx, destination, suggestion);
+#else
+  (void)ctx;
+#endif
+  return SuggestDiskConflictName(destination->disk_path, suggestion);
+}
+
 static BOOL ReadConflictName(ViewContext *ctx,
                               const TransferConflictRequest *request) {
   char *name = request->alternate_name;
 
-  if (!SuggestConflictName(request->destination.disk_path, name)) {
+  if (!SuggestConflictName(ctx, &request->destination, name)) {
     UI_Message(ctx, "Could not suggest an available name.");
     return FALSE;
   }
@@ -196,6 +291,7 @@ static BOOL ReadConflictName(ViewContext *ctx,
       return FALSE;
     if (name[0] && strlen(name) <= NAME_MAX &&
         !strchr(name, FILE_SEPARATOR_CHAR) &&
+        (request->destination.kind == TRANSFER_ENDPOINT_DISK || !strchr(name, '\\')) &&
         strcmp(name, ".") != 0 && strcmp(name, "..") != 0)
       return TRUE;
     UI_Message(ctx, "Enter a valid filename in the destination directory.");

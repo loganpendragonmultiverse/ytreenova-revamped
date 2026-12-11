@@ -467,6 +467,7 @@ typedef struct {
   BOOL cursor_at_start;
   BOOL browse_file_parent;
   BOOL replace_prefill_on_type;
+  BOOL suppress_history_record;
 } UIPromptOptions;
 extern int UI_ReadString(ViewContext *ctx, YtreeNovaPanel *panel,
                          const char *prompt, char *buffer, int max_len,

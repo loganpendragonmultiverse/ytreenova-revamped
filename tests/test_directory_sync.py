@@ -110,3 +110,49 @@ def test_directory_sync_refuses_nested_destinations(sync_directories):
         lambda lines: any("non-overlapping directories" in line for line in lines),
     )
     assert not list(nested.iterdir())
+
+
+
+def test_sync_recalls_pinned_destination_after_restart(sync_directories):
+    tui, source, destination = sync_directories
+    retained = (destination / "report.txt").read_bytes()
+    open_sync_preview(tui, destination)
+    assert tui.send_and_wait_for_condition(
+        Keys.ESC, lambda lines: not any("Sync preview" in line for line in lines)
+    )
+    assert tui.send_and_wait_for_condition(
+        "Y", lambda lines: any("Sync destination directory" in line for line in lines)
+    )
+    assert tui.send_and_wait_for_condition(
+        Keys.UP, lambda lines: any(str(destination) in line for line in lines)
+    )
+    tui.send_keystroke("p")
+    tui.send_keystroke(Keys.ESC)
+    tui.send_keystroke(Keys.ESC)
+    env = {"HOME": str(source.parent), "PATH": os.environ["PATH"]}
+    executable = tui.child.command
+    tui.send_keystroke(Keys.QUIT)
+    assert tui.wait_for_exit()
+    history = source.parent / ".local" / "state" / "ytnova" / "ytnova.hst"
+    entries = [line.split(":", 2) for line in history.read_text().splitlines()]
+    assert any(pin == "1" and path == str(destination) for _, pin, path in entries)
+    tui.quit()
+    reopened = YtreeNovaTUI(
+        executable=executable, cwd=str(source), args=["-p", str(source.parent / "profile")],
+        env_extra=env,
+    )
+    try:
+        assert reopened.wait_for_text("report.txt")
+        assert reopened.send_and_wait_for_condition(
+            "Y", lambda lines: any("Sync destination directory" in line for line in lines)
+        )
+        assert reopened.send_and_wait_for_condition(
+            Keys.UP, lambda lines: any(str(destination) in line for line in lines)
+        )
+        reopened.send_keystroke(Keys.ENTER)
+        assert reopened.send_and_wait_for_condition(
+            Keys.ENTER, lambda lines: any("Sync preview" in line for line in lines)
+        )
+        assert (destination / "report.txt").read_bytes() == retained
+    finally:
+        reopened.quit()

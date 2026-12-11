@@ -119,3 +119,48 @@ def test_showall_archive_keeps_same_named_tagged_files_from_sibling_directories(
     with zipfile.ZipFile(destination) as stored:
         assert sorted(stored.namelist()) == sorted(payloads)
         assert {name: stored.read(name) for name in stored.namelist()} == payloads
+
+
+
+def test_archive_both_selected_split_directories_keeps_relative_paths(
+    ytnova_binary, tmp_path
+):
+    root = tmp_path / "source"
+    payloads = {"left/shared.txt": b"left file", "right/shared.txt": b"right file"}
+    for name, content in payloads.items():
+        path = root / name
+        path.parent.mkdir(parents=True)
+        path.write_bytes(content)
+    destination = tmp_path / "split.zip"
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    try:
+        assert tui.wait_for_text("left")
+        assert tui.send_and_wait_for_condition(
+            Keys.DOWN, lambda lines: any(
+                line.startswith("Path:") and str(root / "left") in line for line in lines
+            )
+        )
+        assert tui.send_and_wait_for_screen_change(Keys.F8)
+        assert tui.send_and_wait_for_screen_change(Keys.TAB)
+        assert tui.send_and_wait_for_condition(
+            Keys.DOWN, lambda lines: any(
+                line.startswith("Path:") and str(root / "right") in line for line in lines
+            )
+        )
+        assert tui.send_and_wait_for_condition(
+            "Z", lambda lines: any("split directories" in line for line in lines)
+        )
+        assert tui.send_and_wait_for_condition(
+            "B", lambda lines: any("Create archive:" in line for line in lines)
+        )
+        assert tui.send_and_wait_for_condition(
+            str(destination) + Keys.ENTER,
+            lambda _lines: destination.is_file() and zipfile.is_zipfile(destination),
+        )
+    finally:
+        tui.quit()
+
+    with zipfile.ZipFile(destination) as stored:
+        assert sorted(stored.namelist()) == sorted(payloads)
+        assert {name: stored.read(name) for name in stored.namelist()} == payloads

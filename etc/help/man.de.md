@@ -193,6 +193,8 @@ contexts: none
 Copy, Move und Pathcopy benutzen zwei explizite Prompts.
 Zuerst wählst du Ersatznamen oder Wildcard-Muster, danach das Zielverzeichnis.
 Die Trennung bleibt absichtlich bestehen, weil Name/Muster und Ziel zwei verschiedene Entscheidungen sind.
+Mit `COMPARE_REMEMBER_OPTIONS=1` bleiben die zuletzt bestätigten Vergleichsoptionen für Verzeichnisse erhalten. Die Zielabfrage bleibt bei jedem Vergleich erhalten.
+
 Überschreibkonflikte zeigen Größen- und Zeitinformationen, damit du neuer/älter oder größer/kleiner beurteilen kannst.
 
 #### Zielarten
@@ -207,7 +209,7 @@ Tagged Copy/Move benutzt dieselbe Zielsprache wie Einzelelemente.
 Pathcopy nutzt denselben Zwei-Prompt-Fluss, bewahrt aber den Pfad relativ zur aktuellen Volume-Wurzel.
 Split kann das Verzeichnis des inaktiven Panels als Standardziel vorbelegen; du darfst diesen Wert trotzdem vor dem Start ändern.
 Nach Namens- und Zielprompt dürfen nur echte Sicherheitsabfragen folgen, etwa Überschreibkonflikte oder das Erzeugen eines fehlenden Zielverzeichnisses.
-Bei Konflikten regulärer Dateien schlägt `G` einen änderbaren Alternativnamen wie `name.1.ext` vor. Die vorhandene Datei bleibt erhalten. Esc kehrt zum Konflikt zurück. Das Zieldateisystem muss Hardlinks unterstützen.
+Bei Konflikten regulärer Dateien schlägt `G` einen änderbaren Alternativnamen wie `name.1.ext` vor. Die vorhandene Datei bleibt erhalten. Esc kehrt zum Konflikt zurück. Für Dateisystemziele sind Hardlinks erforderlich. Bei beschreibbaren Archivzielen wird der neue Name im selben Archivverzeichnis geprüft, bevor das aktualisierte Archiv veröffentlicht wird.
 
 ## topic:vi-keys
 
@@ -291,7 +293,7 @@ Er besitzt Verzeichnisnavigation, Baumaufbau und verzeichnisbezogene Befehle.
 #### Verzeichnisnavigation
 
 * **Enter / Right / Left**: `Enter` öffnet das Dateifenster und beendet nötiges Logging. `Right` erweitert zuerst und steigt dann ab. `Left` klappt den aktuellen Knoten zu oder geht zum Elternknoten.
-* **Rückstrich**: Direkt zum übergeordneten Verzeichnis des Dateisystembaums springen. Im Profil kehrt `TREE_SORT=descending` die Reihenfolge gleichrangiger Verzeichnisse im Baum und in der Verzeichnisauswahl um.
+* **Rückstrich**: Direkt zum übergeordneten Verzeichnis des Dateisystembaums springen. Im Profil kehrt `TREE_SORT=descending` die Reihenfolge gleichrangiger Verzeichnisse im Baum und in der Verzeichnisauswahl um. Mit `PATH_BREADCRUMBS=1` zeigt die Kopfzeile die Verzeichnisse eines Pfades einzeln an, auch bei zwei sichtbaren Pfaden.
 * **Logging-Steuerung**: `+` loggt oder zeigt eine Ebene mehr, `*` erweitert rekursiv, `-` klappt zu und ein zweites `-` auf einem zugeklappten geloggten Knoten setzt ihn wieder auf ungeloggt.
 * **Baumzuständigkeit**: Directory Mode besitzt die Form des geloggten Baums. File-Listen, Showall und Global projizieren nur Dateien aus diesem bereits geloggten Baum.
 
@@ -301,7 +303,7 @@ Er besitzt Verzeichnisnavigation, Baumaufbau und verzeichnisbezogene Befehle.
 * **Dateisystemänderungen**: `Attributes`, `Rename`, `Delete`, `Makedir`, `New File` und `Log` ändern Metadaten oder fügen geloggte Wurzeln hinzu.
 * **Arbeitsmengensteuerung**: `Tag`, `Untag` und `Invert Tags` definieren die Menge für spätere Sammelbefehle.
 * **Transfer und Export**: `Copy`, `MoveDir`, `Output`, `Pipe` und `Archive` arbeiten auf dem gewählten Zweig oder dem getaggten Satz.
-* **Sync und Pathcopy**. `Y` zeigt eine Vorschau für eine einseitige Aktualisierung eines vorhandenen lokalen Zielverzeichnisses mit rsync. Enter übernimmt, Esc bricht ab. Die Verzeichnisse müssen verschieden sein und dürfen nicht ineinanderliegen. Zusätzliche Zieldateien bleiben erhalten. `Ctrl+Y` kopiert das Verzeichnis mit seinem Pfad relativ zur Volume-Wurzel.
+* **Sync und Pathcopy**. `Y` zeigt eine Vorschau für eine einseitige Aktualisierung eines vorhandenen lokalen Zielverzeichnisses mit rsync. Enter übernimmt, Esc bricht ab. Die Verzeichnisse müssen verschieden sein und dürfen nicht ineinanderliegen. Up ruft frühere Ziele auf, P heftet ein Ziel in der Liste an. Zusätzliche Zieldateien bleiben erhalten. `Ctrl+Y` kopiert das Verzeichnis mit seinem Pfad relativ zur Volume-Wurzel.
 * **Oberflächenwechsel**: `Compare`, `Execute`, `Volume`, `Dotfiles` und `Quit` reichen in andere Abläufe oder Sitzungszustände über.
 
 ## topic:file
@@ -326,9 +328,9 @@ Er besitzt Dateinavigation, dateibezogene Befehle, Tag-Aktionen und Export-Einst
 
 * **Inspektion**: `View`, `Hex` und `Edit` öffnen die aktuelle Datei im Pager, Hex-Viewer oder Editor.
 * **Transfer**: `Copy`, `Move` und `Pathcopy` arbeiten auf der gewählten Datei; `Copy tagged` und `Move tagged` benutzen dieselben Zielregeln für den markierten Satz.
-* **Markierte Dateien umbenennen**. `Ctrl+R` zeigt unter Linux eine Vorschau für reguläre Dateien, wenn das Dateisystem atomares Umbenennen ohne Ersetzen unterstützt. Außer Platzhaltern sind `@number:item-#.*`, `@lower:*` und `@upper:*` verfügbar. Y übernimmt, N überspringt, A übernimmt den Rest, Esc beendet.
+* **Markierte Dateien umbenennen**. `Ctrl+R` zeigt unter Linux und auf unterstützten FreeBSD-Systemen eine Vorschau für reguläre Dateien, wenn das Dateisystem atomares Umbenennen ohne Ersetzen unterstützt. Außer Platzhaltern sind `@number:item-#.*`, `@lower:*` und `@upper:*` verfügbar. `@replace:alt:neu` ersetzt Text. `@keep:regex` behält den ersten nichtleeren Treffer eines erweiterten POSIX-Ausdrucks und `@remove:regex` entfernt ihn. Y übernimmt, N überspringt, A übernimmt den Rest, Esc beendet.
 * **Arbeitsmengensteuerung**: `Tag`, `Untag`, `Tag all`, `Untag all` und `Invert Tags` bauen oder leeren den Satz für spätere Sammelbefehle.
-* **Listensteuerung**: `Filter`, `Sort`, `Jump` und `Dotfiles` ändern die Projektion der sichtbaren Liste. Der Filterprompt besitzt weiter den Tagged-only-Schalter auf `Tab`.
+* **Listensteuerung**: `Filter`, `Sort`, `Jump` und `Dotfiles` ändern die Projektion der sichtbaren Liste. Der Filterprompt besitzt weiter den Tagged-only-Schalter auf `Tab`. Im Sortiermenü schaltet `I` die Beachtung der Groß- und Kleinschreibung um, `O` wechselt die Sortierrichtung. `SORT_CASE_SENSITIVE=1` aktiviert die Beachtung der Groß- und Kleinschreibung für neu eingelesene Volumes.
 * **Metadaten und Erzeugung**: `Attributes`, `Rename`, `Delete` und `New File` ändern Dateistatus. `Log` öffnet `Log Path:` mit dem gewählten Pfad und akzeptiert nur Verzeichnisse und erkannte Archivdateien.
 * **Export und Shell-Handoff**: `Output`, `Pipe`, `Execute` und `Archive` exportieren die aktuelle Datei oder den markierten Satz. `Execute` expandiert `{}` für eine Datei; `C-x` wiederholt den Befehl pro markierter Datei.
 * **Oberflächenwechsel**: `Compare`, `Search tagged`, `Volume` und `Quit` verzweigen in andere Arbeitsabläufe.

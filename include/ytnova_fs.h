@@ -11,6 +11,7 @@
 
 #define UNSUPPORTED_FORMAT_ERROR -2
 #define ARCHIVE_DESTINATION_CHANGED -3
+#define ARCHIVE_MEMBER_EXISTS -4
 
 #define ARCHIVE_CAP_BROWSE (1U << 0)
 #define ARCHIVE_CAP_COPY_OUT (1U << 1)
@@ -95,6 +96,12 @@ extern int TryInsertArchiveDirEntry(ViewContext *ctx, DirEntry *tree, const char
                                     const struct stat *stat, Statistic *s);
 extern void MinimizeArchiveTree(DirEntry **tree_ptr, Statistic *s);
 
+typedef enum {
+  ARCHIVE_REPLACE_FILE,
+  ARCHIVE_REPLACE_DIRECTORY,
+  ARCHIVE_ADD_NEW_FILE
+} ArchiveAddMode;
+
 #ifdef HAVE_LIBARCHIVE
 typedef enum {
   ARCHIVE_ENTRY_CANCELLED = -2,
@@ -105,6 +112,9 @@ typedef enum {
 extern ArchiveEntryStatus Archive_ProbeEntry(
     const char *archive_path, const char *member_path, struct stat *metadata,
     ArchiveProgressCallback cb, void *user_data);
+typedef void (*ArchiveMemberVisitor)(const char *path, void *data);
+extern int Archive_VisitMembers(const char *archive_path, ArchiveMemberVisitor visit,
+                                void *data, ArchiveProgressCallback cb, void *user_data);
 extern int Archive_Rewrite(char *archive_path, RewriteCallback rw_cb,
                            void *rw_data, ArchiveProgressCallback cb,
                            void *user_data);
@@ -124,9 +134,8 @@ extern int Archive_CreateChecked(
 extern int Archive_DeleteEntry(char *archive_path, char *file_path,
                                ArchiveProgressCallback cb, void *user_data);
 extern int Archive_AddFile(char *archive_path, const char *src_path,
-                           const char *dest_name,
-                           BOOL is_dir, ArchiveProgressCallback cb,
-                           void *user_data);
+                           const char *dest_name, ArchiveAddMode mode,
+                           ArchiveProgressCallback cb, void *user_data);
 extern int Archive_RenameEntry(char *archive_path, char *old_path,
                                const char *new_name, ArchiveProgressCallback cb,
                                void *user_data);

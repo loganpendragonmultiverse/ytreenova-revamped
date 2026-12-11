@@ -1,8 +1,10 @@
+import pytest
+
 from tui_harness import YtreeNovaTUI
 from ytnova_keys import Keys
 
 
-def start_batch(tui, pattern):
+def submit_batch(tui, pattern):
     assert tui.wait_for_text("alpha.log")
     assert tui.send_and_wait_for_condition(
         Keys.ENTER, lambda rows: any("J compare" in row for row in rows)
@@ -12,6 +14,10 @@ def start_batch(tui, pattern):
         "\x12", lambda rows: any("RENAME TAGGED FILES TO:" in row for row in rows)
     )
     tui.send_keystroke(pattern + Keys.ENTER)
+
+
+def start_batch(tui, pattern):
+    submit_batch(tui, pattern)
     assert tui.wait_for_text("Batch rename preview")
 
 
@@ -79,3 +85,51 @@ def test_tagged_rename_ascii_case_pattern_preserves_contents(tmp_path, ytnova_bi
     for leaf in ("alpha", "beta", "gamma"):
         assert (tmp_path / f"{leaf}.LOG".upper()).read_text(encoding="utf-8") == leaf
         assert not (tmp_path / f"{leaf}.log").exists()
+
+
+@pytest.mark.parametrize(("pattern", "expected"), [
+    ("@replace:a:zz", ("zzlphzz.log", "betzz.log", "gzzmmzz.log")),
+    ("@replace:.log:", ("alpha", "beta", "gamma")),
+    ("@keep:^[a-z]+", ("alpha", "beta", "gamma")),
+    ("@remove:[ae]", ("lpha.log", "bta.log", "gmma.log")),
+])
+def test_tagged_rename_rules_preview_then_apply(tmp_path, ytnova_binary, pattern, expected):
+    make_sources(tmp_path)
+    first, *_ = expected
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
+    try:
+        start_batch(tui, pattern)
+        assert any(
+            "To" in row and first in row for row in tui.get_screen_dump()
+        ), "\n".join(tui.get_screen_dump())
+        assert (tmp_path / "alpha.log").is_file()
+        assert not (tmp_path / first).exists()
+        assert tui.send_and_wait_for_condition(
+            "a", lambda rows: any("3 applied" in row for row in rows)
+        )
+    finally:
+        tui.quit()
+    for name, original in zip(expected, ("alpha", "beta", "gamma")):
+        assert (tmp_path / name).read_text(encoding="utf-8") == original
+        assert not (tmp_path / f"{original}.log").exists()
+
+
+@pytest.mark.parametrize(("pattern", "status"), [
+    ("@replace::x", "Use @replace"),
+    ("@keep:[", "Invalid rename expression"),
+    ("@remove:Z+", "3 skipped"),
+    ("@remove:^", "3 skipped"),
+])
+def test_tagged_rename_rejects_invalid_rules_or_skips_empty_matches(
+    tmp_path, ytnova_binary, pattern, status
+):
+    make_sources(tmp_path)
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
+    try:
+        submit_batch(tui, pattern)
+        assert tui.wait_for_text(status)
+    finally:
+        tui.quit()
+    assert sorted(path.name for path in tmp_path.iterdir() if path.is_file()) == [
+        "alpha.log", "beta.log", "gamma.log",
+    ]

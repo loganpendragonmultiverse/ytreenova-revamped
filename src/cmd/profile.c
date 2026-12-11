@@ -60,6 +60,7 @@ static Profile profile[] = {
     {"AUTO_REFRESH", DEFAULT_AUTO_REFRESH, NULL, NULL},
     {"BUNZIP", DEFAULT_BUNZIP, NULL, NULL},
     {"CAT", DEFAULT_CAT, NULL, NULL},
+    {"COMPARE_REMEMBER_OPTIONS", "0", NULL, NULL},
     {"CONFIRMQUIT", DEFAULT_CONFIRMQUIT, NULL, NULL},
     {"DIR1", DEFAULT_DIR1, NULL, NULL},
     {"DIR2", DEFAULT_DIR2, NULL, NULL},
@@ -82,9 +83,11 @@ static Profile profile[] = {
     {"MELD", DEFAULT_MELD, NULL, NULL},
     {"NUMBERSEP", DEFAULT_NUMBERSEP, NULL, NULL},
     {"PAGER", DEFAULT_PAGER, "PAGER", NULL},
+    {"PATH_BREADCRUMBS", "0", NULL, NULL},
     {"SEARCHCOMMAND", DEFAULT_SEARCHCOMMAND, NULL, NULL},
     {"SEPARATE_DIR_FILE_VIEWS", DEFAULT_SEPARATE_DIR_FILE_VIEWS, NULL, NULL},
     {"SMALLWINDOWSKIP", DEFAULT_SMALLWINDOWSKIP, NULL, NULL},
+    {"SORT_CASE_SENSITIVE", "0", NULL, NULL},
     {"SPLIT_HEADER_PATHS", "active", NULL, NULL},
     {"TAGGEDVIEWER", DEFAULT_TAGGEDVIEWER, NULL, NULL},
     {"THEME", "quiet-blue", NULL, NULL},
@@ -688,6 +691,10 @@ static BOOL ValidateProfileGlobalValue(const char *name, const char *value,
   if (!strcmp(name, "HIGHLIGHT_FULL_LINE"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
   if (!strcmp(name, "LISTJUMPSEARCH"))
+    return ValidateProfileBooleanValue(name, value, detail, detail_size);
+  if (!strcmp(name, "COMPARE_REMEMBER_OPTIONS") ||
+      !strcmp(name, "PATH_BREADCRUMBS") ||
+      !strcmp(name, "SORT_CASE_SENSITIVE"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
   if (!strcmp(name, "SEPARATE_DIR_FILE_VIEWS"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);

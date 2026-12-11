@@ -10,6 +10,7 @@
 
 #include "ytnova_appstate_render.h"
 #include "ytnova_cmd.h"
+#include "ytnova_fs.h"
 #include "ytnova_ui.h"
 #include <ctype.h>  /* For isalnum */
 #include <stdlib.h> /* For getenv */
@@ -225,7 +226,8 @@ static void PromptSessionResolveHints(
     session->hints = hints_override;
     session->hint_count = hints_override_count;
   } else if (session->browse_file_parent || session->history_type == HST_LOG ||
-             session->history_type == HST_PATH) {
+             session->history_type == HST_PATH ||
+             session->history_type == HST_SYNC_DESTINATION) {
     session->hints = read_string_path_hint_commands;
     session->hint_count = sizeof(read_string_path_hint_commands) /
                           sizeof(read_string_path_hint_commands[0]);
@@ -474,6 +476,68 @@ static BOOL PromptSessionHandleDeletionKey(PromptSession *session) {
   }
 }
 
+static BOOL CommandCompletionNeedsQuotes(const char *path) {
+  for (const unsigned char *byte = (const unsigned char *)path; *byte; ++byte) {
+    if (!isalnum(*byte) && !strchr("/._-+@", *byte))
+      return TRUE;
+  }
+  return FALSE;
+}
+
+static BOOL PromptSessionApplyCommandMatch(PromptSession *session,
+                                           size_t start, size_t end,
+                                           const char *typed, const char *match) {
+  char quoted[COMMAND_LINE_LENGTH + 1];
+  const char *replacement = match;
+  size_t suffix = strlen(session->buffer + end);
+  size_t size;
+
+  /* Template expansion runs before the shell and must not see placeholders
+   * accidentally introduced by completing a literal filesystem name. */
+  if (strstr(match, "{}") || strstr(match, "%s") ||
+      strpbrk(match, "\r\n\t\033"))
+    return FALSE;
+  if (CommandCompletionNeedsQuotes(match)) {
+    if (!Path_ShellQuote(match, quoted, sizeof(quoted)))
+      return FALSE;
+    replacement = quoted;
+  }
+  size = strlen(replacement);
+  if (start + size + suffix >= (size_t)session->max_len)
+    return FALSE;
+  memmove(session->buffer + start + size, session->buffer + end, suffix + 1);
+  memcpy(session->buffer + start, replacement, size);
+  session->p += StrVisualLength(replacement) - StrVisualLength(typed);
+  return TRUE;
+}
+
+static BOOL PromptSessionCompleteCommandArgument(PromptSession *session) {
+  char token[PATH_LENGTH + 1];
+  size_t cursor = VisualPositionToBytePosition(session->buffer, session->p);
+  size_t start = cursor;
+  size_t end = cursor;
+  char *match;
+
+  /* Use the existing whole-field behavior for compound or quoted commands. */
+  if (strpbrk(session->buffer, "\\'\"`$|&;<>#()"))
+    return FALSE;
+  while (start > 0 && !isspace((unsigned char)session->buffer[start - 1]))
+    --start;
+  if (cursor == start || cursor - start > PATH_LENGTH ||
+      session->buffer[start] == '-')
+    return TRUE;
+  while (session->buffer[end] && !isspace((unsigned char)session->buffer[end]))
+    ++end;
+
+  memcpy(token, session->buffer + start, cursor - start);
+  token[cursor - start] = '\0';
+  match = GetMatches(session->ctx, token, FALSE);
+  if (match && !PromptSessionApplyCommandMatch(session, start, end, token, match))
+    UI_Beep(session->ctx, FALSE);
+  free(match);
+  return TRUE;
+}
+
 static BOOL PromptSessionHandleHistoryKey(PromptSession *session) {
   switch (session->ch) {
   case 'P' & 0x1F:
@@ -495,6 +559,9 @@ static BOOL PromptSessionHandleHistoryKey(PromptSession *session) {
       session->accept_special_term = TRUE;
       return TRUE;
     }
+    if ((session->history_type == HST_EXEC || session->history_type == HST_PIPE) &&
+        PromptSessionCompleteCommandArgument(session))
+      return TRUE;
     {
       char *match = GetMatches(session->ctx, session->buffer,
                                session->history_type == HST_LOG);
@@ -533,7 +600,8 @@ static BOOL PromptSessionHandleActionKey(PromptSession *session) {
 #endif
   case 'F' & 0x1f:
     if (session->browse_file_parent || session->history_type == HST_LOG ||
-        session->history_type == HST_PATH) {
+        session->history_type == HST_PATH ||
+             session->history_type == HST_SYNC_DESTINATION) {
       char path[PATH_LENGTH + 1];
 
       if (KeyF2Get(session->ctx, session->panel, path) == 0) {
@@ -833,7 +901,8 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
     UI_Dialog_Close(ctx, win);
   }
 
-  if (session.ch == CR && buffer[0] != '\0') {
+  if (session.ch == CR && buffer[0] != '\0' &&
+      (options == NULL || !options->suppress_history_record)) {
     InsHistory(ctx, buffer, history_type);
   }
 

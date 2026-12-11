@@ -731,23 +731,30 @@ int Archive_DeleteEntry(char *archive_path, char *file_path,
                          user_data);
 }
 
-/* Callback: Add (Skip collision) */
-static int cb_add_skip(struct archive *r, struct archive *w,
-                       struct archive_entry *entry, void *user_data) {
-  const char *dest_name = (const char *)user_data;
-  const char *curr = archive_entry_pathname(entry);
+typedef struct {
+  const char *path;
+  BOOL require_absent;
+  BOOL collision;
+} ArchiveAddContext;
+
+static int cb_add_entry(struct archive *r, struct archive *w,
+                        struct archive_entry *entry, void *user_data) {
+  ArchiveAddContext *add = user_data;
+  const char *stored = archive_entry_pathname(entry);
+  size_t length = strlen(add->path);
   (void)r;
   (void)w;
 
-  if (strcmp(curr, dest_name) == 0)
-    return AR_SKIP;
-  const char *norm = curr;
-  if (norm[0] == '.' && norm[1] == '/')
-    norm += 2;
-  if (strcmp(norm, dest_name) == 0)
-    return AR_SKIP;
-
-  return AR_KEEP;
+  if (!stored)
+    return AR_ABORT;
+  if (stored[0] == '.' && stored[1] == '/')
+    stored += 2;
+  add->collision = strcmp(stored, add->path) == 0;
+  if (!add->require_absent)
+    return add->collision ? AR_SKIP : AR_KEEP;
+  if (strncmp(stored, add->path, length) == 0 && stored[length] == '/')
+    add->collision = TRUE;
+  return add->collision ? AR_ABORT : AR_KEEP;
 }
 
 static int ArchiveWriteFilesystemEntry(struct archive *writer,
@@ -823,7 +830,7 @@ static int ArchiveWriteFilesystemEntry(struct archive *writer,
 }
 
 int Archive_AddFile(char *archive_path, const char *src_path,
-                    const char *dest_name, BOOL is_dir,
+                    const char *dest_name, ArchiveAddMode mode,
                     ArchiveProgressCallback cb, void *user_data) {
   struct archive *a_in = NULL, *a_out = NULL;
   struct stat st;
@@ -831,6 +838,7 @@ int Archive_AddFile(char *archive_path, const char *src_path,
   int fd_tmp = -1;
   int success;
   char canonical_path[PATH_LENGTH];
+  ArchiveAddContext add = {canonical_path, mode == ARCHIVE_ADD_NEW_FILE, FALSE};
 
   if (!(Archive_ProbeCapabilities(archive_path) & ARCHIVE_CAP_ADD)) {
     REPORT_ERROR(cb, user_data, "Archive does not support adding entries");
@@ -845,21 +853,35 @@ int Archive_AddFile(char *archive_path, const char *src_path,
     return -1;
   }
 
-  success = process_rewrite_loop(a_in, a_out, cb_add_skip, canonical_path, cb,
+  success = process_rewrite_loop(a_in, a_out, cb_add_entry, &add, cb,
                                  user_data, &fd_tmp);
   if (success &&
-      ArchiveWriteFilesystemEntry(a_out, src_path, canonical_path, is_dir, cb,
-                                  user_data) != 0) {
+      ArchiveWriteFilesystemEntry(a_out, src_path, canonical_path,
+                                  mode == ARCHIVE_REPLACE_DIRECTORY, cb, user_data) != 0) {
     REPORT_ERROR(cb, user_data, "Error writing new archive entry");
     success = 0;
   }
 
   archive_read_free(a_in);
-  archive_write_close(a_out);
+  if (archive_write_close(a_out) != ARCHIVE_OK)
+    success = 0;
   archive_write_free(a_out);
-  close(fd_tmp);
+  if (success && add.require_absent && fchmod(fd_tmp, st.st_mode) != 0)
+    success = 0;
+  if (close(fd_tmp) != 0)
+    success = 0;
 
-  return finalize_rewrite(archive_path, tmp_path, &st, success, cb, user_data);
+  if (!add.require_absent)
+    return finalize_rewrite(archive_path, tmp_path, &st, success, cb, user_data);
+  if (success) {
+    int result = publish_archive_stage(tmp_path, archive_path, &st);
+    if (result == 0)
+      return 0;
+    unlink(tmp_path);
+    return result;
+  }
+  unlink(tmp_path);
+  return add.collision ? ARCHIVE_MEMBER_EXISTS : -1;
 }
 
 /* Callback for Renaming */
@@ -1172,7 +1194,7 @@ int Archive_DeleteEntry(char *archive_path, char *file_path,
   return -1;
 }
 int Archive_AddFile(char *archive_path, const char *src_path,
-                    const char *dest_name, BOOL is_dir,
+                    const char *dest_name, ArchiveAddMode mode,
                     ArchiveProgressCallback cb, void *user_data) {
   return -1;
 }

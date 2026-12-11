@@ -200,6 +200,8 @@ First choose the replacement name or wildcard rename pattern.
 Then choose the destination directory.
 The split stays intentional because name/pattern and destination are separate decisions.
 Merging them would hide meaning instead of removing friction.
+Set `COMPARE_REMEMBER_OPTIONS=1` to retain the last accepted directory compare scope, basis and result tag. Each run still asks for a target.
+
 Overwrite conflicts compare size/time so you can judge newer/older and bigger/smaller.
 
 #### Target forms
@@ -217,7 +219,7 @@ Archive-backed copy/move keeps the same destination model even when extraction o
 Only real safety prompts may follow the name and destination prompts, such as overwrite/replace conflicts or creating a missing destination directory.
 Overwrite/replace conflicts show source and destination size/time facts when available so you can see whether the destination is newer/older or bigger/smaller before answering.
 These facts describe the original files or archive members. `Y` replaces one file, `N` skips it, `A` replaces all conflicts in the current batch, and `Q` or `Esc` aborts. `J` compares the exact pending pair and returns to the same unresolved decision, preserving names and tagged selection.
-For regular filesystem Copy and Move conflicts, `G` suggests an editable alternate name such as `name.1.ext`. The existing file keeps its name. Esc returns to the conflict. This action needs hard-link support in the destination filesystem.
+For supported regular-file Copy and Move conflicts, `G` suggests an editable alternate name such as `name.1.ext`. The existing file keeps its name. Esc returns to the conflict. Filesystem destinations require hard-link support. Writable archive destinations check the new basename inside the same member directory before publishing the updated archive.
 Directory copy/move starts after the destination is accepted; there is no extra copy-now or move-now confirmation.
 
 ## topic:vi-keys
@@ -303,7 +305,7 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 #### Directory navigation
 
 * **Enter / Right / Left**: `Enter` opens the file window and finishes logging when the selected directory is not expanded yet. `Right` expands first and then descends. `Left` collapses the current node or climbs to its parent.
-* **Backslash**: Jump directly to the parent in the filesystem tree. Set `TREE_SORT=descending` in the profile for reverse sibling order in the tree and directory picker.
+* **Backslash**: Jump directly to the parent in the filesystem tree. Set `TREE_SORT=descending` in the profile for reverse sibling order in the tree and directory picker. Set `PATH_BREADCRUMBS=1` to show path components separately in the header, including when both split-panel paths are shown.
 * **Logging controls**: `+` logs or reveals one level without moving. `*` expands recursively. `-` collapses the branch, and a second `-` on a collapsed logged node releases it back to an unlogged state.
 * **Tree ownership**: Directory Mode owns branch shape and logged-tree coverage. File lists, Showall, and Global only project files from the tree you have already logged.
 
@@ -313,7 +315,7 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 * **Filesystem changes**: `Attributes`, `Rename`, `Delete`, `Makedir`, and `New File` change metadata or create/remove entries. `Log` adds or reloads a logged root.
 * **Working-set control**: `Tag`, `Untag`, and `I` / `Invert Tags` define the set that later bulk commands consume. `I` flips tags only on filter-matching visible files in the selected directory.
 * **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command. For a single directory, `Archive` suggests an editable `directory.tar` filename.
-* **Sync and Pathcopy**. `Y` previews a one-way directory update to an existing local destination using optional rsync. Review the plan and press Enter to apply or Esc to cancel. The directories must be distinct and neither can contain the other. Destination-only files stay in place. `Ctrl+Y` copies the directory with its path relative to the logged root.
+* **Sync and Pathcopy**. `Y` previews a one-way directory update to an existing local destination using optional rsync. Review the plan and press Enter to apply or Esc to cancel. The directories must be distinct and neither can contain the other. Press Up in the destination prompt to recall a recent path and P in the history list to pin it. Destination-only files stay in place. `Ctrl+Y` copies the directory with its path relative to the logged root.
 * **Cross-surface actions**: `Compare` hands off to the compare flow, `Execute` runs a shell command with the current path, `Volume` switches logged volumes, `Dotfiles` toggles hidden entries, and `Quit` leaves ytnova.
 
 ## topic:file
@@ -341,9 +343,9 @@ It owns file navigation, file-scoped commands, tagged actions, and export entry 
   for both `V` (View) and `Ctrl+V` (View tagged). This setting takes precedence
   over `PAGER` and `TAGGEDVIEWER` for those commands.
 * **Transfer**: `Copy`, `Move`, and `Pathcopy` operate on the selected file. `Copy tagged` and `Move tagged` apply the same target rules to the tagged set.
-* **Tagged rename**. `Ctrl+R` previews changes to regular files on Linux when atomic no-replace is available. Use the usual wildcard pattern, `@number:item-#.*` for numbering, or `@lower:*` and `@upper:*` for ASCII case changes. Press Y to apply, N to skip, A to apply the remaining changes, or Esc to stop.
+* **Tagged rename**. `Ctrl+R` previews changes to regular files on Linux and supported FreeBSD systems when native atomic no-replace is available. Use the usual wildcard pattern, `@number:item-#.*` for numbering, or `@lower:*` and `@upper:*` for ASCII case changes. Use `@replace:old:new` for literal replacement, `@keep:regex` to keep the first nonempty POSIX extended regex match, or `@remove:regex` to remove it. Unmatched filenames stay unchanged. Press Y to apply, N to skip, A to apply the remaining changes, or Esc to stop.
 * **Working-set control**: `Tag`, `Untag`, `Tag all`, `Untag all`, and `I` / `Invert Tags` build or clear the set that later bulk commands consume. `I` flips tags only on matching visible files in the active list; Showall and Global limit it to their current result sets.
-* **List control**: `Filter`, `Sort`, `Jump`, and `Dotfiles` change how the current file list is projected. The filter prompt still owns the tagged-only scope toggle on `Tab`.
+* **List control**: `Filter`, `Sort`, `Jump`, and `Dotfiles` change how the current file list is projected. The filter prompt still owns the tagged-only scope toggle on `Tab`. In the Sort prompt, use `I` to switch whether case matters and `O` to switch direction. Set `SORT_CASE_SENSITIVE=1` for case-sensitive sorting on newly logged volumes.
 * **Metadata and creation**: `Attributes`, `Rename`, `Delete`, and `New File` edit file state. `Log` opens `Log Path:` prefilled with the selected path; it accepts directories and recognized archive files only.
 * **Output and shell handoff**: `Output`, `Pipe`, `Execute`, and `Archive` export the current file or tagged set. `Execute` expands the prefilled `{}` path, and `Ctrl+X` reruns the command once per tagged file.
 * **Cross-surface actions**: `Compare` enters the compare flow, `Search tagged` narrows the tagged set by content, `Volume` switches logged volumes, and `Quit` exits ytnova.
@@ -613,7 +615,7 @@ contexts: prompt.create-archive
 
 #### Overview
 
-Create archive builds a new archive from the tagged set first, or from the current selection when nothing is tagged.
+Create archive builds a new archive from the tagged set first, or from the current selection when nothing is tagged. In a split filesystem tree, press B at the recursion prompt to archive both selected directories recursively. Their members keep paths relative to the common ancestor.
 Archive format support depends on the chosen suffix.
 
 #### Archive creation rules

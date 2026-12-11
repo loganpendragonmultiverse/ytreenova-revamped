@@ -949,3 +949,45 @@ def test_compare_help_close_with_f1_and_esc_returns_to_same_prompt(
     tui.send_keystroke(Keys.ESC, wait=0.2)
     _assert_no_footer_artifacts(tui)
     tui.quit()
+
+
+
+def test_directory_compare_recalls_accepted_options_after_restart(ytnova_binary, tmp_path):
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    source.mkdir()
+    target.mkdir()
+    (source / "item.txt").write_text("source")
+    (target / "item.txt").write_text("target")
+    profile = tmp_path / "settings"
+    profile.write_text("[GLOBAL]\nCONFIRMQUIT=0\nCOMPARE_REMEMBER_OPTIONS=1\n")
+    launch = {"executable": ytnova_binary, "cwd": str(source),
+              "args": ["-p", str(profile), "-h", str(tmp_path / "history")]}
+
+    tui = YtreeNovaTUI(**launch)
+    try:
+        assert tui.wait_for_text("item.txt")
+        _open_directory_compare_prompt(tui)
+        _cycle_directory_compare_scope(tui)
+        _cycle_directory_compare_basis(tui)
+        _cycle_directory_compare_tag(tui)
+        assert tui.wait_for_text("logged tree | size |")
+        selected_options = next(line.partition("[")[2].partition("]")[0]
+                                for line in tui.get_screen_dump()
+                                if "COMPARE TARGET [" in line)
+        assert tui.send_and_wait_for_condition(
+            Keys.CTRL_U + str(target) + Keys.ENTER,
+            lambda lines: any("Tagged" in line and "basis" in line for line in lines),
+        )
+        tui.send_keystroke(Keys.QUIT)
+        assert tui.wait_for_exit()
+    finally:
+        tui.quit()
+
+    reopened = YtreeNovaTUI(**launch)
+    try:
+        assert reopened.wait_for_text("item.txt")
+        _open_directory_compare_prompt(reopened)
+        assert reopened.wait_for_text(selected_options)
+    finally:
+        reopened.quit()
