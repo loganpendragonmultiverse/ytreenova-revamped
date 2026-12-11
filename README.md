@@ -7,6 +7,7 @@ Before opening an issue or suggesting a feature, please check [BUGS.md](docs/BUG
 ## Quick links
 
 - [CHANGELOG.md](CHANGELOG.md) — Forge release history
+- [Release scope](docs/RELEASE_SCOPE.md) — what 2.7.0 includes and what remains
 - [USAGE.md](docs/USAGE.md) — user guide and key reference
 - [quickstart.md](docs/quickstart.md) — developer setup
 - [CONTRIBUTING.md](docs/CONTRIBUTING.md) — contribution guidelines
@@ -41,12 +42,14 @@ Quality claims are backed by repository-visible gates and documentation:
 
 *   **Classic XTree Interface:** Directory Tree + File List layout.
 *   **Split Screen Mode (F8):** Manage two independent file panels side-by-side. Press Shift+F8 to swap their positions.
-*   **File Preview (F7):** Instant view of file contents without launching external tools.
+*   **File Preview (F7):** Preview files in either panel, with independent targets and scrolling in split mode.
+*   **Read-only Comparison (J):** Inspect aligned text changes, jump between changes, and use wide side-by-side or narrow stacked layouts. The configured external comparison command remains available.
+*   **Contextual Help (F1):** Main directory, file and archive topics show the active bindings for modeled actions.
 *   **Multi-Volume Support:** Log multiple drives or archives simultaneously and switch instantly.
 *   **Archive Handling:** Read archives and, where supported, write/update archive contents via `libarchive`.
 *   **Advanced Filtering:** Filter by RegEx, Attribute, Date, and Size.
 *   **Configurable Color Themes:** Customize UI colors to match workflow preferences.
-*   **Modern Architecture:** Clean C99, strict context-passing design — no global mutable state. See [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+*   **Modern Architecture:** C99 with explicit context passing for pane and session state. See [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 *   **Auto-Refresh:** Inotify integration for live directory updates.
 *   **External Viewers:** Associate specific file extensions with external programs (images, PDFs, etc.).
 *   **User Commands:** Bind keys to custom shell commands/scripts for infinite extensibility.
@@ -82,15 +85,24 @@ sudo make uninstall
 
 *Note: Developers can compile with AddressSanitizer enabled by running `make DEBUG=1`.*
 
-## Compiles and Runs On
+## Platform verification
 
-> **Note on Development:**
-> YtreeNova is developed using **VScodium** with the **Codex extension**, targeting **WSL Ubuntu 24.04.4 LTS** and **GCC 13.3.0**.
+Linux is the release-validation target for 2.7.0. Build and stage the source with the dependencies above; [packaging guidance](docs/PACKAGING.md) explains `PREFIX`, `DESTDIR` and runtime data paths.
 
-**Verified Platforms (via WSL):**
-- Arch Linux, GCC 16.1.1
-- Fedora Linux 45 (WSL Prerelease), GCC 16.1.1
-- Ubuntu 26.04 LTS, GCC 15.2.0
+A FreeBSD 15.1 guest passed a clean build, staged installation and 41 selected core entrypoint tests on the preceding matching core source. The final help and release composition has not completed native FreeBSD verification. OmniOS/illumos verification remains incomplete. These results do not establish native binary packages, all-BSD support or distribution acceptance.
+
+<details>
+<summary>Earlier development and build reports</summary>
+
+The project previously recorded VScodium/Codex development on WSL Ubuntu 24.04.4 LTS with GCC 13.3.0, and WSL build reports for Arch Linux (GCC 16.1.1), Fedora Linux 45 prerelease (GCC 16.1.1), and Ubuntu 26.04 LTS (GCC 15.2.0). These reports are retained as history; they do not validate the 2.7.0 release composition.
+
+</details>
+
+## Known limitations
+
+- A terminal negotiation reply arriving after the protocol fallback can be treated as Escape and cancel initial directory logging. This inherited startup issue is reproduced on Linux and matters for delayed or remote terminal responses; its frequency across terminals is not established. No file mutation was observed in the reproducer.
+- Final native BSD/illumos release verification and native distribution packaging are not complete. This release provides source, not a verified native package.
+- Generated conflict names, complete watcher/cross-volume restoration, gitignore integration, bounded F7 helper preparation, and the remaining interface and batch workflows are unfinished. See the [itemized handoff](docs/RELEASE_SCOPE.md).
 
 ## Documentation Guide
 
@@ -118,7 +130,7 @@ ytreenova/
 
 ## Reporting Issues
 
-If you find anything amiss, you can report it using [GitHub Issues](https://github.com/robkam/ytreenova/issues).
+If you find anything amiss, you can report it using [GitHub Issues](https://github.com/loganpendragonmultiverse/ytreenova-revamped/issues).
 
 For security-sensitive bugs, report privately via [SECURITY.md](SECURITY.md).
 

@@ -443,12 +443,11 @@ static BOOL ResolveHelpKeySlot(const RuntimeHelpPopupState *state,
   UICommandStripCommand command = {
       UI_COMMAND_LAYOUT_KEY_PREFIX, "", NULL, NULL, NULL};
   char default_key[COMMAND_PRESENTATION_SHOWN_LENGTH];
-  size_t index;
   size_t length;
 
   key_text[0] = '\0';
   if (HelpSlotUsesInvokingBindings(state, slot)) {
-    for (index = 0; index < state->label_override_count; ++index) {
+    for (size_t index = 0; index < state->label_override_count; ++index) {
       const UIHelpLabelOverride *binding = &state->label_overrides[index];
 
       if (binding->action_id != NULL &&
@@ -481,12 +480,11 @@ static BOOL AppendHelpKeySlot(const RuntimeHelpPopupState *state,
                               size_t *offset) {
   RuntimeHelpKeySlot slot;
   char key_text[COMMAND_PRESENTATION_SHOWN_LENGTH + sizeof("Ctrl+")];
-  size_t length;
 
   if (!ParseHelpKeySlot(*source, &slot))
     return FALSE;
   if (ResolveHelpKeySlot(state, &slot, key_text, sizeof(key_text))) {
-    length = strlen(key_text);
+    const size_t length = strlen(key_text);
     if (length < sizeof(line->text) - *offset) {
       memcpy(line->text + *offset, key_text, length);
       *offset += length;
@@ -1006,10 +1004,11 @@ static BOOL HelpLineIsUnavailableCommand(
     return FALSE;
   {
     RuntimeHelpKeySlot slot;
-    char key_text[COMMAND_PRESENTATION_SHOWN_LENGTH + sizeof("Ctrl+")];
 
-    if (ParseHelpKeySlot(line + 1, &slot))
+    if (ParseHelpKeySlot(line + 1, &slot)) {
+      char key_text[COMMAND_PRESENTATION_SHOWN_LENGTH + sizeof("Ctrl+")];
       return !ResolveHelpKeySlot(state, &slot, key_text, sizeof(key_text));
+    }
   }
   label_start = line + 1;
   label_end = strchr(label_start, '`');

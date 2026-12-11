@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.7.0
+
+- Compare text files with the built-in, read-only `J` view. See aligned changes, jump between them, and use side-by-side or stacked layouts as the terminal width changes. Keep the configured external comparison command when it is needed.
+- Use F7 previews in both F8 panels, with each panel keeping its own file, scroll position, refresh state and focus. Keep Shift+F8 panel swapping.
+- Keep pane selection and tags anchored during current-volume relogging and restore the frame after file operations.
+- Keep move sources when an overwrite is skipped or canceled. Compare pending overwrite endpoints and update accepted archive replacements without duplicating cached members.
+- Show the active action keys in contextual F1 help for the directory, file and archive views. Keep English and German help slots together, use consistent Ctrl notation, and fit translated command labels by terminal width.
+- Install translation catalogs in the correct language directory. Source uninstall removes its own assets and preserves unrelated presets and catalogs.
+- Strengthen terminal regression capture and wait for the actual view or picker state before checking it.
+
+See [release scope and unfinished work](docs/RELEASE_SCOPE.md) for the remaining items and [known limitations](README.md#known-limitations) for platform and startup qualifications. No native binary or distribution package is included.
+
 ## 2.0.0
 
 - Swap split-panel positions with Shift+F8 while keeping focus, selection, and filters with their panels.

@@ -293,7 +293,11 @@ occurred. An initial server-private temporary directory was unsuitable for the
 file-transfer API; no source was written there. Protected main and existing
 PR/release remain unchanged.
 
-### Remaining release inventory
+### Historical release inventory before later integration
+
+This historical table is superseded by the later composition evidence and the
+current [release scope](../RELEASE_SCOPE.md). It is retained as a checkpoint, not
+a current feature-status summary.
 
 | Family | Composed baseline | Concrete open gates |
 | --- | --- | --- |
@@ -497,3 +501,50 @@ Release authorization now covers a bounded verified v2.7.0 scope, with unfinishe
 roadmap work handed off instead of made a prerequisite for this release.
 Previously blocked operations remain untouched. Protected CI, human approval,
 release artifacts and matching public Forge verification remain mandatory.
+
+## Verified-scope release preparation
+
+The final currently underway help unit was integrated as `97de032` after its
+independent audit, 119 touched-family checks, 31 final checks, generated drift,
+code quality and six installed-command checks passed. It resolves 78 modeled
+action/context pairs; fixed controls outside that model remain authored.
+
+Version 2.7.0 is prepared in Make/runtime metadata and the German catalog header.
+README and CHANGELOG are included in the same candidate source as the code;
+Forge must read them from the eventual release tag, not default-branch HEAD.
+The current public tag was verified unused before preparation. Current scope
+and the original eight-part handoff are recorded in `../RELEASE_SCOPE.md`.
+
+The composed clean PREFIX=/usr build and actual staged install passed, reporting
+`ytnova 2.7.0 (December 2026)`, with eight assets and no task SDK RPATH/RUNPATH.
+Fifty-two focused help/picker/CLI checks passed. The new generator's command-table
+input was initially absent from six recipe fixtures; fixture closure copies the
+canonical table and explicitly retains their existing stub-only compilation
+scope. All nine packaging/shadow fixtures then passed in 2.07 seconds. Actual
+application compilation and installation remain separate evidence, not those
+stub fixtures. Code quality and unsafe-API enforcement passed; all 54 file/archive
+integrity checks passed in 71.91 seconds. Receipts:
+`/tmp/ytnova-v270-{build,install,focused,packaging-fixture-green,security}.log`
+and `/tmp/ytnova-v270-stage-manifest.json`.
+
+The notification formatting candidate is isolated at `97749b2`, outside this
+release, pending its test-contract reconciliation. The Debian-style readiness
+packet is isolated at `0bf6bed`, without invented shipping metadata or dependency
+claims. The late-terminal-reply startup issue is inherited and assessed as a
+medium availability limitation, including on Linux; it is documented rather
+than represented as fixed. FreeBSD's previous selected-core evidence remains
+preserved, and OmniOS remains unverified. No previously blocked operation was
+resumed. No additional feature work is started for this release.
+
+Publication still follows the complete composed/hosted checks, exact protected
+main commit, human maintainer approval, verified source archive/checksum and
+matching Forge directory/information-page rollout. Candidate preparation and
+local proof are not a claim that a public release exists.
+
+The first whole-tree static pass on the help composition found three
+variable-scope declarations. Their scopes were narrowed without changing
+control flow or lifetime ownership. Independent review found no pointer escape
+or behavior change. A fresh clean build produced the byte-identical 2.7.0
+executable (`ed02c6382278a448c1e74a0a0f00a179794a46b64d5d13209ecc8fc8c963e695`);
+all 31 help checks passed in 30.05 seconds and code quality passed. No
+suppression was added. The complete static and hosted gates remain enforced.

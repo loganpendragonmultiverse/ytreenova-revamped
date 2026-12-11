@@ -22,6 +22,8 @@ def staged_package(tmp_path):
     for name in ("generate_help_assets.py", "compile_mo.py"):
         shutil.copy2(repository / "scripts" / name, project / "scripts" / name)
     (project / "src" / "core").mkdir(parents=True)
+    (project / "src" / "cmd").mkdir()
+    shutil.copy2(repository / "src/cmd/commands.c", project / "src/cmd/commands.c")
     (project / "build").mkdir()
     binary = project / "build" / "ytnova"
     binary.write_text("#!/bin/sh\nprintf '%s\\n' fixture-ytnova\n")
@@ -33,7 +35,9 @@ def staged_package(tmp_path):
     environment = os.environ.copy()
     environment.pop("SUDO_USER", None)
     environment["HOME"] = str(home)
-    args = ["make", f"DESTDIR={stage}", f"PREFIX={prefix}"]
+    # The command table is generator data here; this recipe fixture supplies
+    # its own executable and does not compile a partial application.
+    args = ["make", "SRCS=", f"DESTDIR={stage}", f"PREFIX={prefix}"]
 
     def run(target, *, extra_env=None, check=True):
         invocation_env = {**environment, **(extra_env or {})}
