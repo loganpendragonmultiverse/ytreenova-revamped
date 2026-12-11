@@ -10,6 +10,7 @@ import pytest
 
 from helpers_ui import dismiss_archive_unsafe_warnings
 from helpers_ui import footer_lines as _footer_lines
+from helpers_ui import footer_text as _footer_text
 # The activity indicator is in the path header during transfers.
 from tui_harness import YtreeNovaTUI
 from ytnova_keys import Keys
@@ -660,6 +661,27 @@ def test_archive_directory_accepts_suffix_without_recursive_prompt(ytnova_binary
             timeout=5.0,
             description="archive named after the selected leaf directory",
         )
+    finally:
+        tui.quit()
+
+
+def test_archive_recursive_prompt_cancel_restores_tree_footer(ytnova_binary, tmp_path):
+    root = tmp_path / "cancel-recursion"
+    child = root / "child"
+    child.mkdir(parents=True)
+    (child / "source.txt").write_text("payload", encoding="utf-8")
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    try:
+        tui.send_keystroke("Z")
+        assert tui.wait_for_content("Recursive?")
+        tui.send_keystroke(Keys.ESC)
+        assert tui.wait_for_condition(
+            lambda _lines: "dir view" in _footer_text(tui).lower()
+            and "f1 help" in _footer_text(tui),
+            timeout=3.0,
+            description="directory command footer restored after cancel",
+        ), "\n".join(tui.get_screen_dump())
     finally:
         tui.quit()
 

@@ -474,6 +474,7 @@ int UI_GatherArchivePayload(ViewContext *ctx, DirEntry *selected_dir,
         ArchiveDirectoryMayHaveSubdirectories(source_path)) {
       recursive_choice = InputChoiceLiteral(ctx, "Recursive? (Y/n)", "YN\033");
       if (recursive_choice == ESC) {
+        RefreshView(ctx, selected_dir);
         rc = 1;
         goto cleanup;
       }
