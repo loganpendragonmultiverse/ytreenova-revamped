@@ -51,6 +51,7 @@ typedef struct CopyOperation {
   char abs_path[PATH_LENGTH + 1];
   char conflict_src_path[PATH_LENGTH + 1];
   BOOL conflict_src_extracted;
+  BOOL conflict_aborted;
 } CopyOperation;
 
 static int CopyAssignPath(char *dest, size_t dest_size, const char *src) {
@@ -529,6 +530,7 @@ static int CopyHandleConflict(CopyOperation *op) {
     CopyCleanupConflictSourcePath(op);
 
     if (conflict_res == CONFLICT_ABORT) {
+      op->conflict_aborted = TRUE;
       return -1;
     }
     if (conflict_res == CONFLICT_SKIP) {
@@ -643,33 +645,34 @@ static void CopyLinkDestinationEntry(CopyOperation *op, FileEntry *fen_ptr) {
   op->target.dest_dir_entry->file = fen_ptr;
 }
 
-int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
-             char *to_file, DirEntry *dest_dir_entry,
-             const char *to_dir_path, /* absolute path */
-             BOOL path_copy, int *dir_create_mode, int *overwrite_mode,
-             ConflictCallback cb, ChoiceCallback choice_cb) {
+CopyOutcome CopyFileWithOutcome(ViewContext *ctx, const CopyRequest *request) {
+  Statistic *statistic_ptr = request->source_stats;
+  FileEntry *fe_ptr = request->source_file;
+  char *to_file = request->to_file;
+  const char *to_dir_path = request->to_dir_path;
   CopyOperation op;
   FileEntry *fen_ptr;
   long long file_size;
   struct stat stat_struct;
   int replace_result;
-  int result = -1;
+  CopyOutcome result = COPY_OUTCOME_FAILED;
 
   op.ctx = ctx;
   op.source_stats = statistic_ptr;
   op.source_file = fe_ptr;
-  op.target.dest_dir_entry = dest_dir_entry;
+  op.target.dest_dir_entry = request->dest_dir_entry;
   op.target.target_vol = NULL;
   op.target.target_tree = NULL;
   op.target.target_stats = NULL;
   op.to_file = to_file;
-  op.dir_create_mode = dir_create_mode;
-  op.overwrite_mode = overwrite_mode;
-  op.conflict_cb = cb;
-  op.choice_cb = choice_cb;
-  op.path_copy = path_copy;
+  op.dir_create_mode = request->dir_create_mode;
+  op.overwrite_mode = request->overwrite_mode;
+  op.conflict_cb = request->conflict_cb;
+  op.choice_cb = request->choice_cb;
+  op.path_copy = request->path_copy;
   op.conflict_src_path[0] = '\0';
   op.conflict_src_extracted = FALSE;
+  op.conflict_aborted = FALSE;
 
   (void)GetFileNamePath(fe_ptr, op.from_path);
   (void)GetPath(fe_ptr->dir_entry, op.from_dir);
@@ -692,7 +695,7 @@ int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
     return result;
   }
   if (archive_result > 0) {
-    return 0;
+    return COPY_OUTCOME_APPLIED;
   }
 #endif
 
@@ -712,10 +715,11 @@ int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
 
   replace_result = CopyReplaceExistingDestination(&op);
   if (replace_result < 0) {
+    result = op.conflict_aborted ? COPY_OUTCOME_ABORTED : COPY_OUTCOME_FAILED;
     ESCAPE;
   }
   if (replace_result > 0) {
-    result = 0;
+    result = COPY_OUTCOME_SKIPPED;
     ESCAPE;
   }
 
@@ -768,12 +772,26 @@ int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
       (void)GetAvailBytes(&statistic_ptr->disk_space, statistic_ptr);
     }
 
-    result = 0;
+    result = COPY_OUTCOME_APPLIED;
   }
 
 FNC_XIT:
 
   return (result);
+}
+
+int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
+             char *to_file, DirEntry *dest_dir_entry, const char *to_dir_path,
+             BOOL path_copy, int *dir_create_mode, int *overwrite_mode,
+             ConflictCallback cb, ChoiceCallback choice_cb) {
+  CopyRequest request = {
+      .source_stats = statistic_ptr, .source_file = fe_ptr, .to_file = to_file,
+      .dest_dir_entry = dest_dir_entry, .to_dir_path = to_dir_path,
+      .path_copy = path_copy, .dir_create_mode = dir_create_mode,
+      .overwrite_mode = overwrite_mode, .conflict_cb = cb, .choice_cb = choice_cb};
+  CopyOutcome outcome = CopyFileWithOutcome(ctx, &request);
+  return (outcome == COPY_OUTCOME_APPLIED || outcome == COPY_OUTCOME_SKIPPED)
+             ? 0 : -1;
 }
 
 
