@@ -379,8 +379,8 @@ static int SelectExistingLogVolume(ViewContext *ctx, YtreeNovaPanel *panel,
       /* Refresh display */
       if (ctx->hook_display_menu)
         ctx->hook_display_menu(ctx);
-      if (ctx->hook_build_dir_entry_list)
-        ctx->hook_build_dir_entry_list(ctx, panel->vol, &(int){0});
+      if (ctx->hook_build_dir_entry_list && !found_vol->dir_entry_list)
+        ctx->hook_build_dir_entry_list(ctx, found_vol, &(int){0});
       RestorePanelFileSelection(ctx, panel);
       RestorePanelTreeSelection(ctx, panel);
 
