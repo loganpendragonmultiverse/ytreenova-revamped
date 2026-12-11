@@ -170,7 +170,7 @@ static BOOL ApplyFileProjectionToggleSelection(ViewContext *ctx,
 }
 
 BOOL FileInfoHandleDirAction(ViewContext *ctx, YtreeNovaAction action,
-                             DirEntry *dir_entry, const Statistic *s) {
+                             const DirEntry *dir_entry, const Statistic *s) {
   int selection;
 
   if (!ctx || !ctx->active || !dir_entry || !s)

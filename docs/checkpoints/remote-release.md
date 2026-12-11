@@ -63,3 +63,17 @@ No merge, release, or platform verification is claimed. Preserve protected-branc
 Hosted full pytest and coverage on the exact base fail the same two AppState tests (1416 passed). Local replay reproduced both failures: startup required-transition table places swap at the opposite end from the canonical registry; the isolated split boundary probe omits both dispatch-surface and key-action validators needed by shipped swap support. Static cppcheck reports the existing non-const directory pointer at `FileInfoHandleDirAction`. These are pre-existing defects, not failures introduced by comparison. Preserve enforcement and expand the fail-closed probe rather than suppressing it.
 
 Final comparison check: **55 passed in 69.37s**; final staged theme/path/localization/CLI checks: **9 passed in 2.61s**. These supplement the broader checks above.
+
+## Baseline CI repair inventory
+
+Comparison commit: `6dfb671b3742d732ab78560826934f329f2d52aa` on `forge/remote-comparison`.
+
+- Startup table owner: `src/core/main.c`, `kAppStateRequiredTransitionIds`; preserve all IDs and match canonical transition order.
+- Isolated boundary probe: `test_split_transition_helpers_fail_closed_on_invalid_appstate_boundary` in `tests/test_appstate_contract_guard.py`; supply the shipped swap validators without weakening invalid-boundary assertions. Reconcile test-contract inventory if source line locations move.
+- Const seam: `FileInfoHandleDirAction` in `fileinfo_band.c` and `ytnova_ui.h`; callers pass mutable directories, implementation and downstream renderers only read them.
+- RED: both AppState cases fail locally before edits in 2.19s; hosted exact-base pytest/coverage logs confirm the same failures. Focused CPPcheck base failure identifies the const seam.
+- Validation: both reproducers, AppState guard suite/quality, file-info runtime tests, clean build and full suite after changes. No change to branch protection or check policies.
+
+Baseline repair focused results: clean build passed; AppState/resilience/file-dispatch/UI family **770 passed in 21.78s**. Independent audit passed and independently replayed both original AppState failures to green. Full 1448-case run remains active; its filesystem-copy progress test also fails on the untouched base (spinner/render throttling synchronization race). A deterministic test-clock repair is being prepared separately; no product throttle change is planned. Debian CPPcheck 2.17 emits additional pre-existing/fallback-style diagnostics; validation is being matched to hosted Ubuntu CPPcheck 2.13 without changing gate flags or suppressions.
+
+Dual-preview implementation is isolated in `/workspace/scratch/bca5263b0a9b/ytreenova-preview`, branch `forge/remote-dual-preview`, while these gates retain an unchanged source snapshot. Its first entry-order PTY regression failed as expected on the release base: only one file preview is displayed. Root checkout does not include the next wave's intentionally red test.

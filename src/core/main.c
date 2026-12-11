@@ -177,7 +177,6 @@ static const char *const kAppStateRequiredEventIds[] = {
 };
 
 static const char *const kAppStateRequiredTransitionIds[] = {
-  "transition.keybinding.swap-panels",
   "transition.keybinding.navigate-tree",
   "transition.menu-action.volume-select",
   "transition.modal-action.dismiss",
@@ -190,6 +189,7 @@ static const char *const kAppStateRequiredTransitionIds[] = {
   "transition.command-completion.user-command",
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.render-reflow.project-state",
+  "transition.keybinding.swap-panels",
 };
 
 static const char *const kAppStateRequiredOwnerFieldIds[] = {

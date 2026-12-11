@@ -5345,6 +5345,14 @@ def test_split_transition_helpers_fail_closed_on_invalid_appstate_boundary(
 #include "ytnova_appstate_actions.h"
 
 static int fake_mode;
+
+int AppStateValidatedDispatchSurface(const char *surface) {
+  return surface && strcmp(surface, "surface.split-panel-position-swap") == 0;
+}
+
+YtreeNovaAction AppStateValidatedKeyAction(YtreeNovaAction action) {
+  return action == ACTION_SWAP_PANELS ? action : ACTION_NONE;
+}
 static AppStateActionTransitionMetadata fake_action_metadata = {
     ACTION_SPLIT_SCREEN, "transition.keybinding.navigate-tree", "keybinding"};
 static AppStateTransitionMetadata fake_transition_metadata = {

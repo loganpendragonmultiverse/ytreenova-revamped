@@ -407,7 +407,7 @@ extern void PrintFileEntry(ViewContext *ctx, YtreeNovaPanel *panel, int entry_no
 /* fileinfo_band.c */
 extern int FileInfoActionSelection(YtreeNovaAction action);
 extern BOOL FileInfoHandleDirAction(ViewContext *ctx, YtreeNovaAction action,
-                                    DirEntry *dir_entry, const Statistic *s);
+                                    const DirEntry *dir_entry, const Statistic *s);
 extern BOOL FileInfoHandleFileAction(
     ViewContext *ctx, YtreeNovaAction action, DirEntry *dir_entry,
     const Statistic *s, int start_x, long *preview_line_offset_ptr,
