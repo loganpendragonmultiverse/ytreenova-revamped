@@ -6,6 +6,7 @@
  ***************************************************************************/
 
 #include "ytnova_runtime_launch.h"
+#include "ytnova_runtime_capture.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -13,9 +14,6 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
-
-#define RUNTIME_LAUNCH_READ_CHUNK 4096
-#define RUNTIME_LAUNCH_INITIAL_BUFFER 8192
 
 static int RuntimeLaunchWaitInternal(pid_t child_pid, int *status_out) {
   int wait_status;
@@ -79,63 +77,6 @@ int RuntimeLaunchExecArgvChild(const char *working_directory,
   RuntimeLaunchCloseOwnedFds(stdin_fd, stdout_fd, stderr_fd);
   execvp(argv[0], argv);
   return -1;
-}
-
-static int RuntimeLaunchReadAllFromFd(int fd, char **output_ptr) {
-  char *buffer = NULL;
-  size_t used = 0;
-  size_t capacity = 0;
-
-  if (output_ptr == NULL) {
-    errno = EINVAL;
-    return -1;
-  }
-
-  for (;;) {
-    ssize_t read_now;
-    size_t chunk_size = RUNTIME_LAUNCH_READ_CHUNK;
-    size_t remaining;
-    char *new_buffer;
-
-    if (capacity - used < chunk_size + 1) {
-      size_t new_capacity =
-          (capacity == 0) ? RUNTIME_LAUNCH_INITIAL_BUFFER : capacity * 2;
-      while (new_capacity - used < chunk_size + 1) {
-        new_capacity *= 2;
-      }
-      new_buffer = (char *)realloc(buffer, new_capacity);
-      if (new_buffer == NULL) {
-        free(buffer);
-        return -1;
-      }
-      buffer = new_buffer;
-      capacity = new_capacity;
-    }
-
-    remaining = capacity - used - 1;
-    read_now = read(fd, buffer + used, remaining);
-    if (read_now == -1) {
-      if (errno == EINTR) {
-        continue;
-      }
-      free(buffer);
-      return -1;
-    }
-    if (read_now == 0) {
-      break;
-    }
-    used += (size_t)read_now;
-  }
-
-  if (buffer == NULL) {
-    buffer = (char *)malloc(1);
-    if (buffer == NULL) {
-      return -1;
-    }
-  }
-  buffer[used] = '\0';
-  *output_ptr = buffer;
-  return 0;
 }
 
 int RuntimeLaunchWait(pid_t child_pid, int *status_out) {
@@ -305,54 +246,28 @@ int RuntimeLaunchCloseWriter(FILE *pipe_fp, pid_t child_pid, int *status_out) {
   return 0;
 }
 
+/* Compatibility adapter: existing callers intentionally supply shell syntax.
+ * Never split or guess an argv from the template. Only captured helpers use
+ * the bounded owner; interactive and detached launch paths stay independent. */
 int RuntimeLaunchCaptureShellOutput(const char *command_line,
                                     const char *working_directory,
                                     char **output_ptr) {
-  int pipefd[2];
-  pid_t child_pid;
-  int child_status;
-  char *buffer = NULL;
-
-  if (command_line == NULL || *command_line == '\0' || output_ptr == NULL) {
+  char *argv[] = {"/bin/sh", "-c", (char *)command_line, NULL};
+  RuntimeCaptureRequest request = {
+      argv, working_directory, RUNTIME_CAPTURE_METADATA_BYTES,
+      RUNTIME_CAPTURE_METADATA_MS, NULL, NULL};
+  RuntimeCaptureResult result;
+  if (!command_line || !*command_line || !output_ptr) {
     errno = EINVAL;
     return -1;
   }
-
   *output_ptr = NULL;
-  if (pipe(pipefd) != 0) {
+  result = RuntimeCaptureRun(&request);
+  if (result.status != RUNTIME_CAPTURE_OK) {
+    free(result.output);
+    errno = result.error_number ? result.error_number : EIO;
     return -1;
   }
-
-  child_pid = fork();
-  if (child_pid == -1) {
-    close(pipefd[0]);
-    close(pipefd[1]);
-    return -1;
-  }
-  if (child_pid == 0) {
-    close(pipefd[0]);
-    (void)RuntimeLaunchExecShellChild(command_line, working_directory, -1,
-                                      pipefd[1], -1, FALSE);
-    _exit(127);
-  }
-
-  close(pipefd[1]);
-  if (RuntimeLaunchReadAllFromFd(pipefd[0], &buffer) != 0) {
-    close(pipefd[0]);
-    (void)RuntimeLaunchWaitInternal(child_pid, NULL);
-    return -1;
-  }
-  close(pipefd[0]);
-
-  if (RuntimeLaunchWaitInternal(child_pid, &child_status) != 0) {
-    free(buffer);
-    return -1;
-  }
-  if (child_status != 0) {
-    free(buffer);
-    return -1;
-  }
-
-  *output_ptr = buffer;
+  *output_ptr = result.output;
   return 0;
 }
