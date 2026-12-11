@@ -310,3 +310,50 @@ def test_shift_preview_scroll_repaints_only_the_active_preview(ytnova_binary, tm
         _both(tui, right=replacement)
     finally:
         tui.quit()
+
+
+@pytest.mark.parametrize("file_origin", [False, True])
+def test_closing_preview_split_keeps_active_volume(ytnova_binary, tmp_path, file_origin):
+    left = tmp_path / "left-volume"
+    right = tmp_path / "right-volume"
+    left.mkdir()
+    right.mkdir()
+    (left / ".ytnova").write_text("[GLOBAL]\nAUTO_REFRESH=0\n")
+    (left / "left-item.txt").write_text("LEFT_VOLUME_BODY\n")
+    (right / "right-item.txt").write_text("RIGHT_VOLUME_BODY\n")
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(left))
+
+    try:
+        assert tui.wait_for_text("left-item.txt")
+        if file_origin:
+            tui.send_keystroke(Keys.ENTER)
+        assert tui.send_and_wait_for_screen_change(Keys.F8)
+        assert tui.send_and_wait_for_screen_change(Keys.TAB)
+        if file_origin:
+            tui.send_keystroke(Keys.ESC)
+        assert tui.send_and_wait_for_screen_change(Keys.LOG)
+        assert tui.send_and_wait_for_condition(
+            Keys.CTRL_U + str(right) + Keys.ENTER,
+            lambda lines: any("right-item.txt" in line for line in lines),
+        ), "\n".join(tui.get_screen_dump())
+        if file_origin:
+            tui.send_keystroke(Keys.ENTER)
+        assert tui.send_and_wait_for_screen_change(Keys.TAB)
+        assert tui.send_and_wait_for_screen_change(Keys.F8)
+        tui.send_keystroke(Keys.F7)
+        assert tui.wait_for_text("LEFT_VOLUME_BODY")
+        tui.send_keystroke(Keys.F8)
+        _both(tui, "LEFT_VOLUME_BODY", "RIGHT_VOLUME_BODY")
+        tui.send_keystroke(Keys.TAB)
+        tui.send_keystroke(Keys.F8)
+        assert tui.wait_for_text("RIGHT_VOLUME_BODY")
+        _absent(tui, "LEFT_VOLUME_BODY")
+        tui.send_keystroke(Keys.F7)
+        _absent(tui, "RIGHT_VOLUME_BODY")
+        if not file_origin:
+            tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text("right-item.txt")
+        tui.send_keystroke("J")
+        assert tui.wait_for_text("COMPARE TARGET:")
+    finally:
+        tui.quit()
