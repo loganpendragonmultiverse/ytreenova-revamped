@@ -16240,8 +16240,8 @@
     {
       "disposition": "out_of_scope",
       "evidence": "assert \"m/^m move\" in footer",
-      "id": "exact-prose-assertion:tests/test_terminal_input_protocol.py:171:19fe504efff6ec57",
-      "line": 171,
+      "id": "exact-prose-assertion:tests/test_terminal_input_protocol.py:178:8a7cfb1d64174135",
+      "line": 178,
       "owner": "geometry and presentation remediation",
       "path": "tests/test_terminal_input_protocol.py",
       "pattern_id": "exact-prose-assertion",
@@ -16252,8 +16252,8 @@
     {
       "disposition": "out_of_scope",
       "evidence": "assert \"m/^n move\" in footer",
-      "id": "exact-prose-assertion:tests/test_terminal_input_protocol.py:194:b45df32e6614a998",
-      "line": 194,
+      "id": "exact-prose-assertion:tests/test_terminal_input_protocol.py:201:b924660eb8c083b7",
+      "line": 201,
       "owner": "geometry and presentation remediation",
       "path": "tests/test_terminal_input_protocol.py",
       "pattern_id": "exact-prose-assertion",

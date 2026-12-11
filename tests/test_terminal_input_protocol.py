@@ -72,6 +72,8 @@ def test_queued_user_input_preempts_negotiation_without_delay_or_loss(
     assert PROBE_REQUEST not in child.before
     assert POP_REQUEST not in child.before
     assert b"CAP=1 KEY=120" in child.before
+    child.close()
+    assert child.exitstatus == 0
 
 
 def test_probe_falls_back_when_requested_flag_is_unsupported(terminal_input_driver):
@@ -121,6 +123,7 @@ def test_every_control_letter_uses_the_shared_enhanced_decoder(terminal_input_dr
     expected[12] = 0x110002
     child.expect_exact(("KEYS=" + ",".join(map(str, expected))).encode("ascii"))
     child.expect(pexpect.EOF)
+    child.close()
     assert child.exitstatus == 0
 
 
@@ -132,6 +135,8 @@ def test_polled_control_sequence_preserves_tab_identity(
     child.send(b"\x1b[105;5u")
     child.expect_exact(b"KEYS=9,9")
     child.expect(pexpect.EOF)
+    child.close()
+    assert child.exitstatus == 0
 
 
 def test_unsupported_modifier_sequence_is_preserved_without_ctrl_dispatch(
@@ -142,6 +147,8 @@ def test_unsupported_modifier_sequence_is_preserved_without_ctrl_dispatch(
     child.send(b"\x1b[109;7u")
     child.expect_exact(b"KEYS=27,91,49,48,57,59,55,117")
     child.expect(pexpect.EOF)
+    child.close()
+    assert child.exitstatus == 0
 
 
 def _footer_text(tui):

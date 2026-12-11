@@ -2061,6 +2061,11 @@ def test_log_command_on_current_volume_reloads_tree_state(
             f"{before_rename}"
         )
 
+        assert tree_panel_selected_label(tui.get_screen_dump()) == active_dir.name, (
+            "Precondition failed: active_dir must be selected before relog.\n"
+            f"{before_rename}"
+        )
+
         stale_dir.rename(root / "vol_new_name_dir")
 
         before_log = _screen_text(tui)
@@ -2088,10 +2093,9 @@ def test_log_command_on_current_volume_reloads_tree_state(
             "Relog should replace stale directory entries with current disk state.\n"
             f"{after_log}"
         )
-        header = tui.get_screen_dump()[0]
-        assert str(root) in header and str(root / "active_dir") not in header, (
-            "Explicit relog should reanchor selection at volume root.\n"
-            f"Header: {header!r}\n\nScreen:\n{after_log}"
+        assert tree_panel_selected_label(after_log_lines) == active_dir.name, (
+            "Explicit relog should preserve the selected directory identity.\n"
+            f"Screen:\n{after_log}"
         )
     finally:
         tui.quit()
