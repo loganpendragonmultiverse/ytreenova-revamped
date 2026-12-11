@@ -286,6 +286,10 @@ typedef struct {
 typedef struct {
   const char *canonical_label;
   const char *display_label;
+  const char *command_context;
+  const char *action_id;
+  char key_text[COMMAND_PRESENTATION_SHOWN_LENGTH];
+  BOOL available;
 } UIHelpLabelOverride;
 typedef struct {
   const UICommandStripCommand *commands;

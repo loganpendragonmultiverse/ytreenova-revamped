@@ -354,3 +354,7 @@ msgstr "Apps"
 msgctxt "preview.footer"
 msgid "back"
 msgstr "zurück"
+
+#: src/ui/runtime_help.c
+msgid "Keys on this page use the default bindings for this view."
+msgstr "Die Tasten auf dieser Seite verwenden die Standardbelegung dieser Ansicht."

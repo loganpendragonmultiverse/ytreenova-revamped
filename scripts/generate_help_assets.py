@@ -426,6 +426,36 @@ def parse_help_strip(source_text: str, *, required: bool) -> HelpStrip:
     )
 
 
+HELP_KEY_SLOT_RE = re.compile(r"\{key:(dir|file|archive_dir|archive_file|inherit):(ACTION_[A-Z_]+)\}")
+HELP_KEY_SLOT_LIMIT = 64
+HELP_INHERITED_KEY_ACTIONS = frozenset({
+    "ACTION_CMD_C", "ACTION_CMD_D", "ACTION_CMD_R", "ACTION_FILTER",
+    "ACTION_LIST_JUMP",
+})
+
+
+def validate_help_key_slots(topic_id: str, text: str) -> None:
+    command_source = (Path(__file__).resolve().parents[1] / "src/cmd/commands.c").read_text(encoding="utf-8")
+    actions = set(re.findall(r'\{"([a-z_]+)", "(ACTION_[A-Z_]+)",', command_source))
+    slots = list(HELP_KEY_SLOT_RE.finditer(text))
+    if len(slots) > HELP_KEY_SLOT_LIMIT:
+        raise HelpSourceError(f"topic {topic_id!r} exceeds the key-slot limit")
+    contexts = {match.group(1) for match in slots}
+    if len(contexts) > 1:
+        raise HelpSourceError(f"topic {topic_id!r} mixes key-slot binding contexts")
+    residual = HELP_KEY_SLOT_RE.sub("", text)
+    if "{key:" in residual:
+        raise HelpSourceError(f"topic {topic_id!r} has a malformed key slot")
+    code_spans = [(match.start() + 1, match.end() - 1) for match in re.finditer(r"`[^`\n]*`", text)]
+    for slot in slots:
+        context, action = slot.groups()
+        known = any(candidate == action for _, candidate in actions) if context == "inherit" else (context, action) in actions
+        if not known or (context == "inherit" and action not in HELP_INHERITED_KEY_ACTIONS):
+            raise HelpSourceError(f"topic {topic_id!r} has an unknown key-slot action/context")
+        if not any(start <= slot.start() and slot.end() <= end for start, end in code_spans):
+            raise HelpSourceError(f"topic {topic_id!r} key slots must be inside inline code")
+
+
 def parse_help_source(
     source_text: str,
     *,
@@ -509,6 +539,7 @@ def parse_help_source(
         else:
             contextual_f1 = ""
 
+        validate_help_key_slots(topic_id, contextual_f1)
         links = _parse_inline_links(topic_id, line_no + metadata_start + 4, contextual_f1)
 
         sections: list[ReferenceSection] = []
@@ -948,6 +979,12 @@ def validate_locale_topic_projection(
         if locale_topic.contexts != master_topic.contexts:
             raise HelpSourceError(
                 f"locale {locale_id} topic {master_topic.topic_id!r} changed contexts ownership"
+            )
+        master_slots = sorted(HELP_KEY_SLOT_RE.findall(master_topic.contextual_f1))
+        locale_slots = sorted(HELP_KEY_SLOT_RE.findall(locale_topic.contextual_f1))
+        if locale_slots != master_slots:
+            raise HelpSourceError(
+                f"locale {locale_id} topic {master_topic.topic_id!r} changed action key slots"
             )
         master_targets = [link.target_topic_id for link in master_topic.inline_links]
         locale_targets = [link.target_topic_id for link in locale_topic.inline_links]

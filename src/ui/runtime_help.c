@@ -6,6 +6,7 @@
  ***************************************************************************/
 
 #include "../../include/ytnova_ui.h"
+#include "../../include/ytnova_cmd.h"
 #include "../../include/ytnova_appstate_render.h"
 #include "../core/generated_help_topics.h"
 #include <ctype.h>
@@ -391,6 +392,110 @@ static void SortParsedHelpSpans(ParsedHelpLine *line) {
   }
 }
 
+enum { HELP_KEY_SLOT_PREFIX_LENGTH = sizeof("{key:") - 1 };
+
+typedef struct {
+  char context[sizeof("archive_file")];
+  char action_id[COMMAND_PRESENTATION_ACTION_ID_LENGTH];
+  const char *next;
+} RuntimeHelpKeySlot;
+
+static BOOL ParseHelpKeySlot(const char *source, RuntimeHelpKeySlot *slot) {
+  const char *context_start;
+  const char *separator;
+  const char *end;
+  size_t context_length;
+  size_t action_length;
+
+  if (source == NULL || slot == NULL || strncmp(source, "{key:", HELP_KEY_SLOT_PREFIX_LENGTH) != 0)
+    return FALSE;
+  context_start = source + HELP_KEY_SLOT_PREFIX_LENGTH;
+  separator = strchr(context_start, ':');
+  end = separator != NULL ? strchr(separator + 1, '}') : NULL;
+  if (separator == NULL || end == NULL)
+    return FALSE;
+  context_length = (size_t)(separator - context_start);
+  action_length = (size_t)(end - separator - 1);
+  if (context_length == 0 || context_length >= sizeof(slot->context) ||
+      action_length == 0 || action_length >= sizeof(slot->action_id))
+    return FALSE;
+  memcpy(slot->context, context_start, context_length);
+  slot->context[context_length] = '\0';
+  memcpy(slot->action_id, separator + 1, action_length);
+  slot->action_id[action_length] = '\0';
+  slot->next = end + 1;
+  return TRUE;
+}
+
+static BOOL HelpSlotUsesInvokingBindings(const RuntimeHelpPopupState *state,
+                                         const RuntimeHelpKeySlot *slot) {
+  return state->label_override_count > 0 &&
+         state->label_overrides[0].command_context != NULL &&
+         state->label_overrides[0].command_context[0] != '\0' &&
+         (strcmp(slot->context, "inherit") == 0 ||
+          strcmp(slot->context,
+                 state->label_overrides[0].command_context) == 0);
+}
+
+static BOOL ResolveHelpKeySlot(const RuntimeHelpPopupState *state,
+                               const RuntimeHelpKeySlot *slot,
+                               char *key_text, size_t key_size) {
+  UICommandStripCommand command = {
+      UI_COMMAND_LAYOUT_KEY_PREFIX, "", NULL, NULL, NULL};
+  char default_key[COMMAND_PRESENTATION_SHOWN_LENGTH];
+  size_t index;
+  size_t length;
+
+  key_text[0] = '\0';
+  if (HelpSlotUsesInvokingBindings(state, slot)) {
+    for (index = 0; index < state->label_override_count; ++index) {
+      const UIHelpLabelOverride *binding = &state->label_overrides[index];
+
+      if (binding->action_id != NULL &&
+          strcmp(binding->action_id, slot->action_id) == 0) {
+        if (!binding->available || binding->key_text[0] == '\0')
+          return FALSE;
+        command.primary_key = binding->key_text;
+        break;
+      }
+    }
+  } else {
+    const char *context = strcmp(slot->context, "inherit") == 0
+                              ? "file" : slot->context;
+    int key = CommandActionDefaultKeyCode(context, slot->action_id);
+
+    if (CommandKeyCodeToToken(key, default_key, sizeof(default_key)) == 0)
+      command.primary_key = default_key;
+  }
+  if (command.primary_key == NULL)
+    return FALSE;
+  (void)UI_FormatCommandStripEntryText(&command, key_text, key_size);
+  length = strlen(key_text);
+  while (length > 0 && isspace((unsigned char)key_text[length - 1]))
+    key_text[--length] = '\0';
+  return length > 0;
+}
+
+static BOOL AppendHelpKeySlot(const RuntimeHelpPopupState *state,
+                              const char **source, ParsedHelpLine *line,
+                              size_t *offset) {
+  RuntimeHelpKeySlot slot;
+  char key_text[COMMAND_PRESENTATION_SHOWN_LENGTH + sizeof("Ctrl+")];
+  size_t length;
+
+  if (!ParseHelpKeySlot(*source, &slot))
+    return FALSE;
+  if (ResolveHelpKeySlot(state, &slot, key_text, sizeof(key_text))) {
+    length = strlen(key_text);
+    if (length < sizeof(line->text) - *offset) {
+      memcpy(line->text + *offset, key_text, length);
+      *offset += length;
+    }
+  }
+  *source = slot.next;
+  return TRUE;
+}
+
 static void ParseHelpMarkdown(RuntimeHelpPopupState *state, const char *source,
                               ParsedHelpLine *line) {
   BOOL in_attention = FALSE;
@@ -406,6 +511,8 @@ static void ParseHelpMarkdown(RuntimeHelpPopupState *state, const char *source,
     return;
 
   while (*source != '\0' && out + 1 < sizeof(line->text)) {
+    if (in_code && AppendHelpKeySlot(state, &source, line, &out))
+      continue;
     if (!in_code && *source == '[') {
       const char *label_end = strstr(source + 1, "](topic:");
       const char *target_start =
@@ -897,6 +1004,13 @@ static BOOL HelpLineIsUnavailableCommand(
 
   if (state == NULL || line == NULL || line[0] != '`')
     return FALSE;
+  {
+    RuntimeHelpKeySlot slot;
+    char key_text[COMMAND_PRESENTATION_SHOWN_LENGTH + sizeof("Ctrl+")];
+
+    if (ParseHelpKeySlot(line + 1, &slot))
+      return !ResolveHelpKeySlot(state, &slot, key_text, sizeof(key_text));
+  }
   label_start = line + 1;
   label_end = strchr(label_start, '`');
   if (label_end == NULL || label_end[1] != ':')
@@ -914,6 +1028,14 @@ static BOOL HelpLineIsUnavailableCommand(
       return override->display_label == NULL;
   }
   return FALSE;
+}
+
+static BOOL HelpUsesDefaultKeyBindings(const RuntimeHelpPopupState *state) {
+  const char *source = strstr(state->topic->contextual_f1, "{key:");
+  RuntimeHelpKeySlot slot;
+
+  return source != NULL && ParseHelpKeySlot(source, &slot) &&
+         !HelpSlotUsesInvokingBindings(state, &slot);
 }
 
 static size_t BuildTextRows(RuntimeHelpPopupState *state,
@@ -942,6 +1064,10 @@ static size_t BuildTextRows(RuntimeHelpPopupState *state,
     state->rows[row_count].selected_link_index = GENERATED_HELP_NO_SELECTION;
   }
 
+  if (HelpUsesDefaultKeyBindings(state))
+    AppendWrappedHelpText(
+        state, &row_count, &line_index,
+        _("Keys on this page use the default bindings for this view."));
   cursor = state->topic->contextual_f1;
   while (cursor != NULL && *cursor != '\0' &&
          row_count < GENERATED_HELP_MAX_ROWS &&

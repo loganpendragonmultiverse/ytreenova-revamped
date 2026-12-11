@@ -901,21 +901,35 @@ static size_t BuildHelpLabelOverrides(
        index < plan->override_spec_count && count < max_overrides; ++index) {
     const FooterCommandSpec *spec = FindFooterSpecByPrimaryAction(
         plan->specs, plan->spec_count, plan->override_specs[index].action_id);
+    UIHelpLabelOverride *binding = &overrides[count];
+    ResolvedFooterCommand resolved;
 
-    overrides[count].canonical_label =
-        plan->override_specs[index].canonical_label;
-    overrides[count].display_label = NULL;
-    if (spec != NULL && ArchiveFooterCommandAvailable(ctx, is_dir, spec)) {
-      ResolvedFooterCommand resolved;
-
+    memset(&resolved, 0, sizeof(resolved));
+    binding->canonical_label = plan->override_specs[index].canonical_label;
+    binding->command_context = FooterContextName(ctx, is_dir);
+    binding->action_id = plan->override_specs[index].action_id;
+    binding->available = spec != NULL &&
+                         ArchiveFooterCommandAvailable(ctx, is_dir, spec);
+    if (binding->available) {
       ResolveFooterCommandSpec(ctx, is_dir, spec, &resolved);
-      snprintf(labels[count], sizeof(labels[count]), "%s",
-               resolved.rendered_text);
-      overrides[count].display_label = labels[count];
+      snprintf(labels[count], sizeof(labels[count]), "%s", resolved.rendered_text);
+      binding->display_label = labels[count];
+      snprintf(binding->key_text, sizeof(binding->key_text), "%s",
+               resolved.primary_key);
     }
     count++;
-  }
+    if (spec != NULL && spec->secondary_action_id != NULL &&
+        count < max_overrides) {
+      UIHelpLabelOverride *secondary = &overrides[count++];
 
+      secondary->command_context = binding->command_context;
+      secondary->action_id = spec->secondary_action_id;
+      secondary->available = binding->available &&
+                             resolved.secondary_key[0] != '\0';
+      snprintf(secondary->key_text, sizeof(secondary->key_text), "%s",
+               resolved.secondary_key);
+    }
+  }
   return count;
 }
 
@@ -1671,7 +1685,7 @@ static int ShowGeneratedHelpForPlan(ViewContext *ctx, BOOL is_dir,
   if (ctx == NULL || context_id == NULL || plan == NULL)
     return -1;
 
-  max_overrides = plan->override_spec_count;
+  max_overrides = 2 * plan->override_spec_count;
   label_overrides = xcalloc(max_overrides, sizeof(*label_overrides));
   label_text = xcalloc(max_overrides, sizeof(*label_text));
   rc = UI_ShowGeneratedContextHelpWithOverrides(
