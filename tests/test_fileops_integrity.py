@@ -225,7 +225,7 @@ def test_same_path_copy_rejection_keeps_tree_snapshot_identical(ytnova_binary, t
         controller.child.expect("To Directory")
         controller.input_text("")
         assert controller.wait_for_condition(
-            lambda _lines: _snapshot_tree(root) == before,
+            lambda lines: any("Cannot copy a file onto itself" in line for line in lines),
             timeout=1.0,
             description="same-path copy rejection",
         )

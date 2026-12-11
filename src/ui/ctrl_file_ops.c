@@ -1520,7 +1520,7 @@ static BOOL HandleTaggedCommandDispatchAction(
   case ACTION_CMD_TAGGED_PRINT:
     if (!FileTags_IsMatchingTaggedFiles(ctx)) {
     } else if (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE) {
-      UI_Message(ctx, "^P is not available in archive mode");
+      UI_Message(ctx, "Ctrl+W (Print tagged) is not available in archive mode");
     } else {
       *need_dsp_help_ptr = TRUE;
       UI_HandlePrint(ctx, dir_entry, TRUE);

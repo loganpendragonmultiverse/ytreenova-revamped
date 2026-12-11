@@ -11,6 +11,7 @@
 #include "ytnova_ui.h"
 #include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <libgen.h>
 #include <limits.h>
 #include <string.h>
@@ -18,19 +19,20 @@
 #include <unistd.h>
 
 static const UICommandStripCommand tagged_view_message_commands[] = {
-    {UI_COMMAND_LAYOUT_MNEMONIC, NP_("tagged-view.commands", "Quit"), "Q",
+    {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("tagged-view.commands", "help"), "F1",
      NULL, "tagged-view.commands"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("tagged-view.commands", "next page"),
      "Space", "PgDn", "tagged-view.commands"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("tagged-view.commands", "prev page"),
      "PgUp", NULL, "tagged-view.commands"},
-    {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("tagged-view.commands", "help"), "F1",
+    {UI_COMMAND_LAYOUT_MNEMONIC, NP_("tagged-view.commands", "Quit"), "Q",
      NULL, "tagged-view.commands"}};
 static const UICommandStripCommand tagged_view_prompt_commands[] = {
     {UI_COMMAND_LAYOUT_MNEMONIC, NP_("tagged-view.commands", "Next file"),
      "N", NULL, "tagged-view.commands"},
-    {UI_COMMAND_LAYOUT_MNEMONIC, NP_("tagged-view.commands", "Prev file (wrap)"),
-     "P", NULL, "tagged-view.commands"},
+    {UI_COMMAND_LAYOUT_MNEMONIC, NP_("tagged-view.commands", "Prev file"),
+     "P", NULL, "tagged-view.commands"}};
+static const UICommandStripCommand tagged_view_hit_commands[] = {
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("tagged-view.commands", "next hit"), "/",
      NULL, "tagged-view.commands"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("tagged-view.commands", "prev hit"), "?",
@@ -39,6 +41,8 @@ static const UICommandStripCommand tagged_view_prompt_commands[] = {
 static long FindTaggedViewHit(const char *path, const char *term,
                               long current_line, int direction) {
   FILE *fp;
+  int fd;
+  struct stat file_stat;
   char line[4096];
   long line_number = 0;
   long first_hit = -1;
@@ -47,9 +51,14 @@ static long FindTaggedViewHit(const char *path, const char *term,
 
   if (!path || !term || !*term)
     return -1;
-  fp = fopen(path, "r");
-  if (!fp)
+  fd = open(path, O_RDONLY | O_NONBLOCK);
+  if (fd < 0)
     return -1;
+  if (fstat(fd, &file_stat) != 0 || !S_ISREG(file_stat.st_mode) ||
+      (fp = fdopen(fd, "r")) == NULL) {
+    close(fd);
+    return -1;
+  }
   while (fgets(line, sizeof(line), fp)) {
     if (strcasestr(line, term)) {
       if (first_hit < 0)
@@ -206,7 +215,8 @@ static long TaggedViewPageStep(ViewContext *ctx) {
 }
 
 static void DrawTextViewHeader(ViewContext *ctx, const char *display_path,
-                               int current_idx, int total_count, BOOL tagged) {
+                               int current_idx, int total_count, BOOL tagged,
+                               long first_hit) {
   int i;
   int available;
   char header_buf[PATH_LENGTH + 64];
@@ -234,12 +244,18 @@ static void DrawTextViewHeader(ViewContext *ctx, const char *display_path,
       sizeof(tagged_view_message_commands) /
           sizeof(tagged_view_message_commands[0]),
       UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
-  if (tagged)
-    UI_RenderAdaptiveCommandStrip(
+  if (tagged) {
+    int width = UI_RenderAdaptiveCommandStrip(
         stdscr, ctx->layout.prompt_y, 0, tagged_view_prompt_commands,
         sizeof(tagged_view_prompt_commands) /
             sizeof(tagged_view_prompt_commands[0]),
         UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
+    if (first_hit >= 0)
+      UI_RenderAdaptiveCommandStrip(
+          stdscr, ctx->layout.prompt_y, width + 2, tagged_view_hit_commands,
+          sizeof(tagged_view_hit_commands) / sizeof(tagged_view_hit_commands[0]),
+          UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
+  }
   Print(stdscr, ctx->layout.status_y, 0,
         tagged ? "View tagged files" : "View file",
         UI_ROLE_STATIC_TEXT);
@@ -263,6 +279,8 @@ static int RunTextViewLoop(ViewContext *ctx, char *const *view_paths,
   BOOL quit = FALSE;
   long line_offset = 0;
   long current_hit_line = -1;
+  int search_idx = -1;
+  long first_hit = -1;
 
   if (!ctx || !view_paths || !display_paths || path_count <= 0)
     return -1;
@@ -272,8 +290,13 @@ static int RunTextViewLoop(ViewContext *ctx, char *const *view_paths,
   while (!quit) {
     long page_step;
 
+    if (tagged && search_idx != current_idx) {
+      first_hit = FindTaggedViewHit(view_paths[current_idx],
+                                    ctx->global_search_term, -1, 1);
+      search_idx = current_idx;
+    }
     DrawTextViewHeader(ctx, display_paths[current_idx], current_idx,
-                       path_count, tagged);
+                       path_count, tagged, first_hit);
     RenderFilePreview(ctx, ctx->viewer.view, view_paths[current_idx],
                       &line_offset, 0);
     RefreshWindow(ctx->viewer.view);
@@ -364,7 +387,7 @@ static int RunTextViewLoop(ViewContext *ctx, char *const *view_paths,
     }
     case '/':
     case '?': {
-      if (!tagged)
+      if (first_hit < 0)
         break;
       int direction = (ch == '/') ? 1 : -1;
       long hit_line = FindTaggedViewHit(view_paths[current_idx],

@@ -599,7 +599,7 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
   destination_input[0] = '\0';
   input_result = UI_ReadStringWithHelp(
       ctx, ctx->active,
-      "Create archive: (suffix .tar .tar.gz/.tgz .tar.bz2/.tbz2 .tar.xz/.txz .zip) ",
+      "Create archive: name with suffix (e.g. backup.tar.gz or backup.zip)",
       destination_input, PATH_LENGTH, HST_FILE, NULL, 0,
       ShowPromptHelpCallback, &help_topic);
   if (input_result != CR || destination_input[0] == '\0')

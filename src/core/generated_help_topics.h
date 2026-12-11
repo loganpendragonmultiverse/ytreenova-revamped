@@ -74,7 +74,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "tagged-viewer",
         "Tagged Viewer",
         "viewer.tagged",
-        "Use `n` and `p` to open the next or previous tagged file.\nUse `Space`, `Page Down`, and `Page Up` to move within the current file.\nAfter a tagged search, use `/` and `\?` for the next or previous hit in that file.\n`Esc` closes the viewer.\n\nWith `TAGGEDVIEWER=external`, the configured pager controls paging and search instead. See [Tagged](topic:tagged) for creating and using the tagged set.\n\nSet `FORCE_INTERNAL_VIEWER=1` to use the built-in viewer for both View and View tagged.",
+        "Use `n` and `p` to open the next or previous tagged file.\nUse `Space`, `Page Down`, and `Page Up` to move within the current file.\nAfter a tagged search, `/` and `\?` move between hits when the current file has matches.\n`Esc` closes the viewer.\n\nWith `TAGGEDVIEWER=external`, the configured pager controls paging and search instead. See [Tagged](topic:tagged) for creating and using the tagged set.\n\nSet `FORCE_INTERNAL_VIEWER=1` to use the built-in viewer for both View and View tagged.",
     },
     {
         "single-viewer",
@@ -152,7 +152,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "filter",
         "Filter Help",
         "prompt.filter,prompt.filter-tagged",
-        "Type a pattern and press `Enter` to filter the current file list. The prompt starts with `*`, which shows all files.\nUse `*.c` for one glob pattern or `*.c,*.h` for either pattern.\nPrefix a term with `-` to exclude it, as in `*.c,-test*`.\nUse attributes such as `:r` or `:x`, dates such as `>2024-01-01`, and sizes such as `>1M` with the same comma-separated syntax.\n\nWhen the current scope contains [tagged files](topic:tagged), `Tab` switches the prompt between all files and tagged files without changing any tags.\nThe filter affects only the current normal, archive, Showall, or Global file list. It is different from [/ jump](topic:list-jump), which only moves the selection.",
+        "Type a pattern and press `Enter` to filter the current file list. Typing replaces the prefilled pattern. Move the cursor first to edit that pattern. The default pattern `*` shows all files.\nUse `*.c` for one glob pattern or `*.c,*.h` for either pattern.\nPrefix a term with `-` to exclude it, as in `*.c,-test*`.\nUse attributes such as `:r` or `:x`, dates such as `>2024-01-01`, and sizes such as `>1M` with the same comma-separated syntax.\n\nWhen the current scope contains [tagged files](topic:tagged), `Tab` switches the prompt between all files and tagged files without changing any tags.\nThe filter affects only the current normal, archive, Showall, or Global file list. It is different from [/ jump](topic:list-jump), which only moves the selection.",
     },
     {
         "compare",

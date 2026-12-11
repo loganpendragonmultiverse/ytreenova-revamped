@@ -133,12 +133,31 @@ def test_internal_tagged_viewer_separates_file_and_hit_navigation(
         tui.wait_for_text("file view")
         tui.send_keystroke(Keys.CTRL_V)
         tui.wait_for_text("View tagged files")
+        assert tui.wait_for_text("next hit"), _screen_text(tui)
 
         tui.send_keystroke("/")
         tui.send_keystroke("/")
         tui.wait_for_text("needle two")
         tui.send_keystroke("?")
         tui.wait_for_text("needle one")
+    finally:
+        tui.quit()
+
+
+def test_tagged_viewer_hides_search_keys_without_hits(tmp_path, ytnova_binary):
+    (tmp_path / "alpha.txt").write_text("visible content", encoding="utf-8")
+    (tmp_path / ".ytnova").write_text("[GLOBAL]\nTAGGEDVIEWER=internal\n", encoding="utf-8")
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
+    try:
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text("file view")
+        tui.send_keystroke("T")
+        tui.send_keystroke(Keys.CTRL_V)
+        assert tui.wait_for_text("View tagged files")
+        footer = _footer_text(tui)
+        assert "next hit" not in footer and "prev hit" not in footer
+        assert "(wrap)" not in footer
+        tui.send_keystroke("q")
     finally:
         tui.quit()
 
