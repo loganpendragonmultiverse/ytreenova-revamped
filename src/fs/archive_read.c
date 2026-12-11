@@ -6,6 +6,7 @@
  ***************************************************************************/
 
 #include "ytnova_fs.h"
+#include "ytnova_appstate_volume.h"
 #include <limits.h>
 #include <stdarg.h>
 
@@ -877,6 +878,136 @@ static FileEntry *FindArchiveFileEntry(DirEntry *tree,
       GetFileEntry(dir_entry, file, &file_entry) != 0)
     return NULL;
   return file_entry;
+}
+
+static BOOL ArchiveReplacementBytes(long long current, long long old_size,
+                                     long long new_size, long long *result) {
+  if (old_size < 0 || new_size < 0 || current < old_size ||
+      current - old_size > LLONG_MAX - new_size)
+    return FALSE;
+  *result = current - old_size + new_size;
+  return TRUE;
+}
+
+static int ArchiveReplaceCachedFile(FileEntry *entry, const struct stat *info,
+                                     Statistic *stats) {
+  DirEntry *directory = entry->dir_entry;
+  long long total_bytes;
+  long long matching_bytes = directory->matching_bytes;
+  long long tagged_bytes = directory->tagged_bytes;
+  long long disk_total;
+  long long disk_matching = stats->disk_matching_bytes;
+  long long disk_tagged = stats->disk_tagged_bytes;
+  long long old_size = entry->stat_struct.st_size;
+  long long new_size = info->st_size;
+
+  if (!ArchiveReplacementBytes(directory->total_bytes, old_size, new_size,
+                                &total_bytes) ||
+      !ArchiveReplacementBytes(stats->disk_total_bytes, old_size, new_size,
+                                &disk_total))
+    return -1;
+  if (entry->matching &&
+      (!ArchiveReplacementBytes(matching_bytes, old_size, new_size,
+                                 &matching_bytes) ||
+       !ArchiveReplacementBytes(disk_matching, old_size, new_size,
+                                 &disk_matching)))
+    return -1;
+  if (entry->tagged &&
+      (!ArchiveReplacementBytes(tagged_bytes, old_size, new_size,
+                                 &tagged_bytes) ||
+       !ArchiveReplacementBytes(disk_tagged, old_size, new_size, &disk_tagged)))
+    return -1;
+  if (!AppStateCommitDirEntryTotalPayload(directory, directory->total_files,
+                                          total_bytes) ||
+      !AppStateCommitDirEntryMatchingPayload(directory,
+                                             directory->matching_files,
+                                             matching_bytes) ||
+      !AppStateCommitDirEntryTaggedPayload(directory, directory->tagged_files,
+                                           tagged_bytes))
+    return -1;
+
+  /* The logical name is unchanged; regular metadata needs no extra storage. */
+  entry->stat_struct = *info;
+  entry->archive_packed_size = 0;
+  entry->archive_packed_size_known = FALSE;
+  stats->disk_total_bytes = disk_total;
+  stats->disk_matching_bytes = disk_matching;
+  stats->disk_tagged_bytes = disk_tagged;
+  return 0;
+}
+
+static BOOL ArchiveCanInsertCachedFile(DirEntry *tree, char *path,
+                                        const struct stat *info,
+                                        const Statistic *stats) {
+  char directory_path[PATH_LENGTH + 1];
+  char name[PATH_LENGTH + 1];
+  DirEntry *directory = tree;
+  DirEntry *child;
+  char *component;
+  char *saveptr;
+  unsigned int missing = 0;
+
+  if (stats->disk_total_files < 0 || stats->disk_total_files == LLONG_MAX ||
+      stats->disk_total_bytes < 0 ||
+      stats->disk_total_bytes > LLONG_MAX - info->st_size ||
+      stats->archive_member_count == UINT_MAX)
+    return FALSE;
+  Fnsplit(path, directory_path, name);
+  for (component = strtok_r(directory_path, FILE_SEPARATOR_STRING, &saveptr);
+       component;
+       component = strtok_r(NULL, FILE_SEPARATOR_STRING, &saveptr)) {
+    if (directory) {
+      for (child = directory->sub_tree; child; child = child->next) {
+        if (strcmp(child->name, component) == 0)
+          break;
+      }
+      directory = child;
+    }
+    if (!directory)
+      missing++;
+  }
+  if (missing > UINT_MAX - stats->disk_total_directories)
+    return FALSE;
+  if (directory &&
+      (directory->total_files == UINT_MAX || directory->total_bytes < 0 ||
+       directory->total_bytes > LLONG_MAX - info->st_size))
+    return FALSE;
+  return TRUE;
+}
+
+int ArchiveUpsertFileEntry(ViewContext *ctx, DirEntry *tree, const char *path,
+                           const struct stat *info, Statistic *stats) {
+  char canonical[PATH_LENGTH + 1];
+  FileEntry *entry;
+  DirEntry *directory;
+
+  if (!tree || !info || !stats || stats->log_mode != ARCHIVE_MODE ||
+      tree != stats->tree || !S_ISREG(info->st_mode) || info->st_size < 0 ||
+      Archive_ValidateInternalPath(path, canonical, sizeof(canonical)) != 0)
+    return -1;
+  entry = FindArchiveFileEntry(tree, canonical);
+  if (entry)
+    return ArchiveReplaceCachedFile(entry, info, stats);
+
+  if (!ArchiveCanInsertCachedFile(tree, canonical, info, stats) ||
+      InsertArchiveFileEntry(ctx, tree, canonical, info, stats) != 0)
+    return -1;
+  entry = FindArchiveFileEntry(tree, canonical);
+  if (!entry)
+    return -1;
+  directory = entry->dir_entry;
+  entry->matching = FsMatchFilter(entry, stats);
+  if (entry->matching) {
+    if (!AppStateCommitDirEntryMatchingPayload(
+            directory, directory->matching_files + 1,
+            directory->matching_bytes + info->st_size))
+      return -1;
+    stats->disk_matching_files++;
+    stats->disk_matching_bytes += info->st_size;
+  }
+  if (stats->archive_member_count < UINT_MAX)
+    stats->archive_member_count++;
+  return 0;
 }
 
 static BOOL ArchiveReadCurrentPackedSize(struct archive *reader,

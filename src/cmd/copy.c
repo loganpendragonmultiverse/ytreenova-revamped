@@ -432,6 +432,7 @@ static int CopyTryArchiveDestination(CopyOperation *op) {
     BOOL extracted_from_archive;
     BOOL owns_progress = FALSE;
     int archive_add_result;
+    int source_stat_result;
 
     if (strncmp(op->to_path, target.root_path, strlen(target.root_path)) == 0) {
       char *ptr = op->to_path + strlen(target.root_path);
@@ -507,7 +508,12 @@ static int CopyTryArchiveDestination(CopyOperation *op) {
       return -1;
     }
 
-    if (STAT_(archive_src_path, &archive_entry_stat) != 0) {
+    source_stat_result = STAT_(archive_src_path, &archive_entry_stat);
+    if (source_stat_result != 0 || !S_ISREG(archive_entry_stat.st_mode)) {
+      if (source_stat_result == 0 && op->ctx && op->ctx->hook_archive_callback)
+        (void)op->ctx->hook_archive_callback(
+            ARCHIVE_STATUS_ERROR, "Error writing new archive entry", 0, 0,
+            op->ctx);
       if (extracted_from_archive) {
         (void)unlink(extracted_path);
       }
@@ -530,10 +536,12 @@ static int CopyTryArchiveDestination(CopyOperation *op) {
       return -1;
     }
 
-    if (op->target.target_stats && op->target.target_stats->tree &&
-        InsertArchiveFileEntry(op->ctx, op->target.target_stats->tree,
-                               archive_entry_path, &archive_entry_stat,
-                               op->target.target_stats) != 0) {
+    if (op->target.target_stats &&
+        op->target.target_stats->log_mode == ARCHIVE_MODE &&
+        op->target.target_stats->tree &&
+        ArchiveUpsertFileEntry(op->ctx, op->target.target_stats->tree,
+                                archive_entry_path, &archive_entry_stat,
+                                op->target.target_stats) != 0) {
       if (extracted_from_archive) {
         (void)unlink(extracted_path);
       }
@@ -541,10 +549,6 @@ static int CopyTryArchiveDestination(CopyOperation *op) {
         op->ctx->hook_progress_finish(op->ctx);
       return -1;
     }
-    if (op->target.target_stats &&
-        op->target.target_stats->archive_member_count < UINT_MAX)
-      op->target.target_stats->archive_member_count++;
-
     if (extracted_from_archive) {
       (void)unlink(extracted_path);
     }

@@ -82,6 +82,9 @@ extern int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
 extern int ExtractArchiveNode(const char *archive_path, const char *entry_path,
                               const char *dest_path, ArchiveProgressCallback cb,
                               void *user_data);
+extern int ArchiveUpsertFileEntry(ViewContext *ctx, DirEntry *tree,
+                                  const char *path, const struct stat *info,
+                                  Statistic *stats);
 extern int InsertArchiveFileEntry(ViewContext *ctx, DirEntry *tree, char *path,
                                   const struct stat *stat, Statistic *s);
 extern int TryInsertArchiveDirEntry(ViewContext *ctx, DirEntry *tree, const char *dir,
