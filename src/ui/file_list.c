@@ -261,10 +261,18 @@ void BuildFileEntryList(ViewContext *ctx, YtreeNovaPanel *panel) {
     BuildDirEntryList(ctx, panel->vol, &panel->current_dir_entry);
   }
 
-  int idx = panel->disp_begin_pos + panel->cursor_pos;
-  if (idx >= panel->vol->total_dirs)
-    idx = panel->vol->total_dirs - 1;
-  dir_entry = panel->vol->dir_entry_list[idx].dir_entry;
+  dir_entry = NULL;
+  if (panel != ctx->active && panel->saved_focus == FOCUS_FILE) {
+    /* A sibling rebuild can reorder shared rows before this pane rebinds. */
+    dir_entry = ResolvePanelAnchorTarget(panel, panel->vol,
+                                         panel->file_selection_dir_path);
+  }
+  if (!dir_entry) {
+    int idx = panel->disp_begin_pos + panel->cursor_pos;
+    if (idx >= panel->vol->total_dirs)
+      idx = panel->vol->total_dirs - 1;
+    dir_entry = panel->vol->dir_entry_list[idx].dir_entry;
+  }
 
   const char *filespec = PanelFilespec(panel, panel->vol);
   /* Existing command handlers consume matching flags for the active panel.

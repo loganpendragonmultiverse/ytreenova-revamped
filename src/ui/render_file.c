@@ -380,11 +380,11 @@ static void AddClippedAtCursor(WINDOW *win, const char *text, int width) {
 
   getyx(win, y, x);
   (void)y;
-  remaining = width - x;
+  remaining = width - x - 1;
   if (remaining <= 0)
     return;
 
-  waddnstr(win, text, remaining);
+  waddnstr(win, text, VisualPositionToBytePosition(text, remaining));
 }
 
 void SetFileRenderingMetrics(YtreeNovaPanel *p, unsigned max_filename,
@@ -787,7 +787,9 @@ static void RenderFixedWidthFileEntry(const FileRowRenderSpec *spec) {
   wmove(spec->win, spec->y, spec->pos_x);
   BuildFileRowLabel(compact_label, sizeof(compact_label), spec->panel,
                     spec->fe_ptr, spec->type_of_file);
-  CutFilename(display_name, compact_label, spec->panel->fixed_col_width - 2);
+  int column_width = MINIMUM(spec->panel->fixed_col_width,
+                             spec->width - spec->pos_x - 1);
+  CutFilename(display_name, sizeof(display_name), compact_label, column_width - 2);
 
   name_color = (spec->hilight && spec->is_active_panel)
                    ? spec->highlight_color_pair
@@ -807,7 +809,7 @@ static void RenderFixedWidthFileEntry(const FileRowRenderSpec *spec) {
   waddstr(spec->win, display_name);
 
   printed_len = 2 + StrVisualLength(display_name);
-  for (k = printed_len; k < spec->panel->fixed_col_width; k++)
+  for (k = printed_len; k < column_width; k++)
     waddch(spec->win, ' ');
 
   if (spec->hilight && !spec->is_active_panel)
@@ -1079,8 +1081,8 @@ static void RenderNameOnlyFileEntry(const FileRowRenderSpec *spec) {
                       spec->type_of_file);
     name_text = mode3_name;
   }
-  if ((int)strlen(name_text) > max_w) {
-    CutFilename(display_name, name_text, max_w);
+  if (StrVisualLength(name_text) > max_w) {
+    CutFilename(display_name, sizeof(display_name), name_text, max_w);
   } else {
     int copied_len;
 
@@ -1228,7 +1230,8 @@ void PrintFileEntry(ViewContext *ctx, YtreeNovaPanel *panel, int entry_no, int y
     spec.filename_width =
         OverlayNameColumnWidth(panel, spec.width, spec.filename_width);
     if (StrVisualLength(spec.primary_name) > spec.filename_width) {
-      CutFilename(clipped_row_label, spec.primary_name, spec.filename_width);
+      CutFilename(clipped_row_label, sizeof(clipped_row_label),
+                  spec.primary_name, spec.filename_width);
       spec.primary_name = clipped_row_label;
     }
   }

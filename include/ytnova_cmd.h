@@ -47,7 +47,8 @@ extern int CopyFile(ViewContext *ctx, Statistic *statistic_ptr,
 extern int CopyTaggedFiles(ViewContext *ctx, FileEntry *fe_ptr,
                            WalkingPackage *walking_package);
 extern int GetCopyParameter(ViewContext *ctx, const char *from_file,
-                            BOOL path_copy, char *to_file, char *to_dir);
+                            BOOL path_copy, BOOL recursive, char *to_file,
+                            char *to_dir);
 extern int GetDestinationDirectoryParameter(ViewContext *ctx, char *to_dir);
 extern int ResolveDestinationDirectoryPath(DirEntry *current_dir_entry,
                                            const char *dir_path,
@@ -80,7 +81,7 @@ extern int ExecuteCommand(ViewContext *ctx, FileEntry *fe_ptr,
 extern int UI_ReadFilter(ViewContext *ctx);
 extern int SetFilter(const char *filter_spec, Statistic *s);
 extern void ApplyFilter(DirEntry *dir_entry, const Statistic *s);
-extern BOOL Match(FileEntry *fe, const Statistic *s);
+extern BOOL Match(const FileEntry *fe, const Statistic *s);
 
 /* log.c */
 extern int Log(DirEntry *dir_entry, Statistic *s);
@@ -258,6 +259,9 @@ extern int InternalView(ViewContext *ctx, char *file_path,
 extern int View(ViewContext *ctx, DirEntry *dir_entry, char *file_path);
 extern int ViewHex(ViewContext *ctx, char *file_path);
 extern int UI_ViewTaggedFiles(ViewContext *ctx, DirEntry *dir_entry);
+extern BOOL UI_ForceInternalViewer(const ViewContext *ctx);
+extern int UI_ViewInternalTextFile(ViewContext *ctx, char *path,
+                                  char *display_path);
 
 /* Added for utility decoupling integration */
 extern int DeleteDirectory(ViewContext *ctx, DirEntry *dir_entry,

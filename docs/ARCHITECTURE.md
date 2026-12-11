@@ -213,6 +213,8 @@ Generation metadata is part of transition correctness:
 
 Rendering is projection only. Render/reflow paths may compute temporary row positions and clipped viewports from settled `AppState`, but those temporary values are discarded after drawing. A renderer must not choose a new tree/file selection, overwrite a saved viewport, or synthesize focus shape from visible rows. If projection cannot be computed safely, rendering must degrade or skip while leaving authoritative state intact.
 
+Frame refresh stages the background, statistics, path, panes, footer, and dialogs in that order before committing the composed frame. A dialog close can restore the already drawn windows without rebuilding a panel's selection or cache. The statistics renderer owns the filter, volume, selection, and attributes sections as one projection. Transfer rescans return the settled selection to the controller for the frame refresh.
+
 Compatibility shims are retired from the current AppState contract. Any legacy mirror or alternate authority path is a defect that must be removed rather than documented as an accepted AppState boundary.
 
 ### 4.3 Inter-Panel Operations (The Directional Rule)

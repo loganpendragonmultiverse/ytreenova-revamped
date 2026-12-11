@@ -254,16 +254,11 @@ static int CopyPrepareArchiveSourceFile(CopyOperation *op,
   {
     int fd_tmp;
 
-    if (CopyAssignPath(extracted_path, extracted_path_size,
-                       "/tmp/ytnova_copy_XXXXXX") != 0) {
-      return -1;
-    }
-    fd_tmp = mkstemp(extracted_path);
-    if (fd_tmp == -1) {
+    if (!Path_CreateTempFile(extracted_path, extracted_path_size,
+                             "ytnova_copy_", FALSE, &fd_tmp)) {
       return -1;
     }
     close(fd_tmp);
-    (void)unlink(extracted_path);
 
     if (ExtractArchiveNode(op->source_stats->log_path, op->from_path,
                            extracted_path,
@@ -711,7 +706,7 @@ int CopyFile(ViewContext *ctx, Statistic *statistic_ptr, FileEntry *fe_ptr,
 
   if (!strcmp(op.to_path, op.from_path)) {
     DEBUG_LOG("CopyFile error: to_path == from_path");
-    /* MESSAGE( "Can't copy file into itself" ); */
+    MESSAGE(ctx, "Cannot copy a file onto itself");
     return (result);
   }
 

@@ -598,13 +598,13 @@ def test_volume_menu_selection_only_covers_current_item(tmp_path):
     try:
         tui.send_keystroke("K", wait=0.6)
 
-        _, _, _, _, text = _span_containing(tui, f"[*] {root}")
+        _, _, _, _, text = _span_containing(tui, "[*] ")
         assert text.startswith("[*] "), (
             "Volume-menu selection should start at the current item instead of "
             "including the whole row padding.\n"
             f"selected span: {text!r}\n{get_screen_text(tui)}"
         )
-        assert text == text.rstrip(), (
+        assert text == text.rstrip() and text.endswith(root.name), (
             "Volume-menu selection should stop at the selected item instead of "
             "extending across the rest of the row.\n"
             f"selected span: {text!r}\n{get_screen_text(tui)}"

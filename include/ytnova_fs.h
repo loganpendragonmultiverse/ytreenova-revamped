@@ -158,7 +158,7 @@ void ApplyFilespecToTree(DirEntry *dir_entry, const char *filespec);
 extern void FreePathList(PathList *list);
 
 /* filter_core.c */
-extern BOOL FsMatchFilter(FileEntry *fe, const Statistic *s);
+extern BOOL FsMatchFilter(const FileEntry *fe, const Statistic *s);
 extern BOOL FsMatchFilespec(const FileEntry *fe, const char *filespec);
 extern void FsApplyFilespec(DirEntry *dir_entry, const char *filespec);
 extern void FsApplyFilter(DirEntry *dir_entry, const Statistic *s);

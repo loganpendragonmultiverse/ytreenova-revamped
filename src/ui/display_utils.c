@@ -147,21 +147,14 @@ char *FormFilename(char *dest, char *src, unsigned int max_len) {
   return dest;
 }
 
-char *CutFilename(char *dest, const char *src, unsigned int max_len) {
-  unsigned int l;
-
-  l = StrVisualLength(src); /* Using visual length as per existing logic */
-
-  if (l <= max_len) {
-    snprintf(dest, max_len + 1, "%s", src);
-  } else {
-    /* Truncate string: keep first (max_len - 3) chars, append "..." */
-    if (max_len < 4) {
-      snprintf(dest, max_len + 1, "%.*s", max_len, "...");
-    } else {
-      snprintf(dest, max_len + 1, "%.*s...", max_len - 3, src);
-    }
-  }
+char *CutFilename(char *dest, size_t capacity, const char *src, int width) {
+  if (StrVisualLength(src) <= width)
+    (void)snprintf(dest, capacity, "%s", src);
+  else if (width < 4)
+    (void)snprintf(dest, capacity, "%.*s", MAXIMUM(0, width), "...");
+  else
+    (void)snprintf(dest, capacity, "%.*s...",
+                   VisualPositionToBytePosition(src, width - 3), src);
   return dest;
 }
 
@@ -1162,6 +1155,11 @@ static void CommandStripRenderText(WINDOW *win, int y, int *x, int max_x,
     *x += rendered_width;
     text += byte_count;
   }
+}
+
+void UI_RenderClippedText(WINDOW *win, int y, int x, int width,
+                          const char *text, int attr) {
+  CommandStripRenderText(win, y, &x, x + width, text, attr);
 }
 
 static void CommandStripRenderKeySequence(WINDOW *win, int y, int *x, int max_x,

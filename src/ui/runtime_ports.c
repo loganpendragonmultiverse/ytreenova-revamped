@@ -135,7 +135,6 @@ static void CoreInit_BindRuntimeHooks(ViewContext *ctx) {
   ctx->hook_clock_handler = ClockHandler;
   ctx->hook_draw_animation_step = DrawAnimationStep;
   ctx->hook_display_disk_statistic = DisplayDiskStatistic;
-  ctx->hook_display_avail_bytes = DisplayAvailBytes;
   ctx->hook_display_menu = DisplayMenu;
   ctx->hook_build_dir_entry_list = BuildDirEntryList;
   ctx->hook_display_tree = DisplayTree;

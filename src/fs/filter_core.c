@@ -71,7 +71,7 @@ BOOL FsMatchFilespec(const FileEntry *fe, const char *filespec) {
   return TRUE;
 }
 
-BOOL FsMatchFilter(FileEntry *fe, const Statistic *s) {
+BOOL FsMatchFilter(const FileEntry *fe, const Statistic *s) {
   return s && FsMatchFilespec(fe, s->file_spec);
 }
 

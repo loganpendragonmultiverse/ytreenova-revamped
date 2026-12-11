@@ -1,7 +1,7 @@
 # **Bugs and Defects Requiring Fixes**
 
 This file tracks fix-required bugs, architectural violations, and naming inconsistencies that require remediation.
-Buglist is forward-looking (`planned`/`in-progress`). Completed items will be removed after fixed.
+Open items are forward-looking. Release dispositions are retained under their original IDs so reports against upstream remain traceable.
 Continuing obligations belong in [MAINTENANCE.md](MAINTENANCE.md).
 
 Ordering policy (for all editors, including AI editors):
@@ -17,6 +17,7 @@ Ordering policy (for all editors, including AI editors):
 *   **Expected**: The first `-` releases the selected directory’s files while keeping its visible subdirectories. The next `-` collapses those subdirectories.
 *   **Reproduction**: Read a directory with subdirectories and files, then press `-`. The branch collapses immediately instead of leaving its subdirectories visible while the selected directory’s files disappear from Showall and the statistics.
 *   **Impact**: Users cannot narrow a logged tree to a wanted branch without also losing the visible path used to reach it.
+*   **Status**: Fixed in the 1.3.0 candidate. Terminal coverage checks both collapse steps and verifies that the file still exists on disk.
 
 ### **BUG-2: Split-Panel Filter State Leaks Across Panels on Shared Volumes and Volume Cycle**
 *   **Description**: In split mode, a filespec filter set in one panel can appear in the other panel when both panels share the same volume, and it can also leak after the target panel cycles back to the same logged volume, instead of preserving panel-local filter state.
@@ -39,7 +40,7 @@ Ordering policy (for all editors, including AI editors):
     *   On `F8`, `Tab`, and volume-cycle transitions, restore filter from the target panel snapshot only; do not import from the opposite panel.
     *   Remove shared-buffer/aliasing paths that let both panels read/write one filter instance.
     *   Enforce active-only mutation and inactive freeze semantics for filter state.
-*   **Status**: Fix verified in the Forge candidate. The terminal regression covers independent filespecs on a shared volume and restores each panel's filespec after cycling volumes. Trackers remain open until the candidate merges.
+*   **Status**: Fixed in the Forge candidate. A terminal regression covers independent filespecs on a shared volume and restores the right panel's filespec after cycling volumes.
 
 ### **BUG-3: F7 Preview Over-Restricts Command Availability**
 *   **Description**: `F7` mode is currently incomplete for inspect-and-act workflows. Too many common file actions are disabled, so users must leave preview to continue work.
@@ -51,13 +52,13 @@ Ordering policy (for all editors, including AI editors):
 *   **Impact**: Makes `F7` feel unfinished and adds avoidable friction in routine review workflows.
 *   **Remediation**: Finish `F7` as an in-place work mode: allow core actions (tag/search/view results/compare/copy/move/rename) without leaving preview, keep `F8`/`Tab` blocked for state safety, and add regression coverage for allowed actions and blocked keys.
 *   **Related**: Existing regression intent for `F8`-in-`F7` state safety must remain preserved and extended to `Tab`.
-*   **Status**: Confirmed.
+*   **Status**: Closed in the 1.3.0 candidate. Terminal coverage verifies Ctrl+T, Ctrl+S, and Ctrl+V inside F7. Existing F7 checks cover permitted commands, blocked F8 and Tab, and the search highlight renderer.
 
 ### **BUG-4: `Write` Offers/Describes Actions That Are Not Context-Valid**
 *   **Description**: `Write` format/options/prompt/help are not consistently aligned with context (`dir`/`file`/`archive`/`tagged`) and can imply workflows that are unavailable or misleading in the active mode.
 *   **Impact**: Reduces discoverability and trust, and creates avoidable trial-and-error in critical output/export flows.
 *   **Remediation**: Define and enforce a context-valid option matrix for `Write`, expose only valid options in each mode, and keep prompt/help text explicit and non-jargon (including destination examples such as file output and printer-command output). Keep `SPECIFICATION`, `F1` help, and manpage/USAGE text synchronized with the same destination semantics.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.5.0 candidate. The Output prompt identifies its scope, file and printer settings match the destination, and a Global tagged export reads each member from its owning disk or archive.
 
 ### **BUG-5: Footer/Help/Prompt Trust Family**
 *   **Description**: BUG-5 is the root footer keybinding/F1/prompt trust family. BUG-5.1 through BUG-5.4 are visible effects of the same underlying discoverability problem.
@@ -72,34 +73,34 @@ Ordering policy (for all editors, including AI editors):
 *   **Impact**: Hides command discoverability immediately after a canceled mutation flow and makes the UI look partially broken.
 *   **Remediation**: On all `Copy`/`Move` cancel/exit paths (`Esc` and equivalent cancel keys), restore footer keybinding/F1 ownership deterministically to the active view context and force a full footer redraw before accepting the next command.
 *   **Related**: `BUG-15` (footer restore consistency during input flows) and the contextual F1/footer parity contract.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.5.0 candidate. Copy and Move cancellation preserves the displayed frame and restores the active footer. Terminal tests exercise Esc in the name, destination, and create-directory prompts.
 
 #### **BUG-5.2: Prompt Footer/F1 Parity Can Hide Available Prompt Actions**
 *   **Description**: In prompt-driven workflows, footer/F1 coverage can omit active prompt actions and semantics (for example completion/browse controls and compare/archive prompt meanings), leaving available behavior under-discoverable.
 *   **Impact**: Creates hidden-feature workflow confusion and high-friction issue reports during routine operations.
 *   **Remediation**: Enforce a prompt-context parity contract: footer shows currently available prompt actions; F1 may add concise semantics/examples for those same actions, but must not advertise unavailable actions.
 *   **Related**: the contextual F1/footer parity contract, `BUG-5.3` (archive unavailable-action messaging), and `BUG-4` (prompt/help context mismatch).
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.5.0 candidate for the reported Compare and Create Archive prompts. The footer and F1 help explain completion and browsing. Create Archive uses the selected directory as the parent for the typed filename.
 
 #### **BUG-5.3: Archive Unavailable-Action Message Reports Wrong Shortcut**
 *   **Description**: In archive mode, triggering `^W` can show an error message for a different shortcut (`^P is not available in archive mode`).
 *   **Impact**: Misleading feedback increases operator confusion and undermines trust in key/action hints.
 *   **Remediation**: Ensure unavailable-action messaging reports the actual attempted action/shortcut in archive context.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.3.0 candidate. Ctrl+O now exports tagged archive members and Ctrl+P continues to identify the archive pipe restriction. The historical Ctrl+W binding is absent.
 
 #### **BUG-5.4: Single-Empty-Directory Archive Can Collapse Tree Rendering**
 *   **Description**: In archive mode, when the archive contains only one empty directory, ytnova can skip normal tree-node rendering and show that directory identity as appended archive-name/path text instead.
 *   **Impact**: Obscures archive structure and creates high-friction navigation confusion in a common edge case.
 *   **Remediation**: Keep archive tree rendering consistent in this edge case: render a proper directory node in the tree and keep archive identity separate from child directory labels.
 *   **Related**: `BUG-5.3` (name-text rendering contamination) and the path/message formatting contract.
-*   **Status**: Confirmed.
+*   **Status**: Closed as unreproduced in the 1.3.0 candidate. A single-empty-directory archive renders the child as its own tree row in the terminal test.
 
 ### **BUG-6: Progress Spinner Can Overwrite Footer/Prompt Help Surfaces**
 *   **Description**: During long-running operations, spinner/progress rendering can overwrite footer keybinding or prompt text instead of using a non-obtrusive status area.
 *   **Impact**: Hides available actions and makes active workflows look unstable or hung.
 *   **Remediation**: Preserve footer keybinding/prompt/F1 ownership during progress updates. Render progress in a dedicated non-obtrusive status surface, and degrade to a compact indicator when space is constrained rather than overwriting user guidance text.
 *   **Related**: `ROADMAP` Task 5 (Progress Indicators for Copy/Move/Delete/Archive Workflows), Task 5.1 (Keep Progress Indicators from Clobbering Footer/Prompt/F1 Guidance), and the contextual F1/footer parity contract.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.3.0 candidate. The spinner uses the path header, and archive and filesystem transfer tests verify progress updates.
 
 ### **BUG-7: File-View Focus Leak After Parent Jump (`\\`)**
 *   **Description**: After entering parent-directory context from file view using `\\`, navigation keys affect the directory pane before explicit mode switch.
@@ -108,7 +109,7 @@ Ordering policy (for all editors, including AI editors):
     *   `Home`/`End` act on the directory window instead of the file list in this state.
 *   **Impact**: Breaks view isolation and can cause accidental navigation outside the intended file-list scope.
 *   **Remediation**: Keep navigation scope in the file list after `\\` parent jump and require explicit `Enter` transition before directory-pane navigation is allowed.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.3.0 candidate. Showall and Global re-anchor in the file's directory, keep file navigation active, and use the destination volume's file operation mode.
 
 ### **BUG-8: Zoom/Split State Corruption After Parent/View Toggles**
 *   **Description**: After a sequence involving show-all, repeated view-mode toggles, parent jump (`\\`), and another view toggle, the UI exits the expected zoomed state and shows an empty small pane.
@@ -118,57 +119,57 @@ Ordering policy (for all editors, including AI editors):
 *   **Impact**: Breaks predictable navigation flow and increases risk of accidental context loss.
 *   **Remediation**: Preserve active zoom/view state across parent-jump and view-toggle transitions; prevent empty-pane state in this flow.
 *   **Related**: `BUG-7` (same focus/state-transition family).
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.3.0 candidate for the tested aggregate-to-owner view changes. The file pane stays expanded and retains its selection.
 
 ### **BUG-9: Long Lines Wrap Instead of Truncate in List Views**
 *   **Description**: Long entries wrap to additional rows instead of truncating in single-row list rendering contexts (reported in `^f` small-window flow and dir/tree list views).
 *   **Impact**: Breaks scanability, corrupts row alignment, and causes ambiguous cursor context in navigation-heavy views.
 *   **Remediation**: Enforce truncate/clipping semantics for list-row rendering in these views and add regression tests that fail on wrapping behavior.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.3.0 candidate. Rows clip to their actual window width, including multibyte names in the split tree and file lists.
 
 ### **BUG-10: Intermittent Showall/Global Filter Can Hide Matching Files**
 *   **Description**: In intermittent edge-case `Showall/Global` + filter combinations, directories can show no files even when matching files exist.
 *   **Impact**: Breaks trust in filter correctness and can make users miss valid results.
 *   **Remediation**: Capture a minimal deterministic repro and add regression coverage; verify file-list build/count/filter logic remains consistent in `Showall/Global` contexts with active filters.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.3.0 candidate for the reproduced shared-volume filter failure. Showall checks the active panel's projected file list.
 
 ### **BUG-11: Directory Copy Prompt Does Not Clearly State Recursive Behavior**
 *   **Description**: Directory copy flow prompt text is not explicit enough that directory copy is recursive, so users cannot reliably predict whether descendants are included.
 *   **Impact**: Creates avoidable trust/friction issues in backup-style workflows and increases accidental over-copy concern.
 *   **Remediation**: Make directory-copy prompts/confirmation text explicit about recursive behavior and resulting destination semantics before execution.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the Forge candidate. The directory copy and path-copy prompts say that they include subdirectories.
 
 ### **BUG-12: Directory Copy Can Appear Successful While Producing No Effective Update**
 *   **Description**: In some destination states (for example existing target or edge-case destination handling), directory-copy flow can look like it executed successfully while leaving destination contents unchanged or unclear to the user.
 *   **Impact**: High wrong-assurance risk for repeat backup workflows where users expect an update on each run.
 *   **Remediation**: Report explicit copy outcome (`updated`, `skipped`, `destination exists`, or error) and never leave no-op outcomes ambiguous. Add regression coverage for existing-destination and missing-parent edge paths.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.3.0 candidate. The transfer requires both a successful command status and a destination directory. A successful move also requires source removal.
 
 ### **BUG-13: Attributes Name Truncation Can Hide File Identity**
 *   **Description**: In attributes/stat contexts, long file names can be truncated using a tail-only style (for example `...fy_xml_integrity.sh`) that hides too much distinguishing information and makes similarly named files harder to differentiate at a glance.
 *   **Impact**: Increases wrong-target risk during metadata workflows and slows navigation in dense directories with similar filenames.
 *   **Remediation**: Apply an identity-preserving truncation policy for filename-bearing attribute surfaces: keep static deterministic text (no marquee/auto-scroll), prefer `prefix…suffix` for plain filenames, and use suffix-focused clipping only where path-tail context is explicitly higher-value.
 *   **Related**: `BUG-9` (no-wrap/truncate contract), `ROADMAP` Task 3 (manual file-column width controls).
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.3.0 candidate. The Attributes row preserves the filename's beginning and end.
 
 ### **BUG-14: Internal Preview Down-Scroll Can Pass EOF and Repeat Last Page**
 *   **Description**: In internal preview paths (`F7` preview and internal `^V` tagged viewer), down-scroll/page-down can continue past EOF and keep redisplaying the last page. Up-scroll behavior does not show this defect. External viewer mode stops correctly at EOF.
 *   **Impact**: Produces misleading navigation state and inconsistent behavior between internal and external viewing paths.
 *   **Remediation**: Clamp downward preview offsets at the last valid page in shared internal preview rendering paths so bottom-of-file is a hard stop.
 *   **Related**: `F7` preview and internal `^V` tagged viewer should be treated as one defect family.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.3.0 candidate. The shared internal renderer clamps text and binary preview at the last page.
 
 ### **BUG-15: `/` Jump Replaces Footer Keybinding Hints with Prompt UI**
 *   **Description**: Pressing `/` currently switches footer content to a `Jump to:` prompt UI instead of keeping the normal footer keybinding text visible while incremental jump runs.
 *   **Impact**: Breaks the expected inline jump flow and creates avoidable UI churn during frequent navigation.
 *   **Remediation**: Keep footer keybinding text unchanged during `/` incremental jump and apply immediate selection movement as characters are typed (for example `/y` jumps to the first matching entry) without footer prompt takeover.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.3.0 candidate. Incremental selection keeps the normal footer, and Esc restores the original selection.
 
 ### **BUG-16: Recursive Scan Interrupt Responsiveness**
 *   **Description**: Interrupting a recursive expansion (`*`) via `ESC` is supported but requires multiple keypresses (Prompt Y/N).
 *   **Impact**: Users cannot instantly halt accidental large-branch scans.
 *   **Remediation**: Evaluate if `ESC` during `ReadTree` should immediately halt the scan once instead of prompting, given that partial results are preserved.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.3.0 candidate. One Esc interrupts a recursive scan and preserves the completed portion.
 
 ## **Correctness, Consistency, and Naming Defects (Priority Ordered)**
 
@@ -176,7 +177,7 @@ Ordering policy (for all editors, including AI editors):
 *   **Description**: Archive-copy extraction in `src/cmd/copy.c` hardcodes `/tmp/ytnova_copy_XXXXXX` and calls `mkstemp()` directly instead of using the shared tempfile helper and its `TMPDIR`-aware policy.
 *   **Impact**: One production path can drift from the repository's authoritative tempfile location, cleanup, and guard contracts.
 *   **Remediation**: Route archive-copy extraction through the shared tempfile API, preserve cleanup invariants on every exit path, and extend the tempfile regression and guard coverage to include archive copy.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the Forge candidate. Archive copy uses the shared temporary-file creator.
 
 ### **BUG-18: Configuration Template Drift (`VI_KEYS`)**
 *   **Description**: Discrepancy in default visibility and documentation for `VI_KEYS`.
@@ -186,7 +187,7 @@ Ordering policy (for all editors, including AI editors):
     *   User scratchpad reports `ytnova.conf` had `1`.
 *   **Impact**: Users may experience "magic" behavior changes if the disk-based config diverges from the internal template.
 *   **Remediation**: Ensure the `ytnova --init` generation path strictly matches the `etc/ytnova.conf` provided in the distribution.
-*   **Status**: Confirmed.
+*   **Status**: Closed as unreproduced on a fresh profile. `--init` generates the exact packaged configuration, including `VI_KEYS=0`. Existing user profiles still retain their choices.
 
 ### **BUG-19: VI Mode Key Ambiguity and Collisions**
 *   **Description**: When `VI_KEYS=1` is enabled, lowercase navigation keys (`h/j/k/l`) collide with primary command keys without clear UI signaling.
@@ -195,14 +196,14 @@ Ordering policy (for all editors, including AI editors):
     *   `k/K` is used for `ACTION_VOL_MENU`. In VI mode, lowercase `k` is stolen for `Up`, making the volume menu reachable only via uppercase `K`.
 *   **Impact**: Inconsistent UI accessibility for power users.
 *   **Remediation**: Audit all `VI_KEY` remappings in `key_engine.c` and ensure the footer keybinding lines (`display.c`) dynamically update to show the uppercase variants when `VI_KEYS=1`.
-*   **Status**: Confirmed.
+*   **Status**: Closed as already resolved. Terminal coverage confirms that lowercase j/k navigate, uppercase K opens the volume menu, and the footer lists the volume command.
 
 ### **BUG-20: Incremental Search Legacy Mapping (`F12`)**
 *   **Description**: `F12` is used as an alias for `/` (Incremental Search/Jump), but its presence is inconsistent in help strings and documentation.
 *   **Impact**: Confuses users about "hidden" keys.
 *   **Remediation**: Explicitly document `F12` as a legacy alias or deprecate it in favor of standard `/`.
 *   **Parity Principle:** Treat this as a documentation-parity defect class: no active keybinding may exist in runtime without consistent footer, `F1`, and manpage/USAGE coverage.
-*   **Status**: Confirmed.
+*   **Status**: Closed as already resolved. The shipped jump binding is / and the F12 alias is absent from runtime bindings and published help.
 
 ### **BUG-21: Misleading Tree Expansion Action Names**
 *   **Description**: The internal `YtreeNovaAction` names for tree expansion are swapped relative to their behavior and documentation.
@@ -213,14 +214,14 @@ Ordering policy (for all editors, including AI editors):
 *   **Remediation**:
     *   Rename `ACTION_TREE_EXPAND_ALL` -> `ACTION_TREE_EXPAND` (or `ACTION_TREE_EXPAND_LEVEL`).
     *   Rename `ACTION_ASTERISK` -> `ACTION_TREE_EXPAND_RECURSIVE`.
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.3.0 candidate. The enum, decoder, and action registry distinguish level expansion from recursive expansion.
 
 ### **BUG-22: Intermittent Split-Brain Redraw Between Stats Box and Main Panes**
 *   **Description**: Intermittently, the stats box redraw state can diverge from the main UI surfaces (`path`, `dir`, and `file` windows), leaving one surface fresh while the other appears stale/corrupted.
 *   **Impact**: Creates a visibly broken UI state and undermines trust in navigation context during active workflows.
 *   **Remediation**: Unify frame redraw ownership so stats and main panes are rendered from one layout snapshot in one update cycle, and force full-surface invalidation/redraw on resize/recovery/error paths.
 *   **Related**: `ROADMAP` Task 6 (unified frame redraw contract).
-*   **Status**: Confirmed (intermittent; no deterministic repro sequence yet).
+*   **Status**: Addressed in the 1.5.0 candidate. Full redraw composes the frame and panes before committing the terminal update. Dialog restoration stages the drawn windows without recomputing the inactive pane. The original intermittent recording remains unavailable for replay.
 
 ### **BUG-23: Directory Copy/Move Can Blank or Partially Drop the Main Frame During In-Session Refresh**
 *   **Description**: After accepting a directory copy or move target, the live view can blank or lose parts of the main frame while the tree updates. The tree content may remain or reappear, but header/path, border lines, stats, or footer can disappear temporarily, making the operation look visually broken even when the filesystem mutation succeeds.
@@ -234,7 +235,7 @@ Ordering policy (for all editors, including AI editors):
 *   **Impact**: High-trust workflow damage in copy/move paths because successful filesystem mutations still look like a rendering failure.
 *   **Remediation**: Treat directory copy/move refresh as a deterministic redraw/invalidation bug, not as prompt-flow work. Rebuild one authoritative frame update path for header/path, tree, file pane, stats, and footer so in-session directory mutations cannot leave partial surfaces behind.
 *   **Related**: `BUG-22` (split-brain redraw), `BUG-24` (stats owner split), `ROADMAP` Task 6 (unified frame redraw contract).
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.5.0 candidate. Directory rescans settle the selection before frame composition. Copy and Move terminal regressions check the resulting directory and confirm that the statistics and command footer remain visible.
 
 ### **BUG-24: Stats Panel Lacks a Single Coherent State/Render Owner**
 *   **Description**: The stats area does not behave like one consolidated UI component with one authoritative state/render path. In broken states, one subsection (for example `ATTRIBUTES`) can remain visible while the rest of the stats surface is blank or stale, which makes the panel look like multiple historical fragments glued together instead of one coherent unit.
@@ -243,4 +244,4 @@ Ordering policy (for all editors, including AI editors):
 *   **Impact**: Breaks trust in the appstate architecture, makes redraw bugs harder to reason about, and creates a visibly kludged UI impression because users can see that different stats subsections are not being treated as one unit.
 *   **Remediation**: Define stats as a first-class appstate/render component with one authoritative projection boundary. Consolidate subsection visibility, titles, values, and borders under one render contract so prompt/modal flows cannot partially orphan or preserve only one subsection. Regression coverage should verify that stats either renders as one complete valid unit or is intentionally hidden as one unit.
 *   **Related**: `BUG-22` (split-brain redraw), `BUG-23` (directory copy/move frame drop), `docs/ARCHITECTURE.md` §4.2.3 (`AppState` transition contract), `ROADMAP` Task 6.1 (unified stats + main-pane redraw contract).
-*   **Status**: Confirmed.
+*   **Status**: Fixed in the 1.5.0 candidate. The complete panel renderer owns the filter, volume, selection, and attributes sections. Incremental updates use the same renderer, and F6 hides or restores the complete panel.

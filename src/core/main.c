@@ -66,7 +66,7 @@ static const struct {
   {"ACTION_END", ACTION_END},
   {"ACTION_TREE_EXPAND", ACTION_TREE_EXPAND},
   {"ACTION_TREE_COLLAPSE", ACTION_TREE_COLLAPSE},
-  {"ACTION_TREE_EXPAND_ALL", ACTION_TREE_EXPAND_ALL},
+  {"ACTION_TREE_EXPAND_LEVEL", ACTION_TREE_EXPAND_LEVEL},
   {"ACTION_ENTER", ACTION_ENTER},
   {"ACTION_ESCAPE", ACTION_ESCAPE},
   {"ACTION_LOG", ACTION_LOG},
@@ -122,7 +122,7 @@ static const struct {
   {"ACTION_TO_DIR", ACTION_TO_DIR},
   {"ACTION_TOGGLE_TAGGED_MODE", ACTION_TOGGLE_TAGGED_MODE},
   {"ACTION_TOGGLE_STATS", ACTION_TOGGLE_STATS},
-  {"ACTION_ASTERISK", ACTION_ASTERISK},
+  {"ACTION_TREE_EXPAND_RECURSIVE", ACTION_TREE_EXPAND_RECURSIVE},
   {"ACTION_INVERT", ACTION_INVERT},
   {"ACTION_SPLIT_SCREEN", ACTION_SPLIT_SCREEN},
   {"ACTION_SWITCH_PANEL", ACTION_SWITCH_PANEL},
@@ -148,6 +148,7 @@ static const struct {
   {"ACTION_FILEINFO_8", ACTION_FILEINFO_8},
   {"ACTION_FILEINFO_9", ACTION_FILEINFO_9},
   {"ACTION_FILEINFO_0", ACTION_FILEINFO_0},
+  {"ACTION_SWAP_PANELS", ACTION_SWAP_PANELS},
   {"ACTION_USER_CMD", ACTION_USER_CMD},
 };
 
@@ -176,6 +177,7 @@ static const char *const kAppStateRequiredEventIds[] = {
 };
 
 static const char *const kAppStateRequiredTransitionIds[] = {
+  "transition.keybinding.swap-panels",
   "transition.keybinding.navigate-tree",
   "transition.menu-action.volume-select",
   "transition.modal-action.dismiss",
@@ -234,6 +236,7 @@ static const char *const kAppStateRequiredGenerationDomainIds[] = {
 };
 
 static const char *const kAppStateRequiredDispatchSurfaceIds[] = {
+  "surface.split-panel-position-swap",
   "surface.key-decode-input-dispatch",
   "surface.directory-window-action-dispatch",
   "surface.file-window-action-dispatch",
@@ -270,6 +273,7 @@ static const char *const kAppStateRequiredDiffHarnessIds[] = {
 };
 
 static const char *const kAppStateRequiredTransitionSequenceScenarioIds[] = {
+  "sequence.split-swap-panels",
   "sequence.split-toggle-f8",
   "sequence.tab-panel-switch",
   "sequence.enter-directory-file-transition",

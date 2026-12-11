@@ -14,6 +14,10 @@ enum {
   APPSTATE_EVENT_COVERAGE_COUNT = 9
 };
 
+static const char *const kAppStateTransitionWriteSet10[] = {
+  "ctx.layout",
+  "ctx.window_handles",
+};
 static const char *const kAppStateTransitionWriteSet0[] = {
   "panel.tree_selection_key",
   "panel.tree_cursor_pos",
@@ -474,6 +478,7 @@ static const char *const kAppStateGenerationDomainCoverageTransitionIds0[] = {
   "transition.terminal-signal-resize",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
+  "transition.keybinding.swap-panels",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds1[] = {
   "transition.refresh-rebuild.manual-refresh",
@@ -533,6 +538,7 @@ static const char *const kAppStateGenerationDomainCoverageTransitionIds9[] = {
 static const char *const kAppStateGenerationDomainCoverageTransitionIds10[] = {
   "transition.terminal-signal-resize",
   "transition.render-reflow.project-state",
+  "transition.keybinding.swap-panels",
 };
 static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds0[] = {
   "transition.keybinding.navigate-tree",
@@ -606,6 +612,7 @@ static const char *const kAppStateGenerationDomainAdvancesOnTransitionIds10[] = 
 };
 static const char *const kAppStateGenerationDomainMigrationNotes0[] = {
   "Runtime panel_generation domain metadata is registered and validated against the canonical panel UI state record.",
+  "Panel position swapping is projection-only with respect to panel-local generation.",
 };
 static const char *const kAppStateGenerationDomainMigrationNotes1[] = {
   "Runtime volume_generation domain metadata is registered and validated against Volume topology and payload commits.",
@@ -991,6 +998,7 @@ static const char *const kAppStateDiffHarnessTransitionIds3[] = {
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.terminal-signal-resize",
+  "transition.keybinding.swap-panels",
 };
 
 static const char *const kAppStateDiffHarnessOwnerFieldRefs3[] = {
@@ -1845,7 +1853,7 @@ static const char *const kAppStateTransitionSequenceStepDiffHarnessIds8_1[] = {
 };
 
 static const char *const kAppStateTransitionSequenceStepActionCoverageRefs8_1[] = {
-  "ACTION_ASTERISK",
+  "ACTION_TREE_EXPAND_RECURSIVE",
 };
 
 static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations8_1[] = {
@@ -1877,7 +1885,7 @@ static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceS
   {2,
    "toggle-showall-global-projection",
    "transition.keybinding.navigate-tree",
-   "ACTION_ASTERISK",
+   "ACTION_TREE_EXPAND_RECURSIVE",
    NULL,
    kAppStateTransitionSequenceStepActionCoverageRefs8_1,
    sizeof(kAppStateTransitionSequenceStepActionCoverageRefs8_1) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs8_1[0]),
@@ -2311,7 +2319,48 @@ static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceS
    NULL},
 };
 
+static const char *const kAppStateTransitionSequenceStepActionCoverageRefs17_0[] = {
+  "ACTION_SWAP_PANELS",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds17_0[] = {
+  "invariant.render-projection-read-only",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds17_0[] = {
+  "harness.generation-mismatch-check",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations17_0[] = {
+  {"reflow.layout.projection", "Project the panels into their new positions."},
+  {"generation.panel.local-authority", "Keep panel-local authority on the same panel identity."},
+};
+static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceSteps17[] = {
+  {1,
+   "swap-panel-positions",
+   "transition.keybinding.swap-panels",
+   "ACTION_SWAP_PANELS",
+   NULL,
+   kAppStateTransitionSequenceStepActionCoverageRefs17_0,
+   sizeof(kAppStateTransitionSequenceStepActionCoverageRefs17_0) / sizeof(kAppStateTransitionSequenceStepActionCoverageRefs17_0[0]),
+   NULL,
+   0,
+   "allowed",
+   kAppStateTransitionSequenceStepInvariantIds17_0,
+   sizeof(kAppStateTransitionSequenceStepInvariantIds17_0) / sizeof(kAppStateTransitionSequenceStepInvariantIds17_0[0]),
+   kAppStateTransitionSequenceStepDiffHarnessIds17_0,
+   sizeof(kAppStateTransitionSequenceStepDiffHarnessIds17_0) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds17_0[0]),
+   kAppStateTransitionSequenceStepGenerationExpectations17_0,
+   sizeof(kAppStateTransitionSequenceStepGenerationExpectations17_0) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations17_0[0]),
+   NULL,
+   NULL,
+   NULL},
+};
 static const AppStateTransitionSequenceMetadata kAppStateTransitionSequences[] = {
+  {"sequence.split-swap-panels",
+   "layout_split",
+   "split_toggle_f8",
+   "Swap split positions while retaining panel-local state and active focus.",
+   "covered_by_runtime_registry",
+   kAppStateTransitionSequenceSteps17,
+   sizeof(kAppStateTransitionSequenceSteps17) / sizeof(kAppStateTransitionSequenceSteps17[0])},
   {"sequence.split-toggle-f8",
    "layout_split",
    "split_toggle_f8",
@@ -2597,7 +2646,25 @@ static const char *const kAppStateDispatchSurfaceMigrationNotes12[] = {
   "Current panel-anchor restore helpers remain the canonical callback surface for post-rebuild re-resolution; migration should keep fallback ordering anchored here.",
 };
 
+static const char *const kAppStateDispatchSurfaceTransitionSequenceRefs20[] = {
+  "sequence.split-swap-panels",
+};
+static const char *const kAppStateDispatchSurfaceMigrationNotes20[] = {
+  "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities.",
+};
 static const AppStateDispatchSurfaceMetadata kAppStateDispatchSurfaces[] = {
+  {"surface.split-panel-position-swap",
+   "directory_window_action_dispatch",
+   "src/ui/split_transition.c",
+   "SplitTransition_SwapPanels",
+   "transition.keybinding.swap-panels",
+   "covered_by_transition_record",
+   NULL,
+   0,
+   kAppStateDispatchSurfaceTransitionSequenceRefs20,
+   sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs20) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs20[0]),
+   kAppStateDispatchSurfaceMigrationNotes20,
+   sizeof(kAppStateDispatchSurfaceMigrationNotes20) / sizeof(kAppStateDispatchSurfaceMigrationNotes20[0])},
   {"surface.key-decode-input-dispatch",
    "key_decode_input_dispatch",
    "src/ui/key_engine.c",
@@ -2846,11 +2913,13 @@ static const char *const kAppStateInvariantProtectedFields1[] = {
 static const char *const kAppStateInvariantTransitionIds1[] = {
   "transition.render-reflow.project-state",
   "transition.terminal-signal-resize",
+  "transition.keybinding.swap-panels",
 };
 
 static const char *const kAppStateInvariantDispatchSurfaceIds1[] = {
   "surface.render-reflow-projection",
   "surface.resize-signal-handling",
+  "surface.split-panel-position-swap",
 };
 
 static const char *const kAppStateInvariantMigrationNotes1[] = {
@@ -3247,6 +3316,9 @@ static const char *const kAppStateTransitionSideEffects9[] = {
   "Ncurses drawing and doupdate.",
 };
 
+static const char *const kAppStateTransitionSideEffects10[] = {
+  "Ncurses window recreation in main loop only.",
+};
 static const AppStateTransitionMetadata kAppStateTransitions[] = {
   {"transition.keybinding.navigate-tree",
    "keybinding",
@@ -3446,6 +3518,23 @@ static const AppStateTransitionMetadata kAppStateTransitions[] = {
    "Use panel_anchor helpers as the canonical restore boundary during runtime migration.",
    kAppStateTransitionWriteSet8,
    sizeof(kAppStateTransitionWriteSet8) / sizeof(kAppStateTransitionWriteSet8[0])},
+  {"transition.keybinding.swap-panels",
+   "keybinding",
+   "AppState.layout=split and AppState.preview=off",
+   "canonical_key:shift_f8",
+   "Split view has two panels and no active preview.",
+   "Exchange the panel positions while preserving both panel identities and the active panel.",
+   "Keep the current positions and panel state outside split view or during preview.",
+   "AppState.layout projects the same panel identities in opposite positions.",
+   "ViewContext.layout_region",
+   "Panel and volume generations do not change when swapping the panel positions.",
+   kAppStateTransitionSideEffects10,
+   sizeof(kAppStateTransitionSideEffects10) / sizeof(kAppStateTransitionSideEffects10[0]),
+   "full_screen_projection",
+   "covered_by_transition_record",
+   "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities.",
+   kAppStateTransitionWriteSet10,
+   sizeof(kAppStateTransitionWriteSet10) / sizeof(kAppStateTransitionWriteSet10[0])},
   {"transition.render-reflow.project-state",
    "render_reflow",
    "AppState.render_invalidated=true",
@@ -3481,7 +3570,7 @@ static const AppStateActionTransitionMetadata
   {ACTION_END, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_TREE_EXPAND, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_TREE_COLLAPSE, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_TREE_EXPAND_ALL, "transition.keybinding.navigate-tree", "keybinding"},
+  {ACTION_TREE_EXPAND_LEVEL, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_ENTER, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_ESCAPE, "transition.modal-action.dismiss", "modal_action"},
   {ACTION_LOG, "transition.refresh-rebuild.manual-refresh", "refresh_rebuild"},
@@ -3599,7 +3688,7 @@ static const AppStateActionTransitionMetadata
   {ACTION_TO_DIR, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_TOGGLE_TAGGED_MODE, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_TOGGLE_STATS, "transition.keybinding.navigate-tree", "keybinding"},
-  {ACTION_ASTERISK, "transition.keybinding.navigate-tree", "keybinding"},
+  {ACTION_TREE_EXPAND_RECURSIVE, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_INVERT, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_SPLIT_SCREEN, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_SWITCH_PANEL, "transition.keybinding.navigate-tree", "keybinding"},
@@ -3627,6 +3716,7 @@ static const AppStateActionTransitionMetadata
   {ACTION_FILEINFO_8, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_FILEINFO_9, "transition.keybinding.navigate-tree", "keybinding"},
   {ACTION_FILEINFO_0, "transition.keybinding.navigate-tree", "keybinding"},
+  {ACTION_SWAP_PANELS, "transition.keybinding.swap-panels", "keybinding"},
   {ACTION_USER_CMD, "transition.command-completion.user-command", "command_completion"},
 };
 static const char *const kAppStateEventCoverageTriggerPaths0[] = {
@@ -4368,6 +4458,29 @@ static const char *const kAppStateActionCoverageDiffHarnessRefs7[] = {
   "harness.blocked-transition-no-unrelated-mutation",
 };
 
+static const char *const kAppStateActionCoverageOwnerFieldRefs20[] = {
+  "ctx.layout",
+  "ctx.window_handles",
+};
+static const char *const kAppStateActionCoverageTransitionSequenceRefs20[] = {
+  "sequence.split-swap-panels",
+};
+static const char *const kAppStateActionCoverageDispatchSurfaceRefs20[] = {
+  "surface.split-panel-position-swap",
+};
+static const char *const kAppStateActionCoverageInvariantRefs20[] = {
+  "invariant.render-projection-read-only",
+};
+static const char *const kAppStateActionCoverageGenerationDomainRefs20[] = {
+  "reflow.layout.projection",
+  "generation.panel.local-authority",
+};
+static const char *const kAppStateActionCoverageDiffHarnessRefs20[] = {
+  "harness.generation-mismatch-check",
+};
+static const char *const kAppStateActionCoverageMigrationNotes20[] = {
+  "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities.",
+};
 static const AppStateActionCoverageMetadata
     kAppStateActionCoverages[APPSTATE_ACTION_COVERAGE_COUNT] = {
   {ACTION_NONE,
@@ -4656,8 +4769,8 @@ static const AppStateActionCoverageMetadata
    "covered_by_transition_record",
    kAppStateActionCoverageMigrationNotes0,
    sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
-  {ACTION_TREE_EXPAND_ALL,
-   "ACTION_TREE_EXPAND_ALL",
+  {ACTION_TREE_EXPAND_LEVEL,
+   "ACTION_TREE_EXPAND_LEVEL",
    "transition.keybinding.navigate-tree",
    "keybinding",
    "YtreeNovaPanel(active)",
@@ -5888,8 +6001,8 @@ static const AppStateActionCoverageMetadata
    "covered_by_transition_record",
    kAppStateActionCoverageMigrationNotes0,
    sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
-  {ACTION_ASTERISK,
-   "ACTION_ASTERISK",
+  {ACTION_TREE_EXPAND_RECURSIVE,
+   "ACTION_TREE_EXPAND_RECURSIVE",
    "transition.keybinding.navigate-tree",
    "keybinding",
    "YtreeNovaPanel(active)",
@@ -6460,6 +6573,28 @@ static const AppStateActionCoverageMetadata
    "covered_by_transition_record",
    kAppStateActionCoverageMigrationNotes0,
    sizeof(kAppStateActionCoverageMigrationNotes0) / sizeof(kAppStateActionCoverageMigrationNotes0[0])},
+  {ACTION_SWAP_PANELS,
+   "ACTION_SWAP_PANELS",
+   "transition.keybinding.swap-panels",
+   "keybinding",
+   "ViewContext.layout_region",
+   kAppStateTransitionWriteSet10,
+   sizeof(kAppStateTransitionWriteSet10) / sizeof(kAppStateTransitionWriteSet10[0]),
+   kAppStateActionCoverageOwnerFieldRefs20,
+   sizeof(kAppStateActionCoverageOwnerFieldRefs20) / sizeof(kAppStateActionCoverageOwnerFieldRefs20[0]),
+   kAppStateActionCoverageTransitionSequenceRefs20,
+   sizeof(kAppStateActionCoverageTransitionSequenceRefs20) / sizeof(kAppStateActionCoverageTransitionSequenceRefs20[0]),
+   kAppStateActionCoverageDispatchSurfaceRefs20,
+   sizeof(kAppStateActionCoverageDispatchSurfaceRefs20) / sizeof(kAppStateActionCoverageDispatchSurfaceRefs20[0]),
+   kAppStateActionCoverageInvariantRefs20,
+   sizeof(kAppStateActionCoverageInvariantRefs20) / sizeof(kAppStateActionCoverageInvariantRefs20[0]),
+   kAppStateActionCoverageGenerationDomainRefs20,
+   sizeof(kAppStateActionCoverageGenerationDomainRefs20) / sizeof(kAppStateActionCoverageGenerationDomainRefs20[0]),
+   kAppStateActionCoverageDiffHarnessRefs20,
+   sizeof(kAppStateActionCoverageDiffHarnessRefs20) / sizeof(kAppStateActionCoverageDiffHarnessRefs20[0]),
+   "covered_by_transition_record",
+   kAppStateActionCoverageMigrationNotes20,
+   sizeof(kAppStateActionCoverageMigrationNotes20) / sizeof(kAppStateActionCoverageMigrationNotes20[0])},
   {ACTION_USER_CMD,
    "ACTION_USER_CMD",
    "transition.command-completion.user-command",

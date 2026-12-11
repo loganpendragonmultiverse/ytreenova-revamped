@@ -21,6 +21,23 @@ BOOL AppStateCommitSplitScreenLayout(ViewContext *ctx, BOOL is_split_screen) {
   return TRUE;
 }
 
+BOOL AppStateCommitSwapPanelPositions(ViewContext *ctx) {
+  YtreeNovaPanel *left;
+
+  if (!AppStateValidatedTransition("transition.keybinding.swap-panels") ||
+      !AppStateValidatedGenerationDomain("reflow.layout.projection") ||
+      !AppStateValidatedOwnerField("ctx.layout") || !ctx || !ctx->is_split_screen ||
+      ctx->preview_mode || !ctx->left || !ctx->right ||
+      (ctx->active != ctx->left && ctx->active != ctx->right))
+    return FALSE;
+
+  /* Panel identity owns its position-independent state, including focus. */
+  left = ctx->left;
+  ctx->left = ctx->right;
+  ctx->right = left;
+  return TRUE;
+}
+
 BOOL AppStateCommitTerminalGeometryCache(ViewContext *ctx, int terminal_lines,
                                          int terminal_cols) {
   if (!AppStateValidatedGenerationDomain("reflow.layout.projection"))

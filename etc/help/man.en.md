@@ -77,7 +77,7 @@ It remains scoped to the current runtime list.
 
 #### Jump model
 
-`/` opens an incremental jump prompt for the current visible list only.
+`/` moves the selection as you type in the current visible list. Enter keeps the selection and Esc restores the original selection.
 Tree/directory views jump among visible directory names, while file-oriented views jump among the visible file rows for that surface.
 
 #### Acceptance and cancel
@@ -106,6 +106,9 @@ Surface-specific details still belong to the relevant mode or prompt topic.
 * **F6**: Change the stats/details presentation for the active view.
 * **F7**: Toggle preview for the active file context.
 * **F8**: Toggle split-screen mode.
+  Set `SPLIT_HEADER_PATHS=both` in the profile to show both directory paths in
+  the split header. An asterisk marks the active panel. The default `active`
+  shows only the active path.
 * **F9**: Open the Applications menu.
 * **F10**: Open the configuration command surface.
 * **Esc**: Back out of the current overlay, prompt, or popup.
@@ -306,7 +309,7 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 * **Presentation and scope**: `1..9 view` changes the panel presentation. `0` does nothing on filesystem volumes. `Filter`, `Showall`, `Global`, and `Jump` change which projected file set or visible subset you are inspecting.
 * **Filesystem changes**: `Attributes`, `Rename`, `Delete`, `Makedir`, and `New File` change metadata or create/remove entries. `Log` adds or reloads a logged root.
 * **Working-set control**: `Tag`, `Untag`, and `I` / `Invert Tags` define the set that later bulk commands consume. `I` flips tags only on filter-matching visible files in the selected directory.
-* **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command.
+* **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command. For a single directory, `Archive` suggests an editable `directory.tar` filename.
 * **Cross-surface actions**: `Compare` hands off to the compare flow, `Execute` runs a shell command with the current path, `Volume` switches logged volumes, `Dotfiles` toggles hidden entries, and `Quit` leaves ytnova.
 
 ## topic:file
@@ -330,6 +333,9 @@ It owns file navigation, file-scoped commands, tagged actions, and export entry 
 #### File command families
 
 * **Inspection**: `View`, `Hex`, and `Edit` open the selected file through the configured pager, hex viewer, or editor.
+  Set `FORCE_INTERNAL_VIEWER=1` in the profile to use the built-in text viewer
+  for both `V` (View) and `Ctrl+V` (View tagged). This setting takes precedence
+  over `PAGER` and `TAGGEDVIEWER` for those commands.
 * **Transfer**: `Copy`, `Move`, and `Pathcopy` operate on the selected file. `Copy tagged` and `Move tagged` apply the same target rules to the tagged set.
 * **Working-set control**: `Tag`, `Untag`, `Tag all`, `Untag all`, and `I` / `Invert Tags` build or clear the set that later bulk commands consume. `I` flips tags only on matching visible files in the active list; Showall and Global limit it to their current result sets.
 * **List control**: `Filter`, `Sort`, `Jump`, and `Dotfiles` change how the current file list is projected. The filter prompt still owns the tagged-only scope toggle on `Tab`.
@@ -442,6 +448,7 @@ Finally choose which result class to tag on the source side.
 
 * Logged-tree compare uses logged content only. It does not auto-log unopened `+` subdirectories.
 * `FILEDIFF` may use `%1` and `%2`. When those placeholders are missing, ytnova appends source and target paths to the helper command.
+* From a filesystem file, enter the path to a member of a logged archive to compare its contents. The helper receives a temporary copy, and changes to that copy do not change the archive.
 * External directory/tree compare launches `DIRDIFF` or `TREEDIFF` instead of tagging runtime results.
 * There is no separate compare-tagged-files mode.
 
@@ -458,6 +465,8 @@ The compare target prompt selects the other file, directory, panel, or external 
 Available choices depend on the active compare mode.
 
 #### Target rules
+
+Use `Tab` to complete the target path and `F2` to browse directories.
 
 Enter one path.
 The compare scope decides whether that one path is treated as a file target, a directory target, or a logged-tree target.
@@ -600,7 +609,9 @@ Archive format support depends on the chosen suffix.
 
 #### Archive creation rules
 
-Directory selections are archived recursively.
+Use `Tab` to complete the path or `F2` to choose a parent directory. Enter the archive filename after choosing the directory.
+
+When the selected directory contains subdirectories, choose whether to include them. For a single selected directory, accept the suggested `directory.tar` with `Enter`, type a replacement, or move the cursor to edit it. Entering only a supported suffix uses the directory’s name with that format.
 Archive creation picks the tagged set first because tagging is the normal way to build a custom archive batch.
 
 ## topic:output
@@ -618,13 +629,13 @@ The related output topics cover format, separator, and destination prompts.
 #### Output model
 
 `Output` is a batch export flow, not a viewer.
-It writes the current file or tagged set as `Raw`, `Framed`, or `Page break` text, or sends the same stream to a printer command.
+Directory output lists the matching names. File output reads the selected file. Tagged output reads each tagged file from its logged disk or archive. File destinations use `Raw`, `Framed`, or `Page break`. Printer commands receive raw output.
 
 #### Output order
 
 Choose the destination class first: file path or Hardcopy.
 When the destination is a file, `F3` cycles `Raw`, `Framed`, and `Page break` before the final path is accepted.
-Framed and page-break output ask for the separator string before returning to the destination prompt.
+Framed output asks for the separator string. Page break asks for a separator when exporting multiple files.
 Hardcopy asks only for the printer command because it always streams raw output.
 
 ## topic:output-format
@@ -656,7 +667,7 @@ contexts: prompt.output-destination
 Output destination chooses file output versus Hardcopy first, then collects the final destination value.
 For file output, `CWD` is the current working directory for bare filenames.
 Press `F3` only on the file destination prompt to cycle `Raw`, `Framed`, and `Page break`.
-Framed and page-break output ask for the separator before returning to the file destination prompt.
+Framed output asks for a separator. Page break asks for a separator when exporting multiple files.
 Hardcopy sends raw output to a shell printer command such as `lpr`, `lp`, or `cat > /dev/lp1`.
 
 #### Destination choices
@@ -673,7 +684,7 @@ contexts: prompt.output-separator
 
 #### Overview
 
-Output separator appears only when `F3` selects framed or page-break output.
+Output separator appears for Framed output and for Page break output with multiple files.
 Raw output bypasses this prompt.
 
 #### Separator rules
@@ -696,7 +707,7 @@ It keeps single-volume scope while flattening directory boundaries.
 #### Showall behavior
 
 * **Scope**: Showall flattens one logged volume into one file list. It never crosses into other logged volume roots.
-* **Return path**: `Esc` returns to the directory you came from, and `\` jumps to the owner directory of the selected file within that same volume.
+* **Return path**: `Esc` returns to the directory you came from, and `\` jumps to the selected file's directory in that volume and keeps file focus.
 * **List control**: `Sort`, `Filter`, `Jump`, and `Dotfiles` apply to the aggregated Showall result set rather than to each directory separately. The filter prompt still provides the tagged-only toggle on `Tab`.
 * **Command family**: Showall reuses the File Mode command surface: `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Pipe`, `Quit`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump`, and `Dotfiles`. The difference is only the flattened single-volume scope.
 
@@ -715,7 +726,7 @@ It keeps multi-volume scope while flattening directory boundaries.
 #### Global behavior
 
 * **Scope**: Global flattens every logged volume into one file list.
-* **Return path**: `Esc` returns to the prior directory surface, and `\` jumps to the owner directory even when it lives under another logged volume root.
+* **Return path**: `Esc` returns to the prior directory surface, and `\` jumps to the owner directory, including across logged volumes, and keeps file focus.
 * **List control**: `Filter`, `Jump`, `Dotfiles`, and `Sort` operate on the aggregated Global result set. Repeating `G` is a no-op because you are already in Global.
 * **Command family**: Global reuses the File Mode command surface: `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Pipe`, `Quit`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump`, and `Dotfiles`. The difference is the multi-volume scope and the cross-volume owner jump.
 
@@ -758,6 +769,7 @@ Use the split page for the live footer command list and this page for the shared
 #### Split controls
 
 * **Panel ownership**: Each panel keeps its own selection, tags, logged volume, view bands, and restore state. Split mode changes only which panel is active for the next command.
+* **Swap positions**: `Shift+F8` exchanges the left and right panels and keeps focus on the same panel.
 * **Target defaults**: Copy, move, and compare prompts seed the inactive panel as the default destination or target, but you can still edit that default before the operation runs.
 * **Leaving split**: `F8` returns to one-panel mode. `Tab` switches the active panel without merging state between them.
 

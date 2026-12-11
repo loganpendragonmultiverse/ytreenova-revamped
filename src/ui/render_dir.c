@@ -313,16 +313,18 @@ static DirEntryNameRender PrepareDirNameRender(const ViewContext *ctx,
     }
   }
 
-  max_name_len = (dir_mode == MODE_3)
-                     ? ctx->layout.dir_win_width - 3 - render_state->graph_len - 1
-                     : render_state->attr_start_col - 3 - render_state->graph_len - 1;
-  if (max_name_len < 1)
-    max_name_len = 1;
-  if ((int)strlen(name_render.text) > max_name_len) {
-    char temp_name[PATH_LENGTH + 2];
+  max_name_len = getmaxx(render_state->win) - 3 - render_state->graph_len - 1;
+  if (dir_mode != MODE_3)
+    max_name_len = MINIMUM(max_name_len,
+                           render_state->attr_start_col - 3 - render_state->graph_len - 1);
+  if (max_name_len <= 0) {
+    name_render.text[0] = '\0';
+  } else if (StrVisualLength(name_render.text) > max_name_len) {
+    char clipped[sizeof(name_render.text)];
 
-    CutName(temp_name, name_render.text, max_name_len);
-    (void)snprintf(name_render.text, sizeof(name_render.text), "%s", temp_name);
+    CutFilename(clipped, sizeof(clipped), name_render.text, max_name_len);
+    name_render.append_expand_suffix = FALSE;
+    (void)snprintf(name_render.text, sizeof(name_render.text), "%s", clipped);
   }
   return name_render;
 }
@@ -410,13 +412,16 @@ static void DrawDirEntryAttributes(const DirEntryRenderState *render_state,
 
   if (!render_state || !render_state->win || !line_buffer)
     return;
+  int remaining = getmaxx(render_state->win) - render_state->attr_start_col - 1;
+  if (remaining <= 0)
+    return;
 
   getyx(render_state->win, current_y, current_x);
   (void)current_y;
   for (i = current_x; i < render_state->attr_start_col; ++i)
     waddch(render_state->win, ' ');
-  mvwaddstr(render_state->win, render_state->y, render_state->attr_start_col,
-            line_buffer);
+  mvwaddnstr(render_state->win, render_state->y, render_state->attr_start_col,
+             line_buffer, VisualPositionToBytePosition(line_buffer, remaining));
 }
 
 /*
@@ -506,7 +511,8 @@ void PrintDirEntry(ViewContext *ctx, struct Volume *vol, WINDOW *win,
   render_state.ctx = ctx;
   render_state.win = win;
   render_state.y = y;
-  render_state.graph_len = (int)strlen(graph_buffer);
+  render_state.graph_len =
+      MINIMUM((int)strlen(graph_buffer), MAXIMUM(0, getmaxx(win) - 5));
   render_state.attr_start_col = attr_start_col;
   render_state.hilight = hilight;
   render_state.full_line_highlight =

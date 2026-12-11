@@ -258,6 +258,21 @@
       "transition_sequence_refs": [
         "sequence.refresh-rebuild"
       ]
+    },
+    {
+      "surface_id": "surface.split-panel-position-swap",
+      "category": "directory_window_action_dispatch",
+      "source_path": "src/ui/split_transition.c",
+      "entry_symbol_or_path": "SplitTransition_SwapPanels",
+      "transition_id": "transition.keybinding.swap-panels",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [],
+      "migration_notes": [
+        "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities."
+      ],
+      "transition_sequence_refs": [
+        "sequence.split-swap-panels"
+      ]
     }
   ]
 }

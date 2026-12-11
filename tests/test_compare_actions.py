@@ -1,6 +1,7 @@
 import time
 import shlex
 import os
+import zipfile
 from itertools import repeat
 
 from helpers_files import wait_for_file as _wait_for_file
@@ -809,6 +810,49 @@ def test_file_compare_j_flow_uses_current_file_source_and_prompt_behavior(
     )
 
     tui.quit()
+
+
+def test_file_compare_reads_member_of_logged_archive(ytnova_binary, tmp_path):
+    archive = tmp_path / "a_bundle.zip"
+    source = tmp_path / "b_source.txt"
+    archive_payload = "archive payload"
+    source.write_text("disk payload", encoding="utf-8")
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("child/member.txt", archive_payload)
+
+    log_path = _configure_filediff_capture(tmp_path)
+    helper = tmp_path / ".capture_filediff.sh"
+    payload_path = tmp_path / "compared.txt"
+    helper.write_text(
+        "#!/bin/sh\n"
+        f"cat -- \"$2\" > {shlex.quote(str(payload_path))}\n"
+        f"printf '%s\\n' \"$@\" > {shlex.quote(str(log_path))}\n",
+        encoding="utf-8",
+    )
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
+    try:
+        tui.send_keystroke(Keys.F8)
+        tui.send_keystroke(Keys.TAB)
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text(archive.name), _screen_text(tui)
+        tui.send_keystroke(Keys.LOG)
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_content("ARCHIVE"), _screen_text(tui)
+        tui.send_keystroke(Keys.TAB)
+        tui.send_keystroke(Keys.ENTER)
+        tui.send_keystroke(Keys.DOWN)
+        tui.send_keystroke("J")
+        assert tui.wait_for_content("COMPARE TARGET:"), _screen_text(tui)
+        _run_file_compare(tui, f"{archive}/child/member.txt")
+        assert _wait_for_file(tui, log_path, timeout=2.0), _screen_text(tui)
+        logged_source, materialized_target = log_path.read_text(
+            encoding="utf-8"
+        ).splitlines()
+        assert logged_source == str(source)
+        assert payload_path.read_text(encoding="utf-8") == archive_payload
+        assert not os.path.exists(materialized_target)
+    finally:
+        tui.quit()
 
 
 def test_compare_external_tree_falls_back_to_dirdiff_when_treediff_unset(

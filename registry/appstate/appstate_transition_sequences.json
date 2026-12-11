@@ -752,10 +752,10 @@
           "step_id": "toggle-showall-global-projection",
           "transition_id": "transition.keybinding.navigate-tree",
           "stimulus": {
-            "action_id": "ACTION_ASTERISK"
+            "action_id": "ACTION_TREE_EXPAND_RECURSIVE"
           },
           "action_coverage_refs": [
-            "ACTION_ASTERISK"
+            "ACTION_TREE_EXPAND_RECURSIVE"
           ],
           "event_coverage_refs": [],
           "expected_result": "allowed",
@@ -1156,6 +1156,44 @@
             {
               "domain_id": "lifecycle.volume.registry",
               "expectation": "Read the loaded-volume registry without advancing volume generation during selection."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario_id": "sequence.split-swap-panels",
+      "category": "layout_split",
+      "flow": "split_toggle_f8",
+      "description": "Swap split positions while retaining panel-local state and active focus.",
+      "coverage_status": "covered_by_runtime_registry",
+      "steps": [
+        {
+          "ordinal": 1,
+          "step_id": "swap-panel-positions",
+          "transition_id": "transition.keybinding.swap-panels",
+          "stimulus": {
+            "action_id": "ACTION_SWAP_PANELS"
+          },
+          "action_coverage_refs": [
+            "ACTION_SWAP_PANELS"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.render-projection-read-only"
+          ],
+          "diff_harness_ids": [
+            "harness.generation-mismatch-check"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "reflow.layout.projection",
+              "expectation": "Project the panels into their new positions."
+            },
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Keep panel-local authority on the same panel identity."
             }
           ]
         }

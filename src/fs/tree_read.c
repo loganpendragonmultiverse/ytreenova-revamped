@@ -17,9 +17,6 @@ static BOOL IsTransientScanStatError(int errnum);
 static void RemoveFileWithBoundary(ViewContext *ctx, FileEntry *fe_ptr,
                                    Statistic *s);
 static BOOL EscapeKeyPressedWithBoundary(ViewContext *ctx);
-static int InputChoiceWithBoundary(ViewContext *ctx, const char *msg,
-                                   const char *choices);
-static void ClearPromptLineWithBoundary(ViewContext *ctx);
 static void MessageWithBoundary(ViewContext *ctx, const char *fmt, ...);
 static void DisplayDiskStatisticWithBoundary(ViewContext *ctx,
                                              const Statistic *s);
@@ -37,18 +34,6 @@ static BOOL EscapeKeyPressedWithBoundary(ViewContext *ctx) {
   if (ctx && ctx->hook_escape_key_pressed)
     return ctx->hook_escape_key_pressed(ctx);
   return FALSE;
-}
-
-static int InputChoiceWithBoundary(ViewContext *ctx, const char *msg,
-                                   const char *choices) {
-  if (ctx && ctx->hook_input_choice)
-    return ctx->hook_input_choice(ctx, msg, choices);
-  return ESC;
-}
-
-static void ClearPromptLineWithBoundary(ViewContext *ctx) {
-  if (ctx && ctx->hook_clear_prompt_line)
-    ctx->hook_clear_prompt_line(ctx);
 }
 
 static void MessageWithBoundary(ViewContext *ctx, const char *fmt, ...) {
@@ -176,24 +161,16 @@ int ReadTree(ViewContext *ctx, DirEntry *dir_entry, char *path, int depth,
     /* Scan every entry so later views can apply their own visibility rules. */
 
     if (EscapeKeyPressedWithBoundary(ctx)) {
-      /* Ask whether to abort scan */
-      int choice = InputChoiceWithBoundary(
-          ctx, "Abort scan (Y/N)?", "YyNn\033"); /* \033 is ESC */
-      if (choice == 'Y' || choice == ESC) {
-        closedir(dir);
-        /* CRITICAL - Attach Partial Results */
-        if (first_file_entry.next)
-          first_file_entry.next->prev = NULL;
-        if (first_dir_entry.next)
-          first_dir_entry.next->prev = NULL;
-        if (!AppStateCommitDirEntryFileList(dir_entry, first_file_entry.next))
-          return -1;
-        if (!AppStateCommitDirEntrySubTree(dir_entry, first_dir_entry.next))
-          return -1;
+      closedir(dir);
+      if (first_file_entry.next)
+        first_file_entry.next->prev = NULL;
+      if (first_dir_entry.next)
+        first_dir_entry.next->prev = NULL;
+      if (!AppStateCommitDirEntryFileList(dir_entry, first_file_entry.next))
         return -1;
-      } else {
-        ClearPromptLineWithBoundary(ctx);
-      }
+      if (!AppStateCommitDirEntrySubTree(dir_entry, first_dir_entry.next))
+        return -1;
+      return -1;
     }
 
     /* Update statistics / animation every 20 files to be smoother */

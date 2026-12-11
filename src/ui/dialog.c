@@ -52,56 +52,47 @@ int UI_Dialog_Pop(const WINDOW *win) {
   return -1;
 }
 
-void UI_Dialog_RefreshAll(ViewContext *ctx) {
-  /* Base layout */
-  touchwin(stdscr);
-  wnoutrefresh(stdscr);
+static void StageWindow(WINDOW *window) {
+  if (window) {
+    touchwin(window);
+    wnoutrefresh(window);
+  }
+}
 
-  if (!ctx)
+static void StagePanel(const YtreeNovaPanel *panel) {
+  if (!panel)
     return;
 
-  /* Border and Stats Frame (Background) */
-  if (ctx->ctx_border_window) {
-    touchwin(ctx->ctx_border_window);
-    wnoutrefresh(ctx->ctx_border_window);
-  }
+  BOOL big = panel->saved_focus == FOCUS_FILE && panel->saved_big_file_view;
+  if (!big)
+    StageWindow(panel->pan_dir_window);
+  StageWindow(big ? panel->pan_big_file_window : panel->pan_file_window);
+}
 
-  /* Active panel windows */
-  if (ctx->active) {
-    if (ctx->active->pan_dir_window) {
-      touchwin(ctx->active->pan_dir_window);
-      wnoutrefresh(ctx->active->pan_dir_window);
+void UI_Dialog_StageStack(void) {
+  for (int i = 0; i < dialog_count; i++)
+    StageWindow(dialog_stack[i].win);
+}
+
+void UI_Dialog_RefreshAll(ViewContext *ctx) {
+  if (!ctx || !ctx->ctx_border_window) {
+    StageWindow(stdscr);
+  } else {
+    StageWindow(ctx->ctx_border_window);
+    StageWindow(ctx->ctx_path_window);
+    StageWindow(ctx->ctx_time_window);
+    if (ctx->preview_mode) {
+      StageWindow(ctx->ctx_file_window);
+      StageWindow(ctx->ctx_preview_window);
+    } else {
+      StagePanel(ctx->active);
+      if (ctx->is_split_screen)
+        StagePanel(ctx->active == ctx->left ? ctx->right : ctx->left);
     }
-    if (ctx->active->pan_file_window) {
-      touchwin(ctx->active->pan_file_window);
-      wnoutrefresh(ctx->active->pan_file_window);
-    }
+    if (!ctx->preview_mode)
+      StageWindow(ctx->ctx_menu_window);
   }
-
-  /* Preview window if active */
-  if (ctx->preview_mode && ctx->ctx_preview_window) {
-    touchwin(ctx->ctx_preview_window);
-    wnoutrefresh(ctx->ctx_preview_window);
-  }
-
-  /* After the active panel windows are staged, stage menu window */
-  if (ctx->ctx_menu_window && !ctx->preview_mode) {
-    touchwin(ctx->ctx_menu_window);
-    wnoutrefresh(ctx->ctx_menu_window);
-  }
-
-  /* Note: Inactive panel usually handled by main display logic, but can be
-   * added here if needed */
-  RenderInactivePanel(ctx, ctx->active == ctx->left ? ctx->right : ctx->left);
-
-  /* Finally, stack */
-  int i;
-  for (i = 0; i < dialog_count; i++) {
-    if (dialog_stack[i].win) {
-      touchwin(dialog_stack[i].win);
-      wnoutrefresh(dialog_stack[i].win);
-    }
-  }
+  UI_Dialog_StageStack();
 }
 
 void UI_Dialog_Close(ViewContext *ctx, WINDOW *win) {

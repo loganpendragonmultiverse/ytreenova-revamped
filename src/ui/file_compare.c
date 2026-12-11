@@ -77,6 +77,35 @@ static void DrainPendingInput(ViewContext *ctx) {
   nodelay(stdscr, FALSE);
 }
 
+static const char *FindLoggedArchiveTarget(ViewContext *ctx,
+                                           const char *target_path,
+                                           const char **member_path) {
+  struct Volume *volume;
+  struct Volume *next;
+  const char *archive_path = NULL;
+  size_t longest_root = 0;
+
+  HASH_ITER(hh, ctx->volumes_head, volume, next) {
+    char root[PATH_LENGTH + 1];
+    size_t root_len;
+
+    if (volume->vol_stats.log_mode != ARCHIVE_MODE || !volume->vol_stats.tree)
+      continue;
+    GetPath(volume->vol_stats.tree, root);
+    root_len = strlen(root);
+    if (root_len > longest_root &&
+        strncmp(target_path, root, root_len) == 0 &&
+        target_path[root_len] == FILE_SEPARATOR_CHAR && target_path[root_len + 1]) {
+      longest_root = root_len;
+      archive_path = volume->vol_stats.log_path;
+    }
+  }
+
+  if (archive_path)
+    *member_path = target_path + longest_root + 1;
+  return archive_path;
+}
+
 void FileCompare_LaunchExternal(ViewContext *ctx, FileEntry *source_file) {
   CompareRequest request;
   struct stat source_stat;
@@ -87,6 +116,8 @@ void FileCompare_LaunchExternal(ViewContext *ctx, FileEntry *source_file) {
   char source_dir[PATH_LENGTH + 1];
   char source_name[PATH_LENGTH + 1];
   char command_line[COMMAND_LINE_LENGTH + 1];
+  char member_temp[PATH_LENGTH + 1] = "";
+  const char *compare_target = target_path;
   const char *filediff = NULL;
   int start_dir_fd = -1;
   int result = -1;
@@ -143,42 +174,69 @@ void FileCompare_LaunchExternal(ViewContext *ctx, FileEntry *source_file) {
                strerror(errno));
     return;
   }
-  if (stat(target_path, &target_stat) != 0) {
-    UI_Message(ctx,
-               "Compare target does not exist:*\"%s\"*Select a valid file.",
-               target_path);
-    return;
-  }
-  if (S_ISDIR(source_stat.st_mode) || S_ISDIR(target_stat.st_mode)) {
+  if (S_ISDIR(source_stat.st_mode)) {
     UI_Message(
         ctx,
         "File compare requires two files.*Directory targets are unsupported.");
     return;
   }
-  if ((source_stat.st_dev == target_stat.st_dev &&
-       source_stat.st_ino == target_stat.st_ino) ||
-      !strcmp(source_path, target_path)) {
-    UI_Message(ctx, "Can't compare: source and target are the same file.");
-    return;
+  if (stat(target_path, &target_stat) == 0) {
+    if (S_ISDIR(target_stat.st_mode)) {
+      UI_Message(ctx, "File compare requires two files.*"
+                      "Directory targets are unsupported.");
+      return;
+    }
+    if (source_stat.st_dev == target_stat.st_dev &&
+        source_stat.st_ino == target_stat.st_ino) {
+      UI_Message(ctx, "Can't compare: source and target are the same file.");
+      return;
+    }
+  } else {
+    const char *member_path = NULL;
+    const char *archive_path =
+        FindLoggedArchiveTarget(ctx, target_path, &member_path);
+    int member_fd;
+    int extracted;
+
+    if (!archive_path) {
+      UI_Message(ctx, "Compare target does not exist:*\"%s\"*Select a valid file.",
+                 target_path);
+      return;
+    }
+    if (!Path_CreateTempFile(member_temp, sizeof(member_temp), "ytnova_compare_",
+                             FALSE, &member_fd)) {
+      UI_Message(ctx, "Could not create temporary file for comparison.");
+      return;
+    }
+    Progress_Start(ctx, "ARCHIVE COMPARE", member_path, "", 0, 0);
+    extracted = ExtractArchiveEntry(archive_path, member_path, member_fd,
+                                     UI_ArchiveCallback, ctx);
+    close(member_fd);
+    Progress_Finish(ctx);
+    if (extracted != 0) {
+      UI_Message(ctx, "Could not extract compare target:*\"%s\"", target_path);
+      goto cleanup;
+    }
+    compare_target = member_temp;
   }
 
-  if (Path_BuildCompareCommandLine(filediff, source_path, target_path,
+  if (Path_BuildCompareCommandLine(filediff, source_path, compare_target,
                                    command_line, sizeof(command_line)) != 0) {
     UI_Message(ctx, "FILEDIFF command is invalid or too long.*Check FILEDIFF "
                     "in the main config.");
-    return;
+    goto cleanup;
   }
 
   start_dir_fd = open(".", O_RDONLY);
   if (start_dir_fd == -1) {
     UI_Message(ctx, "Error preparing compare launch:*%s", strerror(errno));
-    return;
+    goto cleanup;
   }
   if (chdir(source_dir) != 0) {
     UI_Message(ctx, "Can't change directory to*\"%s\"*%s", source_dir,
                strerror(errno));
     close(start_dir_fd);
-    return;
+    goto cleanup;
   }
 
   DrainPendingInput(ctx);
@@ -193,7 +251,7 @@ void FileCompare_LaunchExternal(ViewContext *ctx, FileEntry *source_file) {
     UI_Message(
         ctx, "Failed to launch FILEDIFF helper.*Install/configure FILEDIFF in "
              "the main config.");
-    return;
+    goto cleanup;
   }
 
   if (WIFEXITED(result)) {
@@ -208,4 +266,8 @@ void FileCompare_LaunchExternal(ViewContext *ctx, FileEntry *source_file) {
                  command_name[0] ? command_name : filediff);
     }
   }
+
+cleanup:
+  if (member_temp[0])
+    unlink(member_temp);
 }

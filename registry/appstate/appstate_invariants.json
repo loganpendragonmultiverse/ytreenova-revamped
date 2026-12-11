@@ -65,11 +65,13 @@
       ],
       "transition_ids": [
         "transition.render-reflow.project-state",
-        "transition.terminal-signal-resize"
+        "transition.terminal-signal-resize",
+        "transition.keybinding.swap-panels"
       ],
       "dispatch_surface_ids": [
         "surface.render-reflow-projection",
-        "surface.resize-signal-handling"
+        "surface.resize-signal-handling",
+        "surface.split-panel-position-swap"
       ],
       "failure_mode": "Fail if render or reflow chooses new authoritative selection, focus, viewport, panel generation, or volume generation from projected rows or window geometry.",
       "enforcement_status": "covered_by_runtime_registry",

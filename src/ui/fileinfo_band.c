@@ -217,7 +217,6 @@ BOOL FileInfoHandleDirAction(ViewContext *ctx, YtreeNovaAction action,
               ctx->active->disp_begin_pos + ctx->active->cursor_pos, TRUE);
   if (ctx->active->pan_file_window)
     DisplayFileWindow(ctx, ctx->active, dir_entry);
-  DisplayDiskStatistic(ctx, s);
   UpdateStatsPanel(ctx, dir_entry, s);
   return TRUE;
 }

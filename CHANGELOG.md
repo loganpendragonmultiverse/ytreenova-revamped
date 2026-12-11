@@ -1,3 +1,47 @@
 # Changelog
 
-The full YtreeNova changelog lives in [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
+## 2.0.0
+
+- Swap split-panel positions with Shift+F8 while keeping focus, selection, and filters with their panels.
+- Keep the inactive panel’s file list and tags visible when the other panel creates a directory on the same volume.
+- Suggest an editable archive name for a selected directory.
+- Restore the directory command footer after canceling archive creation.
+- View files in archive subdirectories with the built-in viewer. Compare disk files with members of a logged archive using the configured file comparison helper.
+- Refresh the file list and restore the full frame after running a command on tagged files.
+- Carry forward the split-panel, filtering, output, and archive fixes from the 1.5.0 candidate.
+
+## 1.5.0
+
+- Add optional two-path F8 headers and a setting to use the built-in viewer for single and tagged files.
+- Replace the prefilled filter when typing starts and report attempts to copy a file onto itself.
+- Offer the selected directory name when only an archive suffix is entered. Skip the recursion prompt for directories without subdirectories.
+- Show tagged-viewer search shortcuts only when they can move to a hit in the current file.
+- View files in archive subdirectories and use files from logged archives as targets for external file comparison.
+- Identify whether Output exports a directory listing, a selected file, or the matching tagged files. Read tagged files from their own disk or archive and keep hardcopy output raw.
+- Show path completion in Compare and Create Archive. Create Archive can browse for a parent directory while keeping archive filename history.
+- Preserve the main frame and command footer when a copy or move prompt is canceled, a transfer finishes, or a modal closes.
+- Render statistics together from one panel projection and stage the entire frame before refreshing the terminal.
+
+## 1.3.0
+
+Bug-fix release candidate for YtreeNova Revamped. It includes the fixes from the 1.0.0 initial-launch candidate.
+
+- Release a directory's logged files with the first `-` and collapse its visible children with the second.
+- Keep file focus, selection, and zoom when jumping to a file's owner from Showall or Global. Use the active panel's filter when opening aggregate file lists.
+- Keep command hints visible during `/` jumps and stop recursive scans with one `Esc`.
+- Stop internal text and binary previews at the last page. Clip long tree and file rows at their visible width and preserve both ends of filenames in Attributes.
+- Confirm the result of recursive directory copy and move, and restore the frame after the operation.
+- Show where relative Export paths will be written and provide separate F1 help for file and printer output. Allow tagged archive output and report read or extraction failures.
+- Draw the activity indicator in the header. Render volume, selection, and attributes statistics together during frame refresh.
+- Give one-level and recursive expansion actions distinct names in the code and action registry.
+
+## 1.0.0
+
+Initial launch candidate for YtreeNova Revamped, based on Rob Kam's YtreeNova beta and Werner Bregulla's Ytree. It carries forward the keyboard-first tree and file views, selective logging of directories and archives, F7 preview, and F8 split mode.
+
+- Restore the Linux build.
+- Keep each F8 panel's filters independent, even on a shared logged volume, and restore them after volume cycling.
+- Use the shared temporary-file policy when copying files out of archives.
+- State that directory copy includes subdirectories at the copy prompt.
+
+[Upstream YtreeNova and Ytree release history](docs/CHANGELOG.md)

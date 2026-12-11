@@ -26,7 +26,8 @@
         "transition.volume-operation.release-cycle",
         "transition.terminal-signal-resize",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.keybinding.swap-panels"
       ],
       "advances_on_transition_ids": [
         "transition.keybinding.navigate-tree",
@@ -45,7 +46,8 @@
       "restore_boundary": "Canonical panel-anchor restore helpers commit panel-local selection, viewport, focus shape, and snapshot generation together.",
       "enforcement_status": "covered_by_runtime_registry",
       "migration_notes": [
-        "Runtime panel_generation domain metadata is registered and validated against the canonical panel UI state record."
+        "Runtime panel_generation domain metadata is registered and validated against the canonical panel UI state record.",
+        "Panel position swapping is projection-only with respect to panel-local generation."
       ]
     },
     {
@@ -342,7 +344,8 @@
       ],
       "coverage_transition_ids": [
         "transition.terminal-signal-resize",
-        "transition.render-reflow.project-state"
+        "transition.render-reflow.project-state",
+        "transition.keybinding.swap-panels"
       ],
       "advances_on_transition_ids": [
         "transition.terminal-signal-resize"

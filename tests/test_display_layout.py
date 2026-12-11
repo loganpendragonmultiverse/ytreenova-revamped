@@ -7,7 +7,7 @@ from helpers_stats import current_file_from_stats as _current_file_from_stats
 from helpers_stats import detect_stats_split_x as _detect_stats_split_x
 from helpers_ui import footer_lines as _footer_lines
 from helpers_ui import footer_text as _footer_text
-from helpers_ui import drive_action_until
+from helpers_ui import drive_action_until, footer_text_from_lines
 from ytnova_keys import Keys
 from tui_harness import YtreeNovaTUI
 
@@ -121,6 +121,44 @@ def test_file_detail_rows_do_not_wrap_attributes_into_next_line(ytnova_binary, t
     )
 
     tui.quit()
+
+
+def test_split_header_tracks_both_paths_and_the_active_panel(ytnova_binary, tmp_path):
+    (tmp_path / "child-panel").mkdir()
+    (tmp_path / ".ytnova").write_text(
+        "[GLOBAL]\nSPLIT_HEADER_PATHS=both\n", encoding="utf-8"
+    )
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path), dimensions=(36, 240))
+
+    def header(lines):
+        return next((line for line in lines if line.startswith("Path:")), "")
+
+    try:
+        assert tui.wait_for_text("Path:")
+        tui.send_keystroke(Keys.F8)
+        assert tui.wait_for_condition(
+            lambda lines: "L* " in header(lines) and "R: " in header(lines),
+            description="both split header labels with the left panel active",
+        )
+        tui.send_keystroke(Keys.DOWN)
+        assert tui.wait_for_condition(
+            lambda lines: re.search(r"child-panel.*R: ", header(lines)),
+            description="left path changes as the child directory is selected",
+        )
+        tui.send_keystroke(Keys.TAB)
+        assert tui.wait_for_condition(
+            lambda lines: re.search(r"child-panel.*R\* ", header(lines))
+            and not re.search(r"R\* .*child-panel", header(lines)),
+            description="left path stays visible when the right panel becomes active",
+        )
+        tui.send_keystroke(Keys.F8)
+        assert tui.wait_for_condition(
+            lambda lines: bool(header(lines))
+            and "R* " not in header(lines) and "L: " not in header(lines),
+            description="single-panel header after closing split view",
+        )
+    finally:
+        tui.quit()
 
 
 
@@ -247,7 +285,7 @@ def test_backslash_to_dir_in_showall_and_global(ytnova_binary, tmp_path, mode_ke
     """
     REGRESSION:
     In Show All / Global file list modes, '\\' exits the mode and re-anchors
-    the tree/file cursors to the selected file inside its owner directory.
+    the tree/file cursors to the selected file, keeping file focus.
     """
     root = tmp_path / "to_dir_mode"
     owner_dir = root / "owner_dir"
@@ -275,7 +313,7 @@ def test_backslash_to_dir_in_showall_and_global(ytnova_binary, tmp_path, mode_ke
     lines = tui.send_and_wait_for_condition(
         "\\",
         lambda current: current
-        if "DIR" in "\n".join(current)
+        if "file view" in footer_text_from_lines(current).lower()
         and owner_dir.name in "\n".join(current)
         and target_name in "\n".join(current)
         else False,
@@ -285,7 +323,7 @@ def test_backslash_to_dir_in_showall_and_global(ytnova_binary, tmp_path, mode_ke
     screen = "\n".join(lines)
     split_x = _detect_stats_split_x(lines)
     jumped_current = _current_file_from_stats(lines, split_x)
-    assert "DIR" in screen, "Expected to return to tree mode after '\\'"
+    assert lines, "Expected to retain file focus after '\\'"
     assert owner_dir.name in screen, "Expected header/tree context to include owner directory"
     assert target_name in screen, "Expected file cursor to land on selected file in owner directory"
     assert (
@@ -465,7 +503,10 @@ def test_dir_copy_prompt_shows_source_and_as_target(ytnova_binary, tmp_path):
 
     tui.send_keystroke(Keys.DOWN, wait=0.3)
     tui.child.send("c")
-    tui.child.expect(r"COPY:\s+src_dir\s+AS:", timeout=2.0)
+    tui.child.expect(
+        r"COPY:\s+src_dir\s+\(includes subdirectories\)\s+AS:",
+        timeout=2.0,
+    )
     tui.child.send(Keys.ESC)
     tui.send_keystroke("", wait=0.2)
     tui.quit()

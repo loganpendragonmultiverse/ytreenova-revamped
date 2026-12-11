@@ -95,23 +95,28 @@ void DrawAnimationStep(ViewContext *ctx, WINDOW *win) {
   wnoutrefresh(win);
 }
 
-/* New Activity Spinner Implementation */
+static void PaintActivityIndicator(ViewContext *ctx, chtype symbol) {
+  if (!ctx || !ctx->ctx_path_window)
+    return;
+
+  WINDOW *header = ctx->ctx_path_window;
+  int indicator_x = getmaxx(header) - 1;
+  if (indicator_x < 1)
+    return;
+  mvwaddch(header, 0, indicator_x, symbol);
+  wrefresh(header);
+}
+
+void ClearActivityIndicator(ViewContext *ctx) {
+  PaintActivityIndicator(ctx, ' ');
+}
+
 void DrawSpinner(ViewContext *ctx) {
   static const char spin_chars[] = "|/-\\";
-  WINDOW *window;
-  int height;
-  int width;
 
   if (!ctx)
     return;
-  window = ctx->ctx_menu_window ? ctx->ctx_menu_window : stdscr;
-  getmaxyx(window, height, width);
-  if (height < 2 || width < 2)
-    return;
-
-  mvwaddch(window, height - 2, width - 2,
-           spin_chars[ctx->spin_counter++ % 4]);
-  wrefresh(window);
+  PaintActivityIndicator(ctx, spin_chars[ctx->spin_counter++ % 4]);
   if (ctx->progress.active)
     Progress_Render(ctx);
 }

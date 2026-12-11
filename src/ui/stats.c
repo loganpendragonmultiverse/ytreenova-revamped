@@ -504,20 +504,42 @@ static void PrintStatRow(ViewContext *ctx, const StatsProjection *projection,
   SetStatsBaseColor(ctx);
 }
 
+static void PrintStatsText(ViewContext *ctx, const StatsProjection *projection,
+                           int y, const char *text) {
+  if (y >= ctx->layout.bottom_border_y)
+    return;
+
+  SetStatsBaseColor(ctx);
+  mvwhline(ctx->ctx_border_window, y, STAT_X + 1, ' ', INNER_W);
+  SetStatsDynamicColor(ctx);
+  mvwaddstr(ctx->ctx_border_window, y, STAT_X + 1, text);
+  SetStatsBaseColor(ctx);
+}
+
 static void PrintStatsDynamicLine(ViewContext *ctx,
                                   const StatsProjection *projection, int y,
                                   const char *value) {
   char clipped[256];
+  CutPathname(clipped, value, INNER_W);
+  PrintStatsText(ctx, projection, y, clipped);
+}
 
-  if (y >= ctx->layout.bottom_border_y)
+static void PrintStatsFilename(ViewContext *ctx, const StatsProjection *projection,
+                               int y, const char *name) {
+  char clipped[PATH_LENGTH + 1];
+  const int available = INNER_W - 3;
+
+  if (StrVisualLength(name) <= INNER_W) {
+    PrintStatsText(ctx, projection, y, name);
     return;
+  }
 
-  CutPathname(clipped, (char *)value, INNER_W);
-  SetStatsBaseColor(ctx);
-  mvwhline(ctx->ctx_border_window, y, STAT_X + 1, ' ', INNER_W);
-  SetStatsDynamicColor(ctx);
-  mvwprintw(ctx->ctx_border_window, y, STAT_X + 1, "%-*s", INNER_W, clipped);
-  SetStatsBaseColor(ctx);
+  char *suffix = StrRight(name, available / 2);
+  char *prefix = StrLeft(name, available - StrVisualLength(suffix));
+  (void)snprintf(clipped, sizeof(clipped), "%s...%s", prefix, suffix);
+  PrintStatsText(ctx, projection, y, clipped);
+  free(prefix);
+  free(suffix);
 }
 
 static void PrintStatsLabelValue(ViewContext *ctx,
@@ -622,7 +644,7 @@ static void DrawAttributes(ViewContext *ctx, const StatsProjection *projection,
   DrawSeparator(ctx, projection, ctx->layout.stats_y_attr_sep, "ATTRIBUTES");
 
   (void)fe;
-  PrintStatsDynamicLine(ctx, projection, ctx->layout.stats_y_attr_val, name);
+  PrintStatsFilename(ctx, projection, ctx->layout.stats_y_attr_val, name);
 
   FormatDisplaySize(num_buf, sizeof(num_buf), s->st_size);
   PrintStatsLabelValue(ctx, projection, ctx->layout.stats_y_attr_val + 1,
@@ -767,24 +789,29 @@ static void DisplayDiskNameProjected(ViewContext *ctx,
   }
 }
 
-static void CountPanelMatches(const DirEntry *dir_entry, const char *filespec,
-                              BOOL include_subdirs, unsigned int *files,
-                              long long *bytes) {
+static void CountDirectoryMatches(const DirEntry *dir_entry,
+                                  const char *filespec, unsigned int *files,
+                                  long long *bytes) {
   for (const FileEntry *file = dir_entry->file; file; file = file->next) {
     if (FsMatchFilespec(file, filespec)) {
       (*files)++;
       *bytes += file->stat_struct.st_size;
     }
   }
-  if (include_subdirs) {
-    for (const DirEntry *child = dir_entry->sub_tree; child; child = child->next)
-      CountPanelMatches(child, filespec, TRUE, files, bytes);
-  }
 }
+
+static void CountTreeMatches(const DirEntry *dir_entry, const char *filespec,
+                             unsigned int *files, long long *bytes) {
+  CountDirectoryMatches(dir_entry, filespec, files, bytes);
+  for (const DirEntry *child = dir_entry->sub_tree; child; child = child->next)
+    CountTreeMatches(child, filespec, files, bytes);
+}
+
+typedef enum { MATCH_DIRECTORY, MATCH_VOLUME } MatchingScope;
 
 static void PrintMatchingStats(ViewContext *ctx,
                                const StatsProjection *projection, int row,
-                               const DirEntry *entry, BOOL include_subdirs,
+                               const DirEntry *entry, MatchingScope scope,
                                const Statistic *stats) {
   unsigned int files = 0;
   long long bytes = 0;
@@ -792,10 +819,12 @@ static void PrintMatchingStats(ViewContext *ctx,
   if (entry && projection->panel) {
     const char *filespec = PanelFilespec(projection->panel, projection->panel->vol);
     if (strcmp(filespec, DEFAULT_FILE_SPEC) == 0) {
-      files = include_subdirs ? stats->disk_total_files : entry->total_files;
-      bytes = include_subdirs ? stats->disk_total_bytes : entry->total_bytes;
+      files = scope == MATCH_VOLUME ? stats->disk_total_files : entry->total_files;
+      bytes = scope == MATCH_VOLUME ? stats->disk_total_bytes : entry->total_bytes;
+    } else if (scope == MATCH_VOLUME) {
+      CountTreeMatches(entry, filespec, &files, &bytes);
     } else {
-      CountPanelMatches(entry, filespec, include_subdirs, &files, &bytes);
+      CountDirectoryMatches(entry, filespec, &files, &bytes);
     }
   }
   PrintStatRow(ctx, projection, row, "Mat:", files, bytes);
@@ -814,7 +843,7 @@ static void DisplayDiskStatisticProjected(ViewContext *ctx,
   PrintStatRow(ctx, projection, ctx->layout.stats_y_vstat_val, "Tot:",
                s->disk_total_files, s->disk_total_bytes);
   PrintMatchingStats(ctx, projection, ctx->layout.stats_y_vstat_val + 1,
-                     s->tree, TRUE, s);
+                     s->tree, MATCH_VOLUME, s);
   PrintStatRow(ctx, projection, ctx->layout.stats_y_vstat_val + 2, "Tag:",
                s->disk_tagged_files, s->disk_tagged_bytes);
 }
@@ -855,13 +884,13 @@ static void DisplayDirStatisticProjected(ViewContext *ctx,
     PrintStatRow(ctx, projection, ctx->layout.stats_y_dstat_val + 2, "Tot:",
                  s->disk_total_files, s->disk_total_bytes);
     PrintMatchingStats(ctx, projection, ctx->layout.stats_y_dstat_val + 3,
-                       s->tree, TRUE, s);
+                       s->tree, MATCH_VOLUME, s);
   } else {
     /* In Normal mode, display current directory totals */
     PrintStatRow(ctx, projection, ctx->layout.stats_y_dstat_val + 2, "Tot:",
                  de->total_files, de->total_bytes);
     PrintMatchingStats(ctx, projection, ctx->layout.stats_y_dstat_val + 3,
-                       de, FALSE, s);
+                       de, MATCH_DIRECTORY, s);
   }
 
   /* Tag count always shows global disk total in Show All mode, but we use the
@@ -920,7 +949,7 @@ static void DisplayFileStatisticProjected(ViewContext *ctx,
 
 static void DisplayFileParameterProjected(ViewContext *ctx,
                                           const StatsProjection *projection,
-                                          FileEntry *fe) {
+                                          const FileEntry *fe) {
   if (fe) {
     DrawAttributes(ctx, projection, fe->name, &fe->stat_struct, fe);
   }
@@ -928,125 +957,62 @@ static void DisplayFileParameterProjected(ViewContext *ctx,
 
 static void DisplayDirParameterProjected(ViewContext *ctx,
                                          const StatsProjection *projection,
-                                         DirEntry *de) {
+                                         const DirEntry *de) {
   if (de)
     DrawAttributes(ctx, projection, de->name, &de->stat_struct, NULL);
 }
 
-static BOOL ResolveDefaultStatsProjection(const ViewContext *ctx,
-                                          StatsProjection *projection) {
-  return ResolveStatsProjection(ctx,
-                                ctx && ctx->is_split_screen ? ctx->active : NULL,
-                                projection);
-}
-
-void DisplayPanelStatistics(ViewContext *ctx, YtreeNovaPanel *panel) {
+void DisplayStatsPanel(ViewContext *ctx, const YtreeNovaPanel *panel,
+                       const DirEntry *entry, const FileEntry *file,
+                       const Statistic *s) {
   StatsProjection projection;
-  const Statistic *s;
-  DirEntry *de;
-  FileEntry *fe = NULL;
-  int y;
 
-  if (!ctx || !panel || !panel->vol ||
+  if (!ctx || ctx->preview_mode || !s ||
       !ResolveStatsProjection(ctx, panel, &projection))
     return;
 
-  s = &panel->vol->vol_stats;
-  /* Split separator redraws can leave a horizontal rule in an otherwise
-   * untouched statistics interior. Clear the projected strip before filling
-   * it so the panel frame remains self-contained. */
-  for (y = Y_TOP + 1; y < ctx->layout.bottom_border_y; y++)
+  for (int y = Y_TOP + 1; y < ctx->layout.bottom_border_y; y++)
     mvwhline(ctx->ctx_border_window, y, projection.left_border + 1, ' ',
              projection.right_border - projection.left_border - 1);
-  de = GetPanelDirEntry(panel);
-  if (panel->saved_focus == FOCUS_FILE &&
-      panel->file_selection_dir_path[0] != '\0') {
-    DirEntry *file_dir = ResolvePanelAnchorTarget(
-        panel, panel->vol, panel->file_selection_dir_path);
-    if (file_dir)
-      de = file_dir;
-  }
 
   DisplayDiskStatisticProjected(ctx, &projection, s);
-  if (!de)
+  if (file) {
+    DisplayFileStatisticProjected(ctx, &projection, file, s);
+    DisplayFileParameterProjected(ctx, &projection, file);
+  } else if (entry) {
+    DisplayDirStatisticProjected(ctx, &projection, entry, NULL, s);
+    DisplayDirParameterProjected(ctx, &projection, entry);
+  }
+}
+
+void DisplayPanelStatistics(ViewContext *ctx, YtreeNovaPanel *panel) {
+  const DirEntry *entry;
+  const FileEntry *file = NULL;
+
+  if (!ctx || !panel || !panel->vol)
     return;
-
-  if (panel->saved_focus == FOCUS_FILE && panel->file_entry_list &&
-      panel->file_count > 0) {
-    int file_index = panel->start_file + panel->file_cursor_pos;
-    if (file_index >= 0 && (unsigned int)file_index < panel->file_count)
-      fe = panel->file_entry_list[file_index].file;
+  entry = GetPanelDirEntry(panel);
+  if (panel->saved_focus == FOCUS_FILE) {
+    if (panel->file_selection_dir_path[0] != '\0') {
+      DirEntry *file_dir = ResolvePanelAnchorTarget(
+          panel, panel->vol, panel->file_selection_dir_path);
+      if (file_dir)
+        entry = file_dir;
+    }
+    if (panel->file_entry_list) {
+      int index = panel->start_file + panel->file_cursor_pos;
+      if (index >= 0 && (unsigned int)index < panel->file_count)
+        file = panel->file_entry_list[index].file;
+    }
   }
-
-  if (fe) {
-    DisplayFileStatisticProjected(ctx, &projection, fe, s);
-    DisplayFileParameterProjected(ctx, &projection, fe);
-  } else {
-    DisplayDirStatisticProjected(ctx, &projection, de,
-                                 de->global_flag ? "SHOW ALL" : NULL, s);
-    DisplayDirParameterProjected(ctx, &projection, de);
-  }
-}
-
-void DisplayDiskName(ViewContext *ctx, const Statistic *s) {
-  StatsProjection projection;
-  if (ResolveDefaultStatsProjection(ctx, &projection))
-    DisplayDiskNameProjected(ctx, &projection, s);
-}
-
-void DisplayAvailBytes(ViewContext *ctx, const Statistic *s) {
-  DisplayDiskStatistic(ctx, s);
-}
-
-void DisplayFilter(ViewContext *ctx, const Statistic *s) {
-  DisplayDiskStatistic(ctx, s);
+  DisplayStatsPanel(ctx, panel, entry, file, &panel->vol->vol_stats);
 }
 
 void DisplayDiskStatistic(ViewContext *ctx, const Statistic *s) {
-  StatsProjection projection;
-  if (ResolveDefaultStatsProjection(ctx, &projection))
-    DisplayDiskStatisticProjected(ctx, &projection, s);
-}
-
-void DisplayDirStatistic(ViewContext *ctx, const DirEntry *de,
-                         const char *title, const Statistic *s) {
-  StatsProjection projection;
-  if (ResolveDefaultStatsProjection(ctx, &projection))
-    DisplayDirStatisticProjected(ctx, &projection, de, title, s);
-}
-
-void DisplayFileStatistic(ViewContext *ctx, const FileEntry *fe,
-                          const Statistic *s) {
-  StatsProjection projection;
-  if (ResolveDefaultStatsProjection(ctx, &projection))
-    DisplayFileStatisticProjected(ctx, &projection, fe, s);
-}
-
-void DisplayFileParameter(ViewContext *ctx, FileEntry *fe) {
-  StatsProjection projection;
-  if (ResolveDefaultStatsProjection(ctx, &projection))
-    DisplayFileParameterProjected(ctx, &projection, fe);
-}
-
-/* ************************************************************************* */
-/*                           COMPATIBILITY WRAPPERS                          */
-/* ************************************************************************* */
-
-void DisplayDiskTagged(ViewContext *ctx, const Statistic *s) {
-  DisplayDiskStatistic(ctx, s);
-}
-
-void DisplayDirTagged(ViewContext *ctx, const DirEntry *de,
-                      const Statistic *s) {
-  DisplayDirStatistic(ctx, de, NULL, s);
-}
-
-void DisplayDirParameter(ViewContext *ctx, DirEntry *de) {
-  StatsProjection projection;
-  if (ResolveDefaultStatsProjection(ctx, &projection))
-    DisplayDirParameterProjected(ctx, &projection, de);
-}
-
-void DisplayGlobalFileParameter(ViewContext *ctx, FileEntry *fe) {
-  DisplayFileParameter(ctx, fe);
+  if (!ctx || !ctx->active || !s)
+    return;
+  if (ctx->active->vol && s == &ctx->active->vol->vol_stats)
+    DisplayPanelStatistics(ctx, ctx->active);
+  else
+    DisplayStatsPanel(ctx, ctx->active, s->tree, NULL, s);
 }

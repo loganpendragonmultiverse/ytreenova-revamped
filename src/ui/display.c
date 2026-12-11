@@ -1706,12 +1706,37 @@ void ClearHelp(ViewContext *ctx) {
   }
 }
 
-/*
- * DisplayHeaderPath
- * Prints the current path in the top-left header area.
- * This function is designed to be called whenever the path changes,
- * ensuring immediate visual feedback.
- */
+enum {
+  SPLIT_PATH_LABEL_WIDTH = 3,
+  SPLIT_PATH_MIN_HEADER_WIDTH = 14
+};
+
+static void DisplaySplitHeaderPath(WINDOW *window, int column, int width,
+                                   const char *path, const char *label) {
+  int color = COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT);
+  int path_column = column + SPLIT_PATH_LABEL_WIDTH;
+  int path_width = width - SPLIT_PATH_LABEL_WIDTH;
+  const char *ellipsis = "...";
+  int ellipsis_width = (int)strlen(ellipsis);
+  size_t length = strlen(path);
+
+  UI_RenderClippedText(window, 0, column, width, label, color);
+  if (length <= (size_t)path_width) {
+    UI_RenderClippedText(window, 0, path_column, path_width, path, color);
+  } else {
+    int suffix_width = path_width - ellipsis_width;
+    const char *suffix = path + length - suffix_width;
+
+    /* Preserve the tail of long paths without starting inside a UTF-8 character. */
+    while (((unsigned char)*suffix & 0xc0U) == 0x80U)
+      suffix++;
+    UI_RenderClippedText(window, 0, path_column, ellipsis_width, ellipsis, color);
+    UI_RenderClippedText(window, 0, path_column + ellipsis_width, suffix_width,
+                         suffix, color);
+  }
+}
+
+/* Render the active directory path, or both paths when requested in split view. */
 void DisplayHeaderPath(ViewContext *ctx, const char *path) {
   char display_buffer[PATH_LENGTH + 1];
   int available_width;
@@ -1719,17 +1744,42 @@ void DisplayHeaderPath(ViewContext *ctx, const char *path) {
   if (!ctx->ctx_path_window)
     return;
 
-  available_width = getmaxx(ctx->ctx_path_window);
-
-  CutPathname(display_buffer, path, available_width);
-
-  DEBUG_LOG("DisplayHeaderPath: path='%s' cut='%s' avail=%d", path,
-            display_buffer, available_width);
+  available_width = MAXIMUM(0, getmaxx(ctx->ctx_path_window) - 1);
 
   WbkgdSet(ctx, ctx->ctx_path_window, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
   wattrset(ctx->ctx_path_window, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
   werase(ctx->ctx_path_window);
-  mvwaddstr(ctx->ctx_path_window, 0, 0, display_buffer);
+
+  if (ctx->is_split_screen && ctx->left && ctx->right &&
+      (ctx->active == ctx->left || ctx->active == ctx->right) &&
+      ctx->left->vol && ctx->right->vol &&
+      available_width >= SPLIT_PATH_MIN_HEADER_WIDTH &&
+      !strcmp(GetProfileValue(ctx, "SPLIT_HEADER_PATHS"), "both")) {
+    BOOL left_active = ctx->active == ctx->left;
+    YtreeNovaPanel *inactive = left_active ? ctx->right : ctx->left;
+    DirEntry *inactive_dir = GetPanelDirEntry(inactive);
+    const char *other_path = "";
+    int right_x = available_width / 2;
+
+    if (inactive->saved_focus == FOCUS_FILE &&
+        inactive->file_selection_dir_path[0]) {
+      other_path = inactive->file_selection_dir_path;
+    } else if (inactive_dir) {
+      other_path = GetPath(inactive_dir, display_buffer);
+    }
+    DisplaySplitHeaderPath(ctx->ctx_path_window, 0, right_x - 1,
+                           left_active ? path : other_path,
+                           left_active ? "L* " : "L: ");
+    DisplaySplitHeaderPath(ctx->ctx_path_window, right_x,
+                           available_width - right_x - 1,
+                           left_active ? other_path : path,
+                           left_active ? "R: " : "R* ");
+  } else {
+    if (available_width > PATH_LENGTH)
+      available_width = PATH_LENGTH;
+    CutPathname(display_buffer, path, available_width);
+    mvwaddstr(ctx->ctx_path_window, 0, 0, display_buffer);
+  }
   wnoutrefresh(ctx->ctx_path_window);
 }
 
@@ -2170,14 +2220,14 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
   if (!AppStateValidatedEvent("event.render-reflow"))
     return;
 
+  if (!ctx || !ctx->active || !ctx->active->vol)
+    return;
+
   const Statistic *s = &ctx->active->vol->vol_stats;
   BOOL needs_window_recreate = FALSE;
   BOOL active_big_mode;
   int previous_left_width = ctx->left ? ctx->left->dir_w : 0;
   int previous_right_width = ctx->right ? ctx->right->dir_w : 0;
-
-  if (ctx->active == NULL)
-    MESSAGE(ctx, "FATAL: RefreshView called with NULL ctx->active");
 
   /* 1. Re-evaluate Layout; only recreate windows on actual resize */
   Layout_Recalculate(ctx);
@@ -2200,28 +2250,36 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
     needs_window_recreate = TRUE;
   }
 
-  if (needs_window_recreate) {
+  if (needs_window_recreate)
     ReCreateWindows(ctx);
-    touchwin(stdscr);
-    wnoutrefresh(stdscr);
-  }
 
-  /* 3. Draw Borders and Dynamic Static Frames into ctx_border_window */
+  touchwin(stdscr);
+  wnoutrefresh(stdscr);
   DisplayMenu(ctx);
+  active_big_mode = IsActivePanelBigFileMode(ctx, dir_entry);
+  if (ctx->preview_mode) {
+    DisplayPreviewHelp(ctx);
+  } else if (ctx->is_split_screen && ctx->left && ctx->right) {
+    BOOL left_big_mode = ctx->active == ctx->left
+                             ? active_big_mode : IsPanelSavedBigFileMode(ctx->left);
+    BOOL right_big_mode = ctx->active == ctx->right
+                              ? active_big_mode : IsPanelSavedBigFileMode(ctx->right);
+    AppStateSetPanelFileWindowHandle(ctx, ctx->left, left_big_mode);
+    AppStateSetPanelFileWindowHandle(ctx, ctx->right, right_big_mode);
+    DrawSplitSeparatorRow(ctx, left_big_mode, right_big_mode);
+    DisplayPanelStatistics(ctx, ctx->left);
+    DisplayPanelStatistics(ctx, ctx->right);
+  } else {
+    if (active_big_mode)
+      SwitchToBigFileWindow(ctx);
+    else
+      SwitchToSmallFileWindow(ctx);
+    UpdateStatsPanel(ctx, dir_entry, s);
+  }
   touchwin(ctx->ctx_border_window);
   wnoutrefresh(ctx->ctx_border_window);
 
-  /* 4. Render Stats (updates ctx_border_window) */
-  if (!ctx->preview_mode) {
-    if (!ctx->is_split_screen) {
-      DisplayDiskStatistic(ctx, s);
-      UpdateStatsPanel(ctx, dir_entry, s);
-    }
-  }
-
-  /* 5. Refresh Background/Border Window SECOND (z=0) */
-
-  /* 6. Update Header Path (already drawn to border window) */
+  /* The header and panes layer over the frame. */
   {
     char path[PATH_LENGTH + 1];
     DirEntry *path_dir = dir_entry;
@@ -2241,9 +2299,6 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
     DisplayHeaderPath(ctx, path);
   }
 
-  /* 7. Draw Content Panels THIRD (z=1) */
-  active_big_mode = IsActivePanelBigFileMode(ctx, dir_entry);
-
   if (ctx->preview_mode) {
     /* Preview mode always uses the active panel's big file window as the
      * left list pane. Avoid SwitchToBigFileWindow because its separator
@@ -2252,32 +2307,13 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
      */
     AppStateSetPanelFileWindowHandle(ctx, ctx->active, TRUE);
     DisplayFileWindow(ctx, ctx->active, dir_entry);
-    if (ctx->ctx_preview_window)
+    if (ctx->ctx_preview_window) {
+      touchwin(ctx->ctx_preview_window);
       wnoutrefresh(ctx->ctx_preview_window);
+    }
   } else {
     if (ctx->is_split_screen && ctx->left && ctx->right && ctx->active) {
-      BOOL left_big_mode;
-      BOOL right_big_mode;
-      YtreeNovaPanel *inactive;
-
-      inactive = (ctx->active == ctx->left) ? ctx->right : ctx->left;
-
-      left_big_mode = (ctx->active == ctx->left)
-                          ? active_big_mode
-                          : IsPanelSavedBigFileMode(ctx->left);
-      right_big_mode = (ctx->active == ctx->right)
-                           ? active_big_mode
-                           : IsPanelSavedBigFileMode(ctx->right);
-
-      AppStateSetPanelFileWindowHandle(ctx, ctx->left, left_big_mode);
-      AppStateSetPanelFileWindowHandle(ctx, ctx->right, right_big_mode);
-      AppStateSetPanelFileWindowHandle(ctx, ctx->active, active_big_mode);
-
-      DrawSplitSeparatorRow(ctx, left_big_mode, right_big_mode);
-      /* Draw after the separator, which clears its full row. */
-      DisplayPanelStatistics(ctx, ctx->left);
-      DisplayPanelStatistics(ctx, ctx->right);
-      wnoutrefresh(ctx->ctx_border_window);
+      YtreeNovaPanel *inactive = ctx->active == ctx->left ? ctx->right : ctx->left;
 
       if (!active_big_mode && ctx->active->pan_dir_window) {
         BOOL tree_highlight = (AppStateResolveActivePanelFocus(ctx) == FOCUS_TREE);
@@ -2290,11 +2326,7 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
       DisplayFileWindow(ctx, ctx->active, dir_entry);
       RenderInactivePanel(ctx, inactive);
     } else {
-      if (active_big_mode) {
-        SwitchToBigFileWindow(ctx);
-        DisplayFileWindow(ctx, ctx->active, dir_entry);
-      } else {
-        SwitchToSmallFileWindow(ctx);
+      if (!active_big_mode) {
         if (ctx->active && ctx->active->pan_dir_window) {
           BOOL tree_highlight = (AppStateResolveActivePanelFocus(ctx) == FOCUS_TREE);
           DisplayTree(ctx, ctx->active->vol, ctx->active->pan_dir_window,
@@ -2303,15 +2335,13 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
                       tree_highlight);
           wnoutrefresh(ctx->active->pan_dir_window);
         }
-        DisplayFileWindow(ctx, ctx->active, dir_entry);
       }
+      DisplayFileWindow(ctx, ctx->active, dir_entry);
     }
   }
 
   /* 8. Update Footer Help and Refresh Menu Window LAST (z=2) */
-  if (ctx->preview_mode) {
-    DisplayPreviewHelp(ctx);
-  } else {
+  if (!ctx->preview_mode) {
     if (AppStateResolveActivePanelFocus(ctx) == FOCUS_TREE) {
       DisplayDirHelp(ctx, dir_entry);
     } else {
@@ -2321,7 +2351,7 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
       wnoutrefresh(ctx->ctx_menu_window);
   }
 
-  UI_Dialog_RefreshAll(ctx);
   ClockHandler(ctx, 0);
+  UI_Dialog_StageStack();
   doupdate();
 }

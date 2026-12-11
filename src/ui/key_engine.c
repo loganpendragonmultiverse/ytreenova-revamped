@@ -34,6 +34,8 @@
 /* It writes the character 'c' to standard output. */
 static int term_putc(int c) { return fputc(c, stdout); }
 
+enum { SHIFT_F8_TERMINFO_OFFSET = 20 };
+
 #define CONFLICT_SIZE_SCALE_THRESHOLD 999.5
 #define CONFLICT_SIZE_MAX_UNIT_INDEX 5
 #define ESC_SEQUENCE_TIMEOUT_MS 100
@@ -802,7 +804,7 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
         (ctx && ctx->is_split_screen) ? ACTION_SWITCH_PANEL
                                       : ACTION_MOVE_SIBLING_NEXT);
   case '*':
-    return AppStateValidatedKeyAction(ACTION_ASTERISK);
+    return AppStateValidatedKeyAction(ACTION_TREE_EXPAND_RECURSIVE);
   case 'i':
   case 'I':
     return AppStateValidatedKeyAction(ACTION_INVERT);
@@ -811,7 +813,7 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   case '-':
     return AppStateValidatedKeyAction(ACTION_TREE_COLLAPSE);
   case '+':
-    return AppStateValidatedKeyAction(ACTION_TREE_EXPAND_ALL);
+    return AppStateValidatedKeyAction(ACTION_TREE_EXPAND_LEVEL);
   case '/':
     return AppStateValidatedKeyAction(ACTION_LIST_JUMP);
   case '\\':
@@ -989,6 +991,10 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
     return AppStateValidatedKeyAction(ACTION_HELP);
   case KEY_F(8):
     return AppStateValidatedKeyAction(ACTION_SPLIT_SCREEN);
+  case KEY_F(SHIFT_F8_TERMINFO_OFFSET):
+    return AppStateValidatedKeyAction(
+        (ctx && ctx->is_split_screen && !ctx->preview_mode) ? ACTION_SWAP_PANELS
+                                                           : ACTION_NONE);
   case KEY_F(7):
     return AppStateValidatedKeyAction(ACTION_VIEW_PREVIEW);
   case KEY_F(6):

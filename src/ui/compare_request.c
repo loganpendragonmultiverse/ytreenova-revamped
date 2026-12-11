@@ -33,6 +33,8 @@ enum {
 static const UICommandStripCommand compare_target_hint_commands[] = {
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("compare-target.hints", "browse"),
      "F2", NULL, "compare-target.hints"},
+    {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("compare-target.hints", "complete"),
+     "Tab", NULL, "compare-target.hints"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("compare-target.hints", "scope"), "F3",
      NULL, "compare-target.hints"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("compare-target.hints", "basis"), "F4",
@@ -170,7 +172,7 @@ static CompareTagResult NextCompareTagResult(CompareTagResult tag_result) {
   }
 }
 
-static void UpdateCompareTargetPromptLabel(const CompareTargetPromptState *state) {
+static void UpdateCompareTargetPromptLabel(CompareTargetPromptState *state) {
   const char *scope_name;
 
   if (!state || !state->request || !state->launch_external)

@@ -21,6 +21,7 @@
 #include "ytnova_split_transition.h"
 #include "ytnova_ui.h"
 #include <stdio.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -47,8 +48,6 @@ void HandleSwitchWindow(ViewContext *ctx, DirEntry *dir_entry,
                         BOOL *need_dsp_help, int *ch, YtreeNovaPanel *p);
 static void DirListJump(ViewContext *ctx, DirEntry **dir_entry_ptr,
                         const Statistic *s);
-static void DrawDirListJumpPrompt(ViewContext *ctx, WINDOW *win,
-                                  const char *search_buf);
 static void HandleDirectoryCompare(ViewContext *ctx, DirEntry *source_dir);
 
 static BOOL IsPathInside(const char *outer, const char *candidate) {
@@ -241,7 +240,8 @@ static DirEntry *HandleDirCopyMove(ViewContext *ctx, DirEntry *dir_entry,
       return dir_entry;
     }
   } else {
-    if (GetCopyParameter(ctx, dir_entry->name, path_copy, to_file, to_dir) != 0) {
+    if (GetCopyParameter(ctx, dir_entry->name, path_copy, TRUE, to_file,
+                         to_dir) != 0) {
       if (need_dsp_help)
         *need_dsp_help = TRUE;
       return dir_entry;
@@ -265,7 +265,9 @@ static DirEntry *HandleDirCopyMove(ViewContext *ctx, DirEntry *dir_entry,
         paths.src_path, paths.dest_dir_path, paths.dest_path);
     if (need_dsp_help)
       *need_dsp_help = TRUE;
-    return RefreshTreeSafe(ctx, ctx->active, dir_entry);
+    dir_entry = RefreshTreeSafe(ctx, ctx->active, dir_entry);
+    RefreshView(ctx, dir_entry);
+    return dir_entry;
   }
 #endif
 
@@ -302,7 +304,6 @@ static DirEntry *HandleDirCopyMove(ViewContext *ctx, DirEntry *dir_entry,
     if (ensure_result == 0)
       break;
     if (ensure_result < 0) {
-      ReCreateWindows(ctx);
       RefreshView(ctx, dir_entry);
       if (need_dsp_help)
         *need_dsp_help = TRUE;
@@ -342,10 +343,12 @@ static DirEntry *HandleDirCopyMove(ViewContext *ctx, DirEntry *dir_entry,
   }
 
   cmd_res = SilentSystemCall(ctx, command_line, &ctx->active->vol->vol_stats);
-  touchwin(stdscr);
-  if (cmd_res != 0) {
-    UI_ShowStatusLineError(ctx, move_dir ? "Directory move failed"
-                                         : "Directory copy failed");
+  const char *transfer_failure = DirOps_TransferFailure(
+      paths.src_path, paths.dest_path,
+      move_dir ? DIR_TRANSFER_MOVE : DIR_TRANSFER_COPY, cmd_res);
+  if (transfer_failure) {
+    RefreshView(ctx, dir_entry);
+    UI_ShowStatusLineError(ctx, "%s", transfer_failure);
     if (need_dsp_help)
       *need_dsp_help = TRUE;
     return dir_entry;
@@ -367,6 +370,7 @@ static DirEntry *HandleDirCopyMove(ViewContext *ctx, DirEntry *dir_entry,
     }
   }
   RefreshView(ctx, dir_entry);
+  UI_ShowStatusLineNotice(ctx, move_dir ? "Directory moved" : "Directory copied");
   if (need_dsp_help)
     *need_dsp_help = TRUE;
   return dir_entry;
@@ -745,7 +749,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       need_dsp_help = FALSE;
       DisplayDirHelp(ctx, dir_entry);
     }
-    DisplayDirParameter(ctx, dir_entry);
     RefreshWindow(ctx->ctx_dir_window);
 
     if (ctx->is_split_screen) {
@@ -830,6 +833,11 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       break;
     }
 
+    case ACTION_SWAP_PANELS:
+      if (SplitTransition_SwapPanels(ctx, dir_entry))
+        need_dsp_help = TRUE;
+      break;
+
     case ACTION_SPLIT_SCREEN:
     case ACTION_SWITCH_PANEL:
       if (SplitTransition_HandleDirWindowAction(
@@ -899,11 +907,11 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       HandlePlus(ctx, dir_entry, de_ptr, new_log_path, &need_dsp_help,
                  ctx->active);
       break;
-    case ACTION_TREE_EXPAND_ALL:
+    case ACTION_TREE_EXPAND_LEVEL:
       HandlePlus(ctx, dir_entry, de_ptr, new_log_path, &need_dsp_help,
                  ctx->active);
       break;
-    case ACTION_ASTERISK:
+    case ACTION_TREE_EXPAND_RECURSIVE:
       HandleReadSubTree(ctx, dir_entry, &need_dsp_help, ctx->active);
       break;
     case ACTION_TREE_EXPAND:
@@ -967,7 +975,9 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       }
       break;
     case ACTION_TREE_COLLAPSE:
-      if (!dir_entry->not_scanned && dir_entry->sub_tree != NULL) {
+      if (ReleaseExpandedDirectoryFiles(ctx, ctx->active, dir_entry)) {
+        need_dsp_help = TRUE;
+      } else if (!dir_entry->not_scanned && dir_entry->sub_tree != NULL) {
         HandleCollapseSubTree(ctx, dir_entry, &need_dsp_help, ctx->active);
       } else {
         HandleUnreadSubTree(ctx, dir_entry, de_ptr, &need_dsp_help,
@@ -1030,7 +1040,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
                   ctx->active->disp_begin_pos,
                   ctx->active->disp_begin_pos + ctx->active->cursor_pos, TRUE);
       /*RefreshWindow( ctx->ctx_file_window );*/
-      DisplayDiskStatistic(ctx, s);
       UpdateStatsPanel(ctx, dir_entry, s);
       need_dsp_help = TRUE;
       break;
@@ -1078,8 +1087,7 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
         }
       }
       need_dsp_help = TRUE;
-      DisplayAvailBytes(ctx, s);
-      DisplayDiskStatistic(ctx, s);
+
       UpdateStatsPanel(ctx, dir_entry, s);
       break;
     case ACTION_CMD_MKFILE:
@@ -1102,6 +1110,7 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       break;
     case ACTION_REFRESH: /* Rescan */
       dir_entry = RefreshTreeSafe(ctx, ctx->active, dir_entry);
+      RefreshView(ctx, dir_entry);
       need_dsp_help = TRUE;
       break;
     case ACTION_CMD_G:
@@ -1134,7 +1143,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
                     ctx->active->disp_begin_pos,
                     ctx->active->disp_begin_pos + ctx->active->cursor_pos,
                     TRUE);
-        DisplayDiskStatistic(ctx, s);
         UpdateStatsPanel(ctx, dir_entry, s);
         break;
       case 'O':
@@ -1144,7 +1152,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
                     ctx->active->disp_begin_pos,
                     ctx->active->disp_begin_pos + ctx->active->cursor_pos,
                     TRUE);
-        DisplayDiskStatistic(ctx, s);
         UpdateStatsPanel(ctx, dir_entry, s);
         break;
       case 'G':
@@ -1154,7 +1161,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
                     ctx->active->disp_begin_pos,
                     ctx->active->disp_begin_pos + ctx->active->cursor_pos,
                     TRUE);
-        DisplayDiskStatistic(ctx, s);
         UpdateStatsPanel(ctx, dir_entry, s);
         break;
       case 'D':
@@ -1164,7 +1170,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
                     ctx->active->disp_begin_pos,
                     ctx->active->disp_begin_pos + ctx->active->cursor_pos,
                     TRUE);
-        DisplayDiskStatistic(ctx, s);
         UpdateStatsPanel(ctx, dir_entry, s);
         break;
       default:
@@ -1188,6 +1193,7 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
         create_result = UI_CreateArchiveFromPayload(ctx, &payload);
         if (create_result == 0) {
           dir_entry = RefreshTreeSafe(ctx, ctx->active, dir_entry);
+          RefreshView(ctx, dir_entry);
           need_dsp_help = TRUE;
         } else if (create_result < 0) {
           need_dsp_help = FALSE;
@@ -1281,8 +1287,6 @@ static void DirListJump(ViewContext *ctx, DirEntry **dir_entry_ptr,
   int height;
   int original_disp_begin_pos;
   int original_cursor_pos;
-  WINDOW *jump_win =
-      (ctx && ctx->ctx_menu_window) ? ctx->ctx_menu_window : stdscr;
 
   if (!ctx || !ctx->active || !ctx->active->vol ||
       !ctx->active->vol->dir_entry_list || ctx->active->vol->total_dirs <= 0 ||
@@ -1299,13 +1303,8 @@ static void DirListJump(ViewContext *ctx, DirEntry **dir_entry_ptr,
 
   memset(search_buf, 0, sizeof(search_buf));
 
-  ClearHelp(ctx);
-  DrawDirListJumpPrompt(ctx, jump_win, search_buf);
-
   while (1) {
     int ch;
-
-    DrawDirListJumpPrompt(ctx, jump_win, search_buf);
 
     ch = Getch(ctx);
     if (ch == -1)
@@ -1340,7 +1339,7 @@ static void DirListJump(ViewContext *ctx, DirEntry **dir_entry_ptr,
           }
         }
       }
-    } else if (isprint(ch)) {
+    } else if (ch >= 0 && ch <= UCHAR_MAX && isprint(ch)) {
       if (buf_len < (int)sizeof(search_buf) - 1) {
         search_buf[buf_len] = ch;
         search_buf[buf_len + 1] = '\0';
@@ -1397,9 +1396,8 @@ static void DirListJump(ViewContext *ctx, DirEntry **dir_entry_ptr,
                 ctx->active->disp_begin_pos,
                 ctx->active->disp_begin_pos + ctx->active->cursor_pos, TRUE);
     DisplayFileWindow(ctx, ctx->active, *dir_entry_ptr);
-    DisplayDiskStatistic(ctx, s);
     UpdateStatsPanel(ctx, *dir_entry_ptr, s);
-    DisplayAvailBytes(ctx, s);
+
     {
       char path[PATH_LENGTH];
       GetPath(*dir_entry_ptr, path);
@@ -1412,33 +1410,4 @@ static void DirListJump(ViewContext *ctx, DirEntry **dir_entry_ptr,
     if (ch == ESC)
       break;
   }
-}
-
-static void DrawDirListJumpPrompt(ViewContext *ctx, WINDOW *win,
-                                  const char *search_buf) {
-  int y = 0;
-
-  if (!ctx || !win || !search_buf)
-    return;
-
-  if (win == stdscr) {
-    if (ctx->layout.prompt_y > 0) {
-      wmove(win, ctx->layout.prompt_y - 1, 0);
-      wclrtoeol(win);
-    }
-    wmove(win, ctx->layout.prompt_y, 0);
-    wclrtoeol(win);
-    wmove(win, ctx->layout.status_y, 0);
-    wclrtoeol(win);
-    y = ctx->layout.prompt_y;
-  } else {
-    werase(win);
-    y = 1; /* Center line in 3-line footer window */
-  }
-
-  mvwaddstr(win, y, 1, "Jump to: ");
-  mvwaddstr(win, y, 10, search_buf);
-  wclrtoeol(win);
-  wnoutrefresh(win);
-  doupdate();
 }

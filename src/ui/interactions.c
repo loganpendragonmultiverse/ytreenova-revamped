@@ -115,7 +115,6 @@ int GetDestinationDirectoryParameter(ViewContext *ctx, char *to_dir) {
     return 0;
   }
 
-  ClearHelp(ctx);
   return -1;
 }
 
@@ -333,12 +332,11 @@ int GetMoveParameter(ViewContext *ctx, const char *from_file, char *to_file,
     if (GetDestinationDirectoryParameter(ctx, to_dir) == 0)
       return 0;
   }
-  ClearHelp(ctx);
   return (-1);
 }
 
 int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
-                     char *to_file, char *to_dir) {
+                     BOOL recursive, char *to_file, char *to_dir) {
   char prompt_header[PATH_LENGTH + 50];
   UIPromptOptions options;
 
@@ -349,13 +347,9 @@ int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
     CopyBoundedString(to_file, PATH_LENGTH + 1, from_file);
   }
 
-  if (path_copy) {
-    (void)snprintf(prompt_header, sizeof(prompt_header), "PATHCOPY: %s AS:",
-                   from_file);
-  } else {
-    (void)snprintf(prompt_header, sizeof(prompt_header), "COPY: %s AS:",
-                   from_file);
-  }
+  (void)snprintf(prompt_header, sizeof(prompt_header), "%s: %s%s AS:",
+                 path_copy ? "PATHCOPY" : "COPY", from_file,
+                 recursive ? " (includes subdirectories)" : "");
 
   ClearHelp(ctx);
 
@@ -367,8 +361,33 @@ int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
     if (GetDestinationDirectoryParameter(ctx, to_dir) == 0)
       return 0;
   }
-  ClearHelp(ctx);
   return (-1);
+}
+
+static BOOL ArchiveDirectoryMayHaveSubdirectories(const char *path) {
+  DIR *directory = opendir(path);
+  BOOL found = FALSE;
+
+  if (!directory)
+    return TRUE;
+  while (1) {
+    struct stat info;
+    errno = 0;
+    struct dirent *child = readdir(directory);
+    if (!child) {
+      found = errno != 0;
+      break;
+    }
+    if (!strcmp(child->d_name, ".") || !strcmp(child->d_name, ".."))
+      continue;
+    if (fstatat(dirfd(directory), child->d_name, &info, AT_SYMLINK_NOFOLLOW) != 0 ||
+        S_ISDIR(info.st_mode)) {
+      found = TRUE;
+      break;
+    }
+  }
+  closedir(directory);
+  return found;
 }
 
 int UI_GatherArchivePayload(ViewContext *ctx, DirEntry *selected_dir,
@@ -450,9 +469,11 @@ int UI_GatherArchivePayload(ViewContext *ctx, DirEntry *selected_dir,
       UI_ShowStatusLineError(ctx, "Cannot access selected source path");
       goto cleanup;
     }
-    if (S_ISDIR(source_st.st_mode)) {
+    if (S_ISDIR(source_st.st_mode) &&
+        ArchiveDirectoryMayHaveSubdirectories(source_path)) {
       recursive_choice = InputChoiceLiteral(ctx, "Recursive? (Y/n)", "YN\033");
       if (recursive_choice == ESC) {
+        RefreshView(ctx, selected_dir);
         rc = 1;
         goto cleanup;
       }
@@ -581,12 +602,50 @@ static const char *UnsupportedArchiveLabel(const char *dest_path) {
   return dot;
 }
 
+static BOOL ArchiveNameIsSuffixOnly(const char *name) {
+  return !strcasecmp(name, ".tar") || !strcasecmp(name, ".tar.gz") ||
+         !strcasecmp(name, ".tgz") || !strcasecmp(name, ".tar.bz2") ||
+         !strcasecmp(name, ".tbz2") || !strcasecmp(name, ".tar.xz") ||
+         !strcasecmp(name, ".txz") || !strcasecmp(name, ".zip");
+}
+
+static const char *ArchiveSourceDirectoryName(const PathList *source) {
+  struct stat source_info;
+  const char *source_name;
+
+  if (!source || source->next || lstat(source->path, &source_info) != 0 ||
+      !S_ISDIR(source_info.st_mode))
+    return NULL;
+  source_name = strrchr(source->path, FILE_SEPARATOR_CHAR);
+  source_name = source_name ? source_name + 1 : source->path;
+  return *source_name ? source_name : NULL;
+}
+
+static int SetArchiveDestinationName(char *destination, size_t capacity,
+                                     const char *source_name, const char *suffix) {
+  char expanded[PATH_LENGTH + 1];
+  int written = snprintf(expanded, sizeof(expanded), "%s%s", source_name, suffix);
+
+  if (written < 0 || (size_t)written >= sizeof(expanded) ||
+      (size_t)written >= capacity)
+    return -1;
+  CopyBoundedString(destination, capacity, expanded);
+  return 0;
+}
+
 int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload) {
   char destination_input[PATH_LENGTH + 1];
   char destination_path[PATH_LENGTH + 1];
+  const char *source_name;
   const char *filename = NULL;
   int input_result;
   PromptHelpTopic help_topic = PROMPT_HELP_CREATE_ARCHIVE;
+  const UIPromptOptions options = {
+      .help_callback = ShowPromptHelpCallback,
+      .help_data = &help_topic,
+      .browse_file_parent = TRUE,
+      .replace_prefill_on_type = TRUE,
+  };
   struct stat dest_stat;
   int prompt_written;
   char overwrite_prompt[PATH_LENGTH + 64];
@@ -596,14 +655,23 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
   if (!payload->original_source_list)
     return -1;
 
+  source_name = ArchiveSourceDirectoryName(payload->original_source_list);
   destination_input[0] = '\0';
-  input_result = UI_ReadStringWithHelp(
-      ctx, ctx->active,
-      "Create archive: (suffix .tar .tar.gz/.tgz .tar.bz2/.tbz2 .tar.xz/.txz .zip) ",
-      destination_input, PATH_LENGTH, HST_FILE, NULL, 0,
-      ShowPromptHelpCallback, &help_topic);
+  if (source_name)
+    (void)SetArchiveDestinationName(destination_input, PATH_LENGTH, source_name,
+                                    ".tar");
+  input_result = UI_ReadStringWithPromptOptions(
+      ctx, ctx->active, "Create archive: name with suffix", destination_input,
+      PATH_LENGTH, HST_FILE, &options);
   if (input_result != CR || destination_input[0] == '\0')
     return 1;
+
+  if (source_name && ArchiveNameIsSuffixOnly(destination_input) &&
+      SetArchiveDestinationName(destination_input, sizeof(destination_input),
+                                source_name, destination_input) != 0) {
+    UI_ShowStatusLineError(ctx, "Archive name is too long");
+    return -1;
+  }
 
   if (ResolveArchiveDestinationPath(ctx, destination_input, destination_path,
                                     sizeof(destination_path)) != 0) {
@@ -616,11 +684,7 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
     filename++;
   else
     filename = destination_path;
-  if (filename[0] == '\0' ||
-      !strcasecmp(filename, ".tar") || !strcasecmp(filename, ".tar.gz") ||
-      !strcasecmp(filename, ".tgz") || !strcasecmp(filename, ".tar.bz2") ||
-      !strcasecmp(filename, ".tbz2") || !strcasecmp(filename, ".tar.xz") ||
-      !strcasecmp(filename, ".txz") || !strcasecmp(filename, ".zip")) {
+  if (filename[0] == '\0' || ArchiveNameIsSuffixOnly(filename)) {
     UI_ShowStatusLineError(ctx, "Archive name required before suffix");
     return -1;
   }
