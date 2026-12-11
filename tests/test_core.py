@@ -357,9 +357,10 @@ def test_path_copy(controller, sandbox):
     expected_path = sandbox / "dest" / "source" / "deep" / "nested" / "deep_file.txt"
 
     assert yt.wait_for_condition(
-        lambda _lines: expected_path.exists(),
+        lambda _lines: expected_path.is_file()
+        and expected_path.read_text(encoding="utf-8") == "deep content",
         timeout=2.0,
-        description=f"path copy destination {expected_path}",
+        description=f"completed path copy payload {expected_path}",
     )
 
     # Tripartite Verification

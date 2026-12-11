@@ -3202,41 +3202,57 @@ def test_bug_f_eight_dotfiles_toggle_is_panel_local_visibility(
 
     tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
     assert tui.wait_for_content("active_dir", timeout=2.0), _screen_text(tui)
+
+    def switch_surface(key, surface):
+        lines = tui.send_and_wait_for_condition(
+            key, lambda snapshot: snapshot
+            if _footer_text_from_lines(snapshot).startswith(surface + " ") else False,
+            timeout=2.0,
+        )
+        assert lines, _screen_text(tui)
+        return lines
+
+    def assert_tree_surface(message):
+        assert tui.wait_for_condition(
+            lambda snapshot: _footer_text_from_lines(snapshot).startswith("dir "),
+            timeout=2.0,
+        ), message + "\n" + _screen_text(tui)
+
     try:
         _select_dir_by_marker(tui, "active_dir")
         tui.send_keystroke(Keys.F8, wait=0.4)
 
         tui.send_keystroke(Keys.TAB, wait=0.4)
         if "hex invert j compare" in _footer_text(tui):
-            tui.send_keystroke(Keys.ESC, wait=0.3)
-        _assert_dir_mode_footer(tui, "Expected right panel tree mode after split.")
+            switch_surface(Keys.ESC, "dir")
+        assert_tree_surface("Expected right panel tree mode after split.")
         _select_dir_by_marker(tui, "zzz_tail")
 
         tui.send_keystroke(Keys.TAB, wait=0.4)
-        _assert_dir_mode_footer(
-            tui, "Expected left panel tree mode before active toggle."
+        assert_tree_surface(
+            "Expected left panel tree mode before active toggle."
         )
 
-        tui.send_keystroke(Keys.ENTER, wait=0.4)
+        switch_surface(Keys.ENTER, "file")
         baseline_screen = _screen_text(tui)
         assert "active_visible.txt" in baseline_screen, baseline_screen
         assert ".active_hidden.txt" not in baseline_screen, baseline_screen
 
-        tui.send_keystroke(Keys.ESC, wait=0.3)
-        _assert_dir_mode_footer(
-            tui, "Expected left panel tree mode before split tree assertion."
+        switch_surface(Keys.ESC, "dir")
+        assert_tree_surface(
+            "Expected left panel tree mode before split tree assertion."
         )
         left_tree_screen = _screen_text(tui)
         assert ".split_hidden_dir" not in left_tree_screen, left_tree_screen
         assert "visible_child" not in left_tree_screen, left_tree_screen
 
         tui.send_keystroke("`", wait=0.5)
-        tui.send_keystroke(Keys.ENTER, wait=0.4)
+        switch_surface(Keys.ENTER, "file")
         toggled_screen = _screen_text(tui)
         assert ".active_hidden.txt" in toggled_screen, toggled_screen
-        tui.send_keystroke(Keys.ESC, wait=0.3)
-        _assert_dir_mode_footer(
-            tui, "Expected left panel tree mode after active toggle."
+        switch_surface(Keys.ESC, "dir")
+        assert_tree_surface(
+            "Expected left panel tree mode after active toggle."
         )
         left_tree_toggled = _screen_text(tui)
         assert ".split_hidden_dir" in left_tree_toggled, left_tree_toggled
@@ -3248,7 +3264,7 @@ def test_bug_f_eight_dotfiles_toggle_is_panel_local_visibility(
         assert "visible_child" in left_tree_expanded, left_tree_expanded
 
         tui.send_keystroke(Keys.TAB, wait=0.4)
-        _assert_dir_mode_footer(tui, "Expected right panel tree mode after Tab.")
+        assert_tree_surface("Expected right panel tree mode after Tab.")
         left_seg, right_seg, screen = _split_segments_for_file(
             tui, ".split_hidden_dir"
         )
@@ -3257,8 +3273,8 @@ def test_bug_f_eight_dotfiles_toggle_is_panel_local_visibility(
         assert "visible_child" not in right_seg, screen
 
         tui.send_keystroke(Keys.TAB, wait=0.4)
-        _assert_dir_mode_footer(
-            tui, "Expected left panel tree mode before hiding expanded subtree."
+        assert_tree_surface(
+            "Expected left panel tree mode before hiding expanded subtree."
         )
         tui.send_keystroke("`", wait=0.5)
         hidden_again_screen = _screen_text(tui)
@@ -3266,10 +3282,10 @@ def test_bug_f_eight_dotfiles_toggle_is_panel_local_visibility(
         assert "visible_child" not in hidden_again_screen, hidden_again_screen
 
         tui.send_keystroke(Keys.TAB, wait=0.4)
-        _assert_dir_mode_footer(
-            tui, "Expected right panel tree mode after second Tab."
+        assert_tree_surface(
+            "Expected right panel tree mode after second Tab."
         )
-        tui.send_keystroke(Keys.ENTER, wait=0.4)
+        switch_surface(Keys.ENTER, "file")
         right_screen = _screen_text(tui)
         assert "tail_visible.txt" in right_screen, right_screen
         assert ".tail_hidden.txt" not in right_screen, right_screen
