@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (3.7.0)
+
+- Recheck source-file checksums before applying a directory sync. An edit that preserves the file size and timestamp now requires a fresh preview.
+- Rebuild the logged directory list once after collapsing or unlogging a branch.
+
 ## 3.5.0
 
 - Preview one-way directory sync before applying it with rsync. Recheck the plan before copying and keep destination-only files. In the filesystem tree, `Y` opens sync and `Ctrl+Y` opens Pathcopy.

@@ -65,7 +65,7 @@ static RuntimeCaptureResult RunDirectorySync(ViewContext *ctx,
   char *argv[] = {"rsync", "--recursive", "--times", "--omit-dir-times",
                   "--links", "--safe-links", "--checksum",
                   preview ? "--dry-run" : "--quiet",
-                  preview ? "--itemize-changes" : "--no-motd",
+                  preview ? "--out-format=%i\t%C\t%n%L" : "--no-motd",
                   "--", contents, destination->path, NULL};
   RuntimeCaptureRequest request = {
       argv, NULL, SYNC_OUTPUT_BYTES,
@@ -89,6 +89,16 @@ static int SyncPreviewKey(ViewContext *ctx, int key, void *data) {
     return 1;
   }
   return 0;
+}
+
+static void HideSyncPlanChecksum(char *line) {
+  char *item_end = strchr(line, '\t');
+  char *name = item_end ? strchr(item_end + 1, '\t') : NULL;
+
+  if (name) {
+    *item_end = ' ';
+    memmove(item_end + 1, name + 1, strlen(name + 1) + 1);
+  }
 }
 
 static BOOL ShowSyncPlan(ViewContext *ctx, const SyncDirectory *source,
@@ -118,6 +128,7 @@ static BOOL ShowSyncPlan(ViewContext *ctx, const SyncDirectory *source,
       UI_ShowStatusLineError(ctx, "Sync preview has too many rows. Select a smaller directory.");
       return FALSE;
     }
+    HideSyncPlanChecksum(line);
     rows[count++] = (UIHelpPopupRow){.kind = UI_HELP_POPUP_TEXT, .text = line};
   }
   (void)UI_ShowHelpPopupWithFooter(ctx, _("Sync preview (no deletions)"), rows,

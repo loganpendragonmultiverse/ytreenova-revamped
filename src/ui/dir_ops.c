@@ -845,7 +845,6 @@ void HandleCollapseSubTree(ViewContext *ctx, DirEntry *dir_entry,
   if (!AppStateCommitDirEntryLoggedState(dir_entry, TRUE, TRUE))
     return;
   BuildDirEntryList(ctx, p->vol, &p->current_dir_entry);
-  BuildDirEntryList(ctx, p->vol, &p->current_dir_entry);
 
   if (inactive && inactive->vol == p->vol) {
     ReanchorPanelToDir(inactive, inactive_fallback);
@@ -891,7 +890,6 @@ void HandleUnreadSubTree(ViewContext *ctx, DirEntry *dir_entry,
   }
   if (!AppStateCommitDirEntryLoggedState(dir_entry, TRUE, TRUE))
     return;
-  BuildDirEntryList(ctx, p->vol, &p->current_dir_entry);
   BuildDirEntryList(ctx, p->vol, &p->current_dir_entry);
 
   if (inactive && inactive->vol == p->vol) {

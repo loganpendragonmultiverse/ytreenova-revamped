@@ -10,6 +10,17 @@ Ordering policy (for all editors, including AI editors):
 - Bug numbering is top-to-bottom ascending (`BUG-1` = highest priority).
 - Bug IDs are unstable labels and are likely to change often due to reprioritization/renumbering.
 
+## Revamped verification
+
+The numbered reports below retain their original reproduction steps and
+dispositions. Follow [the remaining release waves](RELEASE_SCOPE.md#remaining-release-waves)
+for new regression coverage and fixes.
+
+- **Sync preview accepts a same-size source edit with the same timestamp**
+  affects 3.5.0. The file is still listed as changed by rsync, so the itemized
+  action can look identical before and after the edit. The 3.7.0 work in
+  progress compares the source checksums before applying the preview.
+
 ## **Current Runtime Defects (Highest Priority First)**
 
 ### **BUG-1: `-` Collapses a Directory Before Releasing Its Files**

@@ -79,6 +79,25 @@ def test_directory_sync_cancels_and_refuses_changed_preview(sync_directories):
     assert not (destination / "after-preview.txt").exists()
 
 
+def test_directory_sync_refuses_same_size_source_edit_after_preview(sync_directories):
+    tui, source, destination = sync_directories
+    incoming = source / "report.txt"
+    outgoing = destination / "report.txt"
+    original = outgoing.read_bytes()
+    stamp = outgoing.stat()
+    os.utime(incoming, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+
+    open_sync_preview(tui, destination)
+    current = incoming.read_bytes()
+    incoming.write_bytes(bytes([current[0] ^ 1]) + current[1:])
+    os.utime(incoming, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+
+    assert tui.send_and_wait_for_condition(
+        Keys.ENTER, lambda lines: any("Sync plan changed" in line for line in lines)
+    ), "\n".join(tui.get_screen_dump())
+    assert outgoing.read_bytes() == original
+
+
 def test_directory_sync_refuses_nested_destinations(sync_directories):
     tui, source, _destination = sync_directories
     nested = source / "nested"
