@@ -127,3 +127,31 @@ def test_tagged_archive_move_to_logged_archive_moves_only_tagged_member(
     assert _read_archive(source) == {"b_move.txt": payloads["b_move.txt"]}
     assert _read_archive(destination) == {
         "a_keep.txt": payloads["a_keep.txt"], "untouched.txt": b"DEST_KEEP"}
+
+
+def test_tagged_archive_same_member_target_preserves_sources(
+    ytnova_binary, tmp_path
+):
+    source = tmp_path / "source.tar"
+    payloads = {"a_keep.txt": b"SELF_A", "b_keep.txt": b"SELF_B"}
+    _write_archive(source, payloads)
+    before = _digest(source)
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
+    try:
+        _enter_archive_from_selected_file(tui)
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text("J compare")
+        _batch_start(tui, source)
+        assert tui.wait_for_text("Cannot copy a file onto itself")
+        assert tui.send_and_wait_for_condition(Keys.ENTER, lambda lines: lines
+            if "J compare" in "\n".join(lines)
+            and "Cannot copy" not in "\n".join(lines) else False)
+        tui.send_keystroke("\x0e")
+        assert tui.wait_for_text("MOVE: TAGGED FILES")
+        assert tui.send_and_wait_for_condition(Keys.ESC, lambda lines: lines
+            if "MOVE:" not in "\n".join(lines) else False)
+        _quit_orderly(tui)
+    finally:
+        tui.quit()
+    assert _digest(source) == before
+    assert _read_archive(source) == payloads

@@ -565,3 +565,65 @@ def test_archive_directory_move_preserves_source_when_source_delete_fails(
     finally:
         source_parent.chmod(0o755)
         yt.quit()
+
+
+@pytest.mark.parametrize("operation", ["copy", "move"])
+@pytest.mark.parametrize("decision", ["n", "q", Keys.ESC], ids=["no", "quit", "escape"])
+def test_archive_destination_conflict_waits_for_decision(
+    ytnova_binary, tmp_path, operation, decision
+):
+    root = tmp_path / "archive-destination-conflict"
+    root.mkdir()
+    source = root / "fs_source.txt"
+    source.write_text("SOURCE_REPLACEMENT_IDENTITY", encoding="utf-8")
+    archive = root / "dst.tar"
+    _create_archive(archive, {"entry.txt": "ORIGINAL_ARCHIVE_IDENTITY"})
+    before = archive.read_bytes()
+    yt = YtreeNovaController(ytnova_binary, str(root))
+    try:
+        yt.wait_for_startup()
+        _log_archive(yt, archive)
+        _exit_archive_keep_volume(yt)
+        assert yt.send_and_wait_for_screen_change(Keys.ESC)
+        yt.select_file("fs_source.txt")
+        transfer = _copy_selected_file if operation == "copy" else _move_selected_file
+        transfer(yt, "entry.txt", archive)
+        waiting = yt.wait_for_text("Overwrite", timeout=2.0)
+        assert waiting, (
+            f"Missing overwrite decision: member={_archive_read_text(archive, 'entry.txt')!r}; "
+            f"source_exists={source.exists()}.\n" + _screen_text(yt)
+        )
+        assert archive.read_bytes() == before
+        assert source.read_text(encoding="utf-8") == "SOURCE_REPLACEMENT_IDENTITY"
+        yt.child.send(decision)
+        assert yt.wait_for_condition(
+            lambda lines: "Overwrite" not in "\n".join(lines),
+            timeout=2.0,
+            description="declined archive conflict returning to file view",
+        )
+        assert archive.read_bytes() == before
+        assert source.read_text(encoding="utf-8") == "SOURCE_REPLACEMENT_IDENTITY"
+    finally:
+        yt.quit()
+
+
+@pytest.mark.parametrize("operation", ["copy", "move"])
+def test_archive_member_self_transfer_rejects_before_rewrite(
+    ytnova_binary, tmp_path, operation
+):
+    archive = tmp_path / "source.tar"
+    _create_archive(archive, {"inside.txt": "SELF_TRANSFER_IDENTITY"})
+    before = archive.read_bytes()
+    yt = YtreeNovaController(ytnova_binary, str(tmp_path))
+    try:
+        yt.wait_for_startup()
+        _log_archive(yt, archive)
+        assert yt.send_and_wait_for_screen_change(Keys.ENTER)
+        assert yt.wait_for_text("inside.txt")
+        transfer = _copy_selected_file if operation == "copy" else _move_selected_file
+        transfer(yt, "inside.txt", archive)
+        assert yt.wait_for_text("Cannot copy a file onto itself"), _screen_text(yt)
+        assert archive.read_bytes() == before
+    finally:
+        yt.quit()
+    assert archive.read_bytes() == before

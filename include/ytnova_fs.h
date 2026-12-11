@@ -89,6 +89,15 @@ extern int TryInsertArchiveDirEntry(ViewContext *ctx, DirEntry *tree, const char
 extern void MinimizeArchiveTree(DirEntry **tree_ptr, Statistic *s);
 
 #ifdef HAVE_LIBARCHIVE
+typedef enum {
+  ARCHIVE_ENTRY_CANCELLED = -2,
+  ARCHIVE_ENTRY_ERROR = -1,
+  ARCHIVE_ENTRY_ABSENT = 0,
+  ARCHIVE_ENTRY_PRESENT = 1
+} ArchiveEntryStatus;
+extern ArchiveEntryStatus Archive_ProbeEntry(
+    const char *archive_path, const char *member_path, struct stat *metadata,
+    ArchiveProgressCallback cb, void *user_data);
 extern int Archive_Rewrite(char *archive_path, RewriteCallback rw_cb,
                            void *rw_data, ArchiveProgressCallback cb,
                            void *user_data);
