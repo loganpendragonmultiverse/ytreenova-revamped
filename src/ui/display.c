@@ -845,6 +845,9 @@ static void ResolveFooterCommandSpec(const ViewContext *ctx, BOOL is_dir,
                                        TERMINAL_INPUT_KITTY
                                ? "^M"
                                : "^N");
+    if (ctx != NULL && ctx->preview_mode &&
+        ctx->terminal_input_capability != TERMINAL_INPUT_KITTY)
+      resolved->secondary_key[0] = '\0';
     resolved->command.layout = UI_COMMAND_LAYOUT_KEY_PREFIX;
   }
   if (!is_dir && IsViKeysEnabled(ctx) && spec->primary_action_id != NULL) {
