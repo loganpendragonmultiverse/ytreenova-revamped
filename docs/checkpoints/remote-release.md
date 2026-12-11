@@ -298,12 +298,12 @@ PR/release remain unchanged.
 | Family | Composed baseline | Concrete open gates |
 | --- | --- | --- |
 | Built-in comparison | Internal aligned comparison and external fallback | Final composed platform/helper-boundary checks |
-| Dual preview | Pane-owned targets, viewports, refresh, focus and swap | Manual text/hex state and bounded F7 path; separately reviewed cross-volume close awaits integration |
+| Dual preview | Pane-owned targets, viewports, refresh, focus and swap | Automatic text/hex mode preservation through bounded F7 preparation; separately reviewed cross-volume close awaits integration |
 | Split restore | Explicit relog and pure projection/selection ownership | Typed watcher/F5/lazy-scan transaction, reentrant-paint ordering and complete F8 owner metadata |
 | Files and archives | Typed outcomes, conflict J/facts, nested unlogged destinations and cache ownership | Capacity-safe generated-name primitive and publication/coherence protocol; final parity closure |
 | Filters/navigation | Existing filespec and pane filters retained | Git-ignore unit held on split/scan ownership; directory sorting, directory batch selection and navigation inventory closure |
 | Help/interface | Control notation, fitting and legacy F7 hint | Action-bound F1 migration, full locale reconciliation, notifications and independent theme verification |
-| Engineering | Captured child lifecycle foundation | FileInfo failure latch/audit, bounded helper interfaces, complete keymaps, advanced rename and sync preview/recovery |
+| Engineering | Captured child lifecycle foundation | Final FileInfo whole-suite/platform verification, bounded helper interfaces, complete keymaps, advanced rename and sync preview/recovery |
 | Distribution | Source-specific FreeBSD staged checks | OmniOS SDK/build, final frozen-source native checks, Linux hosted matrix, protected review, packaging/archive/checksum/download/catalog/changelog verification |
 
 The FileInfo wave is not integrated: independent review reproduced repeated idle
@@ -313,3 +313,47 @@ metadata remain held; the reviewed typed scan proposal has not been applied or
 compiled. A filename-capacity worker was stopped by a platform content guard,
 with no product edit executed; that prerequisite is still unresolved. These
 are explicit gates, not completed families. Version 2.7 remains unpublished.
+
+## Reviewed FileInfo and captured-child composition
+
+The earlier FileInfo hold is resolved and superseded here. Source
+`d69ae53ec27b3ddb78ed05baca58be721f8656e4` passed independent review of 49 cases review and
+its unchanged allocation-failure probe, then integrated as `01d793f`. The
+composed source plus reviewed immutable-boundary cleanup `58ab083` passed a
+clean build, **949 affected tests in 183.50 seconds** and code quality:
+`/tmp/ytnova-fileinfo-integrated-{build,focused,quality}.log`.
+
+Reviewed child descriptor-close correction `f2a7a0e` integrated as `3d99396`.
+Its child-only void owner preserves the previous fail-closed exit status 127 paths and
+removes configuration-constant return diagnostics; independent review of 33 cases lifecycle
+review passed. On exact composed source
+`3d993965bbca40e3777b28a0509fa936c58f1d87`, a clean build and staged installation
+passed. The installed `ytnova` entrypoint/provider/portable-key cluster passed
+**57 tests in 23.71 seconds**, and code quality passed. Executable SHA256:
+`f7a0076ebfc1913f0246e4027e0d0ed97949be3051b0e48be6a552e479d70325`.
+Logs: `/tmp/ytnova-fileinfo-capture-{build,staged-install,staged-focused,quality}.log`.
+
+Whole-tree hosted-version cppcheck 2.13 now **passed all 122 files**, exit 0,
+using the unmodified checked-in suppression policy
+(`/tmp/ytnova-fileinfo-capture-cppcheck.log`). This closes the prior known static
+findings on this exact composition. The full 1770-test pass remains attached to
+source `1749c79`; the newer FileInfo composition has focused/staged evidence,
+not a new complete-suite claim. The earlier installed source `1749c79` also
+passed 100 comparison/archive/preview/protocol checks in 101.41 seconds.
+
+The requested text/hex requirement means independent per-pane preview state.
+Existing automatic detection and H/full-viewer behavior are retained; a new
+manual format key was not requested and is not an invented release gate. The
+bounded F7 preparation owner must preserve those existing format/refresh/swap
+contracts. Its source-independent four-case RED and exact typed API proposals
+are isolated; no bounded F7 product implementation is integrated yet.
+
+Filename-capacity proposal `f806522` passed exact artifact review after fixing
+fuzz initialization and an inconsistent-list guard. It remains unapplied and
+uncompiled pending the planned runtime/API/caller proofs. Typed scanner API
+`d051362` is held with 962 affected tests and 21 independent tests passed;
+its actual UI transaction companion is still required before integration.
+OmniOS exact preliminary source `58e797e5607ff5f26745d87be6893174408c5bf0` built/staged, but its 17-case runtime batch
+had 10 passes and 7 failures; native diff metadata and first-Enter frames are
+under diagnosis. No archive-reader or final native success claim follows from
+that batch. No new release, tag or project listing has been published.
