@@ -66,6 +66,7 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 
 #### Directory navigation
 * **Enter / Right / Left**: `Enter` opens the file window and finishes logging when the selected directory is not expanded yet. `Right` expands first and then descends. `Left` collapses the current node or climbs to its parent.
+* **Backslash**: Jump directly to the parent in the filesystem tree. Set `TREE_SORT=descending` in the profile for reverse sibling order in the tree and directory picker.
 * **Logging controls**: `+` logs or reveals one level without moving. `*` expands recursively. `-` collapses the branch, and a second `-` on a collapsed logged node releases it back to an unlogged state.
 * **Tree ownership**: Directory Mode owns branch shape and logged-tree coverage. File lists, Showall, and Global only project files from the tree you have already logged.
 
@@ -272,6 +273,7 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 
 #### Directory navigation
 * **Enter / Right / Left**: `Enter` opens the file window and finishes logging when the selected directory is not expanded yet. `Right` expands first and then descends. `Left` collapses the current node or climbs to its parent.
+* **Backslash**: Jump directly to the parent in the filesystem tree. Set `TREE_SORT=descending` in the profile for reverse sibling order in the tree and directory picker.
 * **Logging controls**: `+` logs or reveals one level without moving. `*` expands recursively. `-` collapses the branch, and a second `-` on a collapsed logged node releases it back to an unlogged state.
 * **Tree ownership**: Directory Mode owns branch shape and logged-tree coverage. File lists, Showall, and Global only project files from the tree you have already logged.
 
@@ -393,6 +395,7 @@ Terms can be stacked by separating them with commas.
 #### Syntax
 * **Glob selectors**: `*` shows everything. `*.c` matches one pattern. `*.c,*.h` stacks multiple include terms.
 * **Exclusions**: Prefix a term with `-`, for example `-*.o`, to subtract matching rows after the include terms.
+* **Git ignores**: Prefix the filespec with `git:`, for example `git:*.c`, to omit ignored, untracked files. Use `git:` alone for no extra filename pattern. This requires Git and a logged path inside a worktree. Press `F5` to reread changed ignore rules.
 * **Extended selectors**: Attribute tests such as `:r` or `:x`, date tests such as `>2023-01-01`, and size tests such as `>1M` can be mixed with glob terms.
 * **Combinations**: `*.c,-*.tmp`, `*.c,*.h,>1M`, `:r,*.sh`, and `*.log,>2024-01-01,-debug*` are all valid compound filters.
 Use normal glob-like patterns such as `*.c`, comma-separated unions such as `*.c,*.h`, exclusions such as `-*.o`, and extended selectors such as `:r`, `:x`, `>2023-01-01`, or `>1M`.

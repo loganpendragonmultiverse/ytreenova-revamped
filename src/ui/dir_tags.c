@@ -8,80 +8,66 @@
 #include "ytnova_appstate_panel.h"
 #include "ytnova_appstate_visibility.h"
 #include "ytnova_appstate_volume.h"
+#include "ytnova_fs.h"
+#include "ytnova_panel_anchor.h"
 #include "ytnova_ui.h"
+
+static void SetMatchingDirectoryTags(YtreeNovaPanel *panel, DirEntry *directory,
+                                     const char *filespec, BOOL value) {
+  Statistic *stats = &panel->vol->vol_stats;
+  unsigned int tagged_files = 0;
+  long long tagged_bytes = 0;
+  FileEntry *file;
+  long long file_delta;
+  long long byte_delta;
+
+  FsApplyFilespec(directory, filespec);
+  for (file = directory->file; file; file = file->next) {
+    if (panel->hide_dot_files && file->name[0] == '.')
+      continue;
+    if (file->matching && file->tagged != value) {
+      file->tagged = value;
+      PanelTags_RecordFileState(panel, file, value);
+    }
+    if (file->tagged) {
+      tagged_files++;
+      tagged_bytes += file->stat_struct.st_size;
+    }
+  }
+
+  file_delta = (long long)tagged_files - directory->tagged_files;
+  byte_delta = tagged_bytes - directory->tagged_bytes;
+  if ((file_delta || byte_delta) &&
+      AppStateCommitDirEntryTaggedPayload(directory, tagged_files, tagged_bytes)) {
+    stats->disk_tagged_files += file_delta;
+    stats->disk_tagged_bytes += byte_delta;
+  }
+}
+
+static void RefreshDirectoryTags(ViewContext *ctx, YtreeNovaPanel *panel,
+                                 DirEntry *directory) {
+  (void)AppStateCommitDirEntryFileViewport(directory, 0, -1);
+  DisplayFileWindow(ctx, panel, directory);
+  RefreshWindow(panel->pan_file_window);
+  UpdateStatsPanel(ctx, directory, &panel->vol->vol_stats);
+}
 
 void HandleTagDir(ViewContext *ctx, DirEntry *dir_entry, BOOL value,
                   YtreeNovaPanel *p) {
-  Statistic *s = &p->vol->vol_stats;
-
-  FileEntry *fe_ptr;
-  for (fe_ptr = dir_entry->file; fe_ptr; fe_ptr = fe_ptr->next) {
-    /* Skip hidden dotfiles if the option is enabled */
-    if (p->hide_dot_files && fe_ptr->name[0] == '.')
-      continue;
-
-    if ((fe_ptr->matching) && (fe_ptr->tagged != value)) {
-      fe_ptr->tagged = value;
-      if (value) {
-        (void)AppStateCommitDirEntryTaggedPayload(
-            dir_entry, dir_entry->tagged_files + 1,
-            dir_entry->tagged_bytes + fe_ptr->stat_struct.st_size);
-        s->disk_tagged_files++;
-        s->disk_tagged_bytes += fe_ptr->stat_struct.st_size;
-      } else {
-        (void)AppStateCommitDirEntryTaggedPayload(
-            dir_entry, dir_entry->tagged_files - 1,
-            dir_entry->tagged_bytes - fe_ptr->stat_struct.st_size);
-        s->disk_tagged_files--;
-        s->disk_tagged_bytes -= fe_ptr->stat_struct.st_size;
-      }
-      PanelTags_RecordFileState(p, fe_ptr, value);
-    }
-  }
-  (void)AppStateCommitDirEntryFileViewport(dir_entry, 0, -1);
-  DisplayFileWindow(ctx, p, dir_entry);
-  RefreshWindow(p->pan_file_window);
-  UpdateStatsPanel(ctx, dir_entry, s);
-  return;
+  SetMatchingDirectoryTags(p, dir_entry, PanelFilespec(p, p->vol), value);
+  RefreshDirectoryTags(ctx, p, dir_entry);
 }
 
 void HandleTagAllDirs(ViewContext *ctx, struct Volume *vol, DirEntry *dir_entry,
                       BOOL value, YtreeNovaPanel *p) {
-  Statistic *s = &vol->vol_stats;
-  FileEntry *fe_ptr;
-  long i;
-  for (i = 0; i < vol->total_dirs; i++) {
-    for (fe_ptr = vol->dir_entry_list[i].dir_entry->file; fe_ptr;
-         fe_ptr = fe_ptr->next) {
-      /* Skip hidden dotfiles if the option is enabled */
-      if (p->hide_dot_files && fe_ptr->name[0] == '.')
-        continue;
+  const char *filespec = PanelFilespec(p, vol);
 
-      if ((fe_ptr->matching) && (fe_ptr->tagged != value)) {
-        if (value) {
-          fe_ptr->tagged = value;
-          (void)AppStateCommitDirEntryTaggedPayload(
-              dir_entry, dir_entry->tagged_files + 1,
-              dir_entry->tagged_bytes + fe_ptr->stat_struct.st_size);
-          s->disk_tagged_files++;
-          s->disk_tagged_bytes += fe_ptr->stat_struct.st_size;
-        } else {
-          fe_ptr->tagged = value;
-          (void)AppStateCommitDirEntryTaggedPayload(
-              dir_entry, dir_entry->tagged_files - 1,
-              dir_entry->tagged_bytes - fe_ptr->stat_struct.st_size);
-          s->disk_tagged_files--;
-          s->disk_tagged_bytes -= fe_ptr->stat_struct.st_size;
-        }
-        PanelTags_RecordFileState(p, fe_ptr, value);
-      }
-    }
+  for (int i = 0; i < vol->total_dirs; ++i) {
+    DirEntry *directory = vol->dir_entry_list[i].dir_entry;
+    if (PanelDirIsVisible(p, directory))
+      SetMatchingDirectoryTags(p, directory, filespec, value);
   }
-  (void)AppStateCommitDirEntryFileViewport(dir_entry, 0, -1);
-  DisplayFileWindow(ctx, p, dir_entry);
-  RefreshWindow(p->pan_file_window);
-  UpdateStatsPanel(ctx, dir_entry, s);
-  return;
+  RefreshDirectoryTags(ctx, p, dir_entry);
 }
 
 static void HandleInvertDirTags(ViewContext *ctx, DirEntry *dir_entry,

@@ -290,6 +290,7 @@ Er besitzt Verzeichnisnavigation, Baumaufbau und verzeichnisbezogene Befehle.
 #### Verzeichnisnavigation
 
 * **Enter / Right / Left**: `Enter` öffnet das Dateifenster und beendet nötiges Logging. `Right` erweitert zuerst und steigt dann ab. `Left` klappt den aktuellen Knoten zu oder geht zum Elternknoten.
+* **Rückstrich**: Direkt zum übergeordneten Verzeichnis des Dateisystembaums springen. Im Profil kehrt `TREE_SORT=descending` die Reihenfolge gleichrangiger Verzeichnisse im Baum und in der Verzeichnisauswahl um.
 * **Logging-Steuerung**: `+` loggt oder zeigt eine Ebene mehr, `*` erweitert rekursiv, `-` klappt zu und ein zweites `-` auf einem zugeklappten geloggten Knoten setzt ihn wieder auf ungeloggt.
 * **Baumzuständigkeit**: Directory Mode besitzt die Form des geloggten Baums. File-Listen, Showall und Global projizieren nur Dateien aus diesem bereits geloggten Baum.
 
@@ -399,6 +400,7 @@ Mehrere Terme werden mit Kommas gestapelt.
 #### Syntax
 
 * **Glob-Selektoren**: `*` zeigt alles. `*.c` passt auf ein Muster. `*.c,*.h` stapelt mehrere Einschlussmuster.
+* **Git-Regeln**: Mit `git:` oder `git:*.c` blendest du ignorierte, unversionierte Dateien aus. Das funktioniert mit Git in eingelesenen Arbeitsbäumen. `F5` lädt geänderte Regeln neu.
 * **Ausschlüsse**: Mit `-` vor einem Term, etwa `-*.o`, werden Treffer nach den Einschlüssen wieder abgezogen.
 * **Erweiterte Selektoren**: Attributtests wie `:r` oder `:x`, Datumstests wie `>2023-01-01` und Größentests wie `>1M` lassen sich mit Globs mischen.
 * **Kombinationen**: `*.c,-*.tmp`, `*.c,*.h,>1M`, `:r,*.sh` und `*.log,>2024-01-01,-debug*` sind gültige zusammengesetzte Filter.

@@ -152,7 +152,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "filter",
         "Filter Help",
         "prompt.filter,prompt.filter-tagged",
-        "Type a pattern and press `Enter` to filter the current file list. Typing replaces the prefilled pattern. Move the cursor first to edit that pattern. The default pattern `*` shows all files.\nUse `*.c` for one glob pattern or `*.c,*.h` for either pattern.\nPrefix a term with `-` to exclude it, as in `*.c,-test*`.\nUse attributes such as `:r` or `:x`, dates such as `>2024-01-01`, and sizes such as `>1M` with the same comma-separated syntax.\n\nWhen the current scope contains [tagged files](topic:tagged), `Tab` switches the prompt between all files and tagged files without changing any tags.\nThe filter affects only the current normal, archive, Showall, or Global file list. It is different from [/ jump](topic:list-jump), which only moves the selection.",
+        "Type a pattern and press `Enter` to filter the current file list. Typing replaces the prefilled pattern. Move the cursor first to edit that pattern. The default pattern `*` shows all files.\nUse `*.c` for one glob pattern or `*.c,*.h` for either pattern.\nPrefix a term with `-` to exclude it, as in `*.c,-test*`.\nUse attributes such as `:r` or `:x`, dates such as `>2024-01-01`, and sizes such as `>1M` with the same comma-separated syntax.\nUse `git:` for all files Git does not ignore, or combine it with a pattern such as `git:*.c`. It uses the installed Git command for trees logged from a worktree. Tracked files remain eligible. Press `F5` to reload changed ignore rules.\n\nWhen the current scope contains [tagged files](topic:tagged), `Tab` switches the prompt between all files and tagged files without changing any tags.\nThe filter affects only the current normal, archive, Showall, or Global file list. It is different from [/ jump](topic:list-jump), which only moves the selection.",
     },
     {
         "compare",
@@ -314,7 +314,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "f2-picker",
         "F2 Picker Help",
         "dialog.f2-picker",
-        "Use `F2` from a prompt that accepts a browsed directory.\n`Up` and `Down` move through the tree.\n`Left` collapses a branch or moves to its parent.\n`Right` expands a branch or moves into it.\n`<` and `>` switch between logged volumes.\n`L` logs another directory or archive.\n`Backtick` shows or hides dotfiles.\n`Enter` chooses the highlighted directory and returns it to the prompt.\n`Esc` returns without changing the prompt.",
+        "Use `F2` from a prompt that accepts a browsed directory.\n`Up` and `Down` move through the tree.\n`Left` collapses a branch or moves to its parent.\nIn the filesystem tree, Backslash goes directly to the parent without collapsing the selected branch. Set `TREE_SORT=descending` to reverse sibling order in the tree and directory picker.\n`Right` expands a branch or moves into it.\n`<` and `>` switch between logged volumes.\n`L` logs another directory or archive.\n`Backtick` shows or hides dotfiles.\n`Enter` chooses the highlighted directory and returns it to the prompt.\n`Esc` returns without changing the prompt.",
     },
 };
 
@@ -445,7 +445,7 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "filter",
         "Filterhilfe",
         "prompt.filter,prompt.filter-tagged",
-        "Tippe ein Muster und drücke `Enter`, um die aktuelle Dateiliste zu filtern. Der Prompt beginnt mit `*`; das zeigt alle Dateien.\nVerwende `*.c` für ein Glob-Muster oder `*.c,*.h` für eines von beiden.\nEin vorangestelltes `-` schließt Treffer aus, zum Beispiel `*.c,-test*`.\nAttribute wie `:r` oder `:x`, Daten wie `>2024-01-01` und Größen wie `>1M` verwenden dieselbe kommagetrennte Syntax.\n\nWenn der aktuelle Bereich [markierte Dateien](topic:tagged) enthält, wechselt `Tab` zwischen allen und nur markierten Dateien, ohne Markierungen zu ändern.\nDer Filter betrifft nur die aktuelle normale, Archiv-, Showall- oder Global-Dateiliste. Er unterscheidet sich vom [/ Sprung](topic:list-jump), der nur die Auswahl bewegt.",
+        "Tippe ein Muster und drücke `Enter`, um die aktuelle Dateiliste zu filtern. Der Prompt beginnt mit `*`; das zeigt alle Dateien.\nVerwende `*.c` für ein Glob-Muster oder `*.c,*.h` für eines von beiden.\nEin vorangestelltes `-` schließt Treffer aus, zum Beispiel `*.c,-test*`.\nAttribute wie `:r` oder `:x`, Daten wie `>2024-01-01` und Größen wie `>1M` verwenden dieselbe kommagetrennte Syntax.\nMit `git:` blendest du ignorierte Dateien aus. Kombiniere es mit einem Muster wie `git:*.c`. Die Funktion nutzt Git in eingelesenen Arbeitsbäumen. Versionierte Dateien bleiben sichtbar, sofern sie zum Muster passen. `F5` lädt geänderte Regeln neu.\n\nWenn der aktuelle Bereich [markierte Dateien](topic:tagged) enthält, wechselt `Tab` zwischen allen und nur markierten Dateien, ohne Markierungen zu ändern.\nDer Filter betrifft nur die aktuelle normale, Archiv-, Showall- oder Global-Dateiliste. Er unterscheidet sich vom [/ Sprung](topic:list-jump), der nur die Auswahl bewegt.",
     },
     {
         "compare",
@@ -607,7 +607,7 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "f2-picker",
         "F2-Auswahl",
         "dialog.f2-picker",
-        "Verwende `F2` in einem Prompt, der ein gebrowstes Verzeichnis akzeptiert.\n`Up` und `Down` bewegen sich durch den Baum.\n`Left` klappt einen Zweig zu oder geht zum übergeordneten Verzeichnis.\n`Right` klappt einen Zweig auf oder geht hinein.\n`<` und `>` wechseln zwischen eingelesenen Volumen.\n`L` liest ein weiteres Verzeichnis oder Archiv ein.\n`Backtick` zeigt oder verbirgt versteckte Einträge.\n`Enter` übernimmt das hervorgehobene Verzeichnis in den Prompt.\n`Esc` kehrt zurück, ohne den Prompt zu ändern.",
+        "Verwende `F2` in einem Prompt, der ein gebrowstes Verzeichnis akzeptiert.\n`Up` und `Down` bewegen sich durch den Baum.\n`Left` klappt einen Zweig zu oder geht zum übergeordneten Verzeichnis.\nIm Dateisystembaum springt die Rückstrich-Taste direkt zum übergeordneten Verzeichnis. `TREE_SORT=descending` kehrt die Reihenfolge gleichrangiger Verzeichnisse im Baum und in der Verzeichnisauswahl um.\n`Right` klappt einen Zweig auf oder geht hinein.\n`<` und `>` wechseln zwischen eingelesenen Volumen.\n`L` liest ein weiteres Verzeichnis oder Archiv ein.\n`Backtick` zeigt oder verbirgt versteckte Einträge.\n`Enter` übernimmt das hervorgehobene Verzeichnis in den Prompt.\n`Esc` kehrt zurück, ohne den Prompt zu ändern.",
     },
 };
 

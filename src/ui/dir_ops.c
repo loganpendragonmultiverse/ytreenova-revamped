@@ -2070,6 +2070,30 @@ void ToggleDotFiles(ViewContext *ctx, YtreeNovaPanel *p) {
   InitClock(ctx); /* Resume clock and restore signal handling */
 }
 
+static YtreeNovaPanel *CaptureRefreshPeer(const ViewContext *ctx,
+                                         const YtreeNovaPanel *panel,
+                                         PanelViewportSnapshot *viewport) {
+  YtreeNovaPanel *peer = panel == ctx->left ? ctx->right : ctx->left;
+  if (!ctx->is_split_screen || !peer || peer->vol != panel->vol)
+    return NULL;
+  CapturePanelViewportSnapshot(peer, peer->vol, viewport);
+  return peer;
+}
+
+static void RestoreRefreshPeer(ViewContext *ctx, YtreeNovaPanel *peer,
+                               const PanelViewportSnapshot *viewport) {
+  if (!peer)
+    return;
+  (void)RestorePanelViewportSnapshot(peer->vol, peer, viewport, viewport->top_dir_path);
+  if (peer->saved_focus == FOCUS_FILE) {
+    /* Reload before rendering stages either pane to avoid flushing a partial frame. */
+    EnsurePanelAnchorVisible(ctx, peer->vol, peer, "INACTIVE");
+    DirEntry *anchor = ResolvePanelAnchorTarget(peer, peer->vol,
+                                              peer->file_selection_dir_path);
+    DirOps_ReloadPanelFileAnchorIfMissing(ctx, peer, anchor);
+  }
+}
+
 /*
  * RefreshTreeSafe
  * Performs a non-destructive refresh of the directory tree.
@@ -2080,6 +2104,8 @@ DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) 
   const Statistic *s;
   int saved_disp_begin;
   PanelViewportSnapshot viewport;
+  PanelViewportSnapshot peer_viewport;
+  YtreeNovaPanel *peer;
 
   if (!p || !p->vol)
     return entry;
@@ -2091,6 +2117,7 @@ DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) 
   s = &p->vol->vol_stats;
   saved_disp_begin = p->disp_begin_pos;
   CapturePanelViewportSnapshot(p, p->vol, &viewport);
+  peer = CaptureRefreshPeer(ctx, p, &peer_viewport);
 
   /* RescanDir destroys/recreates FileEntry nodes. Any panel cache on this
    * volume would otherwise keep dangling pointers until that panel becomes
@@ -2255,20 +2282,7 @@ DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) 
     }
   }
 
-  if (ctx->is_split_screen) {
-    YtreeNovaPanel *inactive = p == ctx->left ? ctx->right : ctx->left;
-    if (inactive && inactive->vol == p->vol &&
-        inactive->saved_focus == FOCUS_FILE) {
-      DirEntry *inactive_anchor;
-
-      /* Restore the inactive directory before rendering stages either pane.
-         Reloading it inside projection can flush a half-composed frame. */
-      EnsurePanelAnchorVisible(ctx, p->vol, inactive, "INACTIVE");
-      inactive_anchor = ResolvePanelAnchorTarget(inactive, p->vol,
-                                                inactive->file_selection_dir_path);
-      DirOps_ReloadPanelFileAnchorIfMissing(ctx, inactive, inactive_anchor);
-    }
-  }
+  RestoreRefreshPeer(ctx, peer, &peer_viewport);
 
   /* Force update of free bytes info during refresh */
   (void)GetAvailBytes(&s->disk_space, s);

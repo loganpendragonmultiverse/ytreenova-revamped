@@ -869,7 +869,7 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       break;
     case ACTION_MOVE_SIBLING_NEXT: {
       const DirEntry *target =
-          DirNav_FindVisibleSibling(ctx->active, dir_entry, 1);
+          DirNav_FindVisibleSibling(ctx, ctx->active, dir_entry, 1);
 
       if (target != NULL && target != dir_entry) {
         (void)DirOps_SelectVisibleDirAndRefresh(ctx, ctx->active, target,
@@ -880,7 +880,7 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       break;
     case ACTION_MOVE_SIBLING_PREV: {
       const DirEntry *target =
-          DirNav_FindVisibleSibling(ctx->active, dir_entry, -1);
+          DirNav_FindVisibleSibling(ctx, ctx->active, dir_entry, -1);
 
       if (target != NULL && target != dir_entry) {
         (void)DirOps_SelectVisibleDirAndRefresh(ctx, ctx->active, target,
@@ -903,8 +903,10 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       break;
     case ACTION_MOVE_RIGHT:
       if (!dir_entry->not_scanned && dir_entry->sub_tree != NULL) {
+        const DirEntry *child =
+            DirTreeFirstVisibleChild(ctx, ctx->active, dir_entry);
         if (DirOps_SelectVisibleDirAndRefresh(ctx, ctx->active,
-                                              dir_entry->sub_tree,
+                                              child,
                                               &dir_entry)) {
           need_dsp_help = TRUE;
         }
@@ -945,33 +947,17 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
                                               dir_entry->up_tree, &dir_entry);
       break;
     case ACTION_TO_DIR:
-      if (ctx->view_mode != ARCHIVE_MODE) {
-        break;
-      }
       if (dir_entry->up_tree != NULL) {
-        DirEntry *archive_root = dir_entry;
-        int k;
-
-        while (archive_root->up_tree != NULL) {
-          int parent_idx = -1;
-          for (k = 0; k < ctx->active->vol->total_dirs; k++) {
-            if (ctx->active->vol->dir_entry_list[k].dir_entry ==
-                archive_root->up_tree) {
-              parent_idx = k;
-              break;
-            }
-          }
-          if (parent_idx < 0) {
-            break;
-          }
-          archive_root = archive_root->up_tree;
-        }
-        if (DirOps_SelectVisibleDirAndRefresh(ctx, ctx->active, archive_root,
-                                              &dir_entry)) {
-          DisplayDirHelp(ctx, dir_entry);
-        }
+        const DirEntry *target = ctx->view_mode == ARCHIVE_MODE
+                                     ? start_vol->vol_stats.tree
+                                     : dir_entry->up_tree;
+        if (DirOps_SelectVisibleDirAndRefresh(ctx, ctx->active, target,
+                                              &dir_entry))
+          need_dsp_help = TRUE;
         break;
       }
+      if (ctx->view_mode != ARCHIVE_MODE)
+        break;
       if (ExitArchiveRootToParent(ctx, &dir_entry, &s, &start_vol, TRUE,
                                   TRUE)) {
         need_dsp_help = TRUE;

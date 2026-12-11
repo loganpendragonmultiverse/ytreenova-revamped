@@ -8,6 +8,7 @@
 #include "ytnova_appstate_mode.h"
 #include "ytnova_cmd.h"
 #include "ytnova_ui.h"
+#include <limits.h>
 
 static void FormatBinaryDirSize(const ViewContext *ctx, long long value,
                                 char *buffer, size_t buffer_size) {
@@ -143,19 +144,19 @@ typedef struct DirEntryRenderState {
   chtype active_name_highlight_attr;
 } DirEntryRenderState;
 
-static void BuildDirGraphBuffer(const struct Volume *vol, int entry_no,
-                                const DirEntry *de_ptr, char *graph_buffer,
+static void BuildDirGraphBuffer(const DirEntryList *row, char *graph_buffer,
                                 size_t graph_buffer_size) {
   unsigned int j;
   size_t graph_used = 0;
 
-  if (!vol || !de_ptr || !graph_buffer || graph_buffer_size == 0)
+  if (!row || !graph_buffer || graph_buffer_size == 0)
     return;
 
   graph_buffer[0] = '\0';
-  for (j = 0; j < vol->dir_entry_list[entry_no].level; j++) {
+  for (j = 0; j < row->level; j++) {
     const char *segment =
-        (vol->dir_entry_list[entry_no].indent & (1L << j)) ? "| " : "  ";
+        (j < sizeof(row->indent) * CHAR_BIT && (row->indent & (1UL << j)))
+            ? "| " : "  ";
     int written = snprintf(graph_buffer + graph_used,
                            graph_buffer_size - graph_used, "%s", segment);
 
@@ -169,7 +170,7 @@ static void BuildDirGraphBuffer(const struct Volume *vol, int entry_no,
   }
 
   (void)snprintf(graph_buffer + graph_used, graph_buffer_size - graph_used, "%s",
-                 de_ptr->next ? "6-" : "3-");
+                 row->has_later_sibling ? "6-" : "3-");
 }
 
 static char *BuildDirAttributeLine(const ViewContext *ctx,
@@ -506,7 +507,8 @@ void PrintDirEntry(ViewContext *ctx, struct Volume *vol, WINDOW *win,
   de_ptr = vol->dir_entry_list[entry_no].dir_entry;
   dir_mode = ResolveDirRenderMode(ctx, vol, win);
   render_panel = ResolveDirRenderPanel(ctx, vol, win);
-  BuildDirGraphBuffer(vol, entry_no, de_ptr, graph_buffer, sizeof(graph_buffer));
+  BuildDirGraphBuffer(&vol->dir_entry_list[entry_no], graph_buffer,
+                      sizeof(graph_buffer));
   line_buffer = BuildDirAttributeLine(ctx, render_panel, de_ptr, dir_mode);
   render_state.ctx = ctx;
   render_state.win = win;

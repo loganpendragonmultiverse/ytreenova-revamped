@@ -16,6 +16,8 @@ static const char default_profile_template[] =
     "# 4 Refresh when entering the File Window.\n"
     "AUTO_REFRESH=3\n"
     "TREEDEPTH=2\n"
+    "# Order sibling directories by name in the main tree and directory picker.\n"
+    "# TREE_SORT=ascending\n"
     "# Startup always begins in the plain Name view.\n"
     "# Use the 1..9 view keys at runtime to change the active panel.\n"
     "#   1 = Name        2 = Attributes  3 = Owner  4 = Times\n"

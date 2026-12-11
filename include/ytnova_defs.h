@@ -717,6 +717,7 @@ typedef struct {
   unsigned long indent;
   DirEntry *dir_entry;
   unsigned short level;
+  BOOL has_later_sibling;
 } DirEntryList;
 
 typedef struct {

@@ -112,6 +112,7 @@ The behavior of the `Enter` key on a directory node is governed by the configura
     *   The inactive panel keeps its file snapshot intact for later reactivation.
 
 ### 3.3 Directory Memory Commands (Structural Controls)
+*   **Parent navigation and order:** Backslash goes directly to the parent of the selected filesystem directory. The profile's `TREE_SORT` setting accepts `ascending` or `descending` for sibling names in the directory tree and picker.
 *   **`+` or `=` (Expand):** Expand using configured `TREEDEPTH` behavior for the node context. `=` is a convenience alias (unshifted `+` on most keyboard layouts).
 *   **`*` (Asterisk):** Deep Log. Recursively scans the entire branch.
 *   **`M` (Make Directory):** Directory creation updates the current tree in place. It must not implicitly relog, reset expansion depth, or reanchor the viewport when the current selection remains valid and visible; only minimal bounds correction is allowed if the mutation would otherwise leave the current cursor or viewport offset invalid.

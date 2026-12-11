@@ -121,7 +121,8 @@ static BOOL MoveVisibleSelection(const ViewContext *ctx, YtreeNovaPanel *p,
   return TRUE;
 }
 
-const DirEntry *DirNav_FindVisibleSibling(const YtreeNovaPanel *panel,
+const DirEntry *DirNav_FindVisibleSibling(const ViewContext *ctx,
+                                          const YtreeNovaPanel *panel,
                                           const DirEntry *dir_entry,
                                           int direction) {
   const DirEntry *candidate;
@@ -131,6 +132,8 @@ const DirEntry *DirNav_FindVisibleSibling(const YtreeNovaPanel *panel,
     return NULL;
 
   direction = direction < 0 ? -1 : 1;
+  if (DirTreeSortDescending(ctx))
+    direction = -direction;
   first_sibling = dir_entry->up_tree->sub_tree;
   if (first_sibling == NULL)
     return NULL;
@@ -139,11 +142,8 @@ const DirEntry *DirNav_FindVisibleSibling(const YtreeNovaPanel *panel,
   for (;;) {
     candidate = direction > 0 ? candidate->next : candidate->prev;
     if (candidate == NULL) {
-      candidate = first_sibling;
-      if (direction < 0) {
-        while (candidate->next != NULL)
-          candidate = candidate->next;
-      }
+      candidate = DirTreeFirstSibling(dir_entry->up_tree->sub_tree,
+                                     direction < 0);
     }
     if (candidate == dir_entry)
       return NULL;

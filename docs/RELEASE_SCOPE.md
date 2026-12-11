@@ -5,16 +5,16 @@
 | Release | Scope |
 | --- | --- |
 | 3.0.0 | Safe archive creation and direct navigation. Suggest an available archive name, retain its format suffix within the filesystem limit, keep existing archives intact after an interrupted write, and log a recognized archive with Enter. |
-| 3.2.0 | Panel state, navigation, and transfer parity. Improve switching large logged volumes and restore split/preview state across refresh, watcher, relog and unlog events. Add Git ignore filtering, directory sorting, breadcrumbs and directory tagging/batch navigation. Exercise nested, read-only and multiple-source archive routes. |
+| 3.2.0 | Preserve inactive tree selection on shared-volume refresh and reuse terminal windows on volume switches. Add opt-in Git ignore filtering, reverse sibling sort, direct parent navigation and branch tag fixes. Preserve relative paths in multi-source archives and verify nested, read-only transfers. |
 | 3.5.0 | Advanced operations and interface completion. Add configurable keys, per-item generated names at copy/move conflicts, preview-first batch rename and safe directory sync. Finish helper limits, translation coverage and supported helper themes. |
 
 | Original handoff | Included code | Work left for a later thread |
 | --- | --- | --- |
 | Built-in comparison | Read-only aligned J view, change jumps, wide/stacked layouts, selection return, bounded input/provider handling and external/archive fallback. | Broader helper-boundary validation. |
-| Dual F7/F8 preview | Independent panel targets, scroll/cache/refresh/focus, both entry orders, swaps and layered exits. | Bounded F7 preparation and the separately held cross-volume close correction. |
-| Split state and redraw | Current-volume relog anchors, pure file projections, selection ownership and the existing directory-creation flicker fix. | Watcher/F5/lazy-scan transactions, reentry/failure ordering, complete F8 ownership metadata and the full release/rebuild/visibility/navigation matrix. |
-| Files and archives | Available editable names for archive creation, staged publication, and Enter-to-log from disk files. Applied-only move deletion, skip/cancel preservation, overwrite comparison and tagged archive moves. | Per-item copy/move conflict naming and parity across nested/read-only archive routes and multiple selected directories. |
-| Filters and navigation | Existing filespec and pane-local filters retained; targeted unlogging and navigation regressions covered. | Held gitignore integration; directory sorting, breadcrumbs, volume identity, directory tagging/batch and complete expansion/parent-jump coverage. |
+| Dual F7/F8 preview | Independent panel targets, scroll/cache/refresh/focus, both entry orders, swaps and layered exits. | Bounded F7 preparation and broader cross-volume restore coverage. |
+| Split state and redraw | Current-volume relog anchors, pure file projections and selection ownership. Restore the inactive directory by identity after a shared-volume refresh. | Complete unlog and lazy-scan coverage, alongside broader reentry and failure-ordering cases. |
+| Files and archives | Available archive names, staged publication, Enter-to-log, and relative paths for multi-source creation. Applied-only move deletion, skip/cancel preservation, overwrite comparison and tagged archive moves. | Per-item conflict naming and direct selection of multiple directory roots in the tree. |
+| Filters and navigation | Pane-local patterns, Git-aware filesystem filters, sibling sorting, direct parent navigation and visible-branch tagging. | Visual breadcrumbs and broader directory batch actions. |
 | Interface and help | Notifications reflow on resize and use the active theme's severity colors. German Log controls, Unicode command fitting and contextual main-view F1 keys are available. | Broader translation and theme coverage, including supported external helpers. |
 | Longer-term engineering | Audited captured-provider lifecycle and FileInfo summary preparation ownership. | Bounded F7/F9 interfaces, broader event/state ordering, complete configurable keymaps, advanced batch rename and sync preview/conflict/recovery. |
 | Source portability | Correct catalog installation, owned-file uninstall and staged Linux source checks. | Collect native BSD and illumos reports from users. |

@@ -373,8 +373,10 @@ static BOOL F2ExpandCurrentDir(ViewContext *ctx, const YtreeNovaPanel *panel,
     return FALSE;
 
   if (!selected->not_scanned && selected->sub_tree != NULL)
-    return F2PositionAtDir(panel, target_vol, selected->sub_tree, win_height,
-                           disp_begin_pos, cursor_pos);
+    return F2PositionAtDir(
+        panel, target_vol,
+        DirTreeFirstVisibleChild(ctx, panel, selected),
+        win_height, disp_begin_pos, cursor_pos);
 
   if (!selected->unlogged_flag &&
       (selected->sub_tree != NULL || selected->file != NULL)) {

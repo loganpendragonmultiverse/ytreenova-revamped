@@ -146,8 +146,8 @@ static void RecalcDir(BOOL hide_dot_files, DirEntry *d, Statistic *s,
 
   total_files = 0;
   total_bytes = 0;
-  tagged_files = d->tagged_files;
-  tagged_bytes = d->tagged_bytes;
+  tagged_files = 0;
+  tagged_bytes = 0;
   /* Matching counts were updated above, but we sum them
    * globally below */
 
@@ -163,9 +163,11 @@ static void RecalcDir(BOOL hide_dot_files, DirEntry *d, Statistic *s,
       tagged_bytes += f->stat_struct.st_size;
     }
   }
-  if (!AppStateCommitDirEntryTotalPayload(d, total_files, total_bytes))
+  if ((total_files != d->total_files || total_bytes != d->total_bytes) &&
+      !AppStateCommitDirEntryTotalPayload(d, total_files, total_bytes))
     return;
-  if (!AppStateCommitDirEntryTaggedPayload(d, tagged_files, tagged_bytes))
+  if ((tagged_files != d->tagged_files || tagged_bytes != d->tagged_bytes) &&
+      !AppStateCommitDirEntryTaggedPayload(d, tagged_files, tagged_bytes))
     return;
 
   sub = d->sub_tree;

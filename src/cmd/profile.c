@@ -90,6 +90,7 @@ static Profile profile[] = {
     {"THEME", "quiet-blue", NULL, NULL},
     {"TREEDEPTH", DEFAULT_TREEDEPTH, NULL, NULL},
     {"TREEDIFF", DEFAULT_TREEDIFF, NULL, NULL},
+    {"TREE_SORT", "ascending", NULL, NULL},
     {"UNCOMPRESS", DEFAULT_UNCOMPRESS, NULL, NULL},
     {"USERVIEW", "", NULL, NULL},
     {"VI_KEYS", DEFAULT_VI_KEYS, NULL, NULL},
@@ -719,6 +720,15 @@ static BOOL ValidateProfileGlobalValue(const char *name, const char *value,
     if (!ParseProfileLongValue(value, &parsed_value) || parsed_value < 0) {
       (void)snprintf(detail, detail_size,
                      "TREEDEPTH must be a non-negative integer");
+      return FALSE;
+    }
+    return TRUE;
+  }
+
+  if (!strcmp(name, "TREE_SORT")) {
+    if (strcmp(value, "ascending") && strcmp(value, "descending")) {
+      (void)snprintf(detail, detail_size,
+                     "TREE_SORT must be ascending or descending");
       return FALSE;
     }
     return TRUE;

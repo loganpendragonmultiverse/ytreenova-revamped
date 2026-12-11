@@ -7,15 +7,52 @@
 
 #include "ytnova_ui.h"
 #include "ytnova_appstate_volume.h"
+#include "ytnova_cmd.h"
+#include <limits.h>
 
-/* Internal recursive helper for BuildDirEntryList */
-static void ReadDirList(ViewContext *ctx, DirEntry *dir_entry,
-                        struct Volume *vol, int *index_ptr) {
-  DirEntry *de_ptr;
-  static int level = 0;
-  static unsigned long indent = 0L;
+typedef struct {
+  ViewContext *ctx;
+  struct Volume *vol;
+  int *index;
+  BOOL descending;
+} DirListBuild;
 
-  for (de_ptr = dir_entry; de_ptr; de_ptr = de_ptr->next) {
+BOOL DirTreeSortDescending(const ViewContext *ctx) {
+  return ctx && ctx->profile_data &&
+         strcmp(GetProfileValue(ctx, "TREE_SORT"), "descending") == 0;
+}
+
+DirEntry *DirTreeFirstSibling(DirEntry *first, BOOL descending) {
+  if (descending) {
+    while (first && first->next)
+      first = first->next;
+  }
+  return first;
+}
+
+const DirEntry *DirTreeFirstVisibleChild(const ViewContext *ctx,
+                                         const YtreeNovaPanel *panel,
+                                         const DirEntry *parent) {
+  BOOL descending = DirTreeSortDescending(ctx);
+  const DirEntry *child = DirTreeFirstSibling(parent->sub_tree, descending);
+
+  while (child && panel->hide_dot_files && child->name[0] == '.')
+    child = descending ? child->prev : child->next;
+  return child;
+}
+
+static void ReadDirList(DirListBuild *build, DirEntry *first,
+                        unsigned short level, unsigned long ancestor_indent) {
+  ViewContext *ctx = build->ctx;
+  struct Volume *vol = build->vol;
+  int *index_ptr = build->index;
+  DirEntry *entry = DirTreeFirstSibling(first, build->descending);
+  unsigned long level_bit = level < sizeof(unsigned long) * CHAR_BIT
+                                ? 1UL << level : 0UL;
+
+  while (entry) {
+    DirEntry *next = build->descending ? entry->prev : entry->next;
+    unsigned long indent = next ? ancestor_indent | level_bit : ancestor_indent;
     /* Bounds Checking & Dynamic Reallocation */
     if (*index_ptr >= (int)vol->dir_entry_list_capacity) {
       size_t new_capacity = vol->dir_entry_list_capacity * 2;
@@ -44,21 +81,16 @@ static void ReadDirList(ViewContext *ctx, DirEntry *dir_entry,
       }
     }
 
-    indent &= ~(1L << level);
-    if (de_ptr->next)
-      indent |= (1L << level);
-
-    vol->dir_entry_list[*index_ptr].dir_entry = de_ptr;
+    vol->dir_entry_list[*index_ptr].dir_entry = entry;
     vol->dir_entry_list[*index_ptr].level = (unsigned short)level;
     vol->dir_entry_list[*index_ptr].indent = indent;
+    vol->dir_entry_list[*index_ptr].has_later_sibling = next != NULL;
 
     (*index_ptr)++;
 
-    if (!de_ptr->not_scanned && de_ptr->sub_tree) {
-      level++;
-      ReadDirList(ctx, de_ptr->sub_tree, vol, index_ptr);
-      level--;
-    }
+    if (!entry->not_scanned && entry->sub_tree)
+      ReadDirList(build, entry->sub_tree, level + 1, indent);
+    entry = next;
   }
 }
 
@@ -82,9 +114,8 @@ void BuildDirEntryList(ViewContext *ctx, struct Volume *vol, int *index_ptr) {
 
   *index_ptr = 0;
 
-  if (vol->vol_stats.tree) {
-    ReadDirList(ctx, vol->vol_stats.tree, vol, index_ptr);
-  }
+  DirListBuild build = {ctx, vol, index_ptr, DirTreeSortDescending(ctx)};
+  ReadDirList(&build, vol->vol_stats.tree, 0, 0);
 
   (void)AppStateCommitVolumeDirEntryList(
       vol, vol->dir_entry_list, vol->dir_entry_list_capacity, *index_ptr);

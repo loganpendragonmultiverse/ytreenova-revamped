@@ -66,7 +66,8 @@ def archive_cache_driver(tmp_path):
         *shlex.split(os.environ.get("CC", "cc")), "-std=c99", "-D_GNU_SOURCE",
         "-DHAVE_LIBARCHIVE", "-Iinclude", "-ffunction-sections", "-fdata-sections",
         "tests/archive_cache_driver.c", "src/fs/archive_read.c", "src/fs/tree_utils.c",
-        "src/fs/filter_core.c", "src/util/path_utils.c", "src/util/memory_utils.c",
+        "src/fs/filter_core.c", "src/fs/git_ignore.c", "src/cmd/runtime_capture.c",
+        "src/util/path_utils.c", "src/util/memory_utils.c",
         "src/ui/appstate_volume.c", "src/core/appstate_actions.c",
         "-Wl,--gc-sections", "-larchive", "-o", str(binary),
     ], cwd=root, check=True, capture_output=True, text=True)

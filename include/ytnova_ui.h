@@ -145,6 +145,11 @@ extern DirEntry *GetPanelDirEntry(YtreeNovaPanel *p);
 extern int GetPanelVisibleSelectionIndex(const YtreeNovaPanel *p);
 extern void BuildDirEntryList(ViewContext *ctx, struct Volume *vol,
                               int *index_ptr);
+extern BOOL DirTreeSortDescending(const ViewContext *ctx);
+extern DirEntry *DirTreeFirstSibling(DirEntry *first, BOOL descending);
+extern const DirEntry *DirTreeFirstVisibleChild(const ViewContext *ctx,
+                                                 const YtreeNovaPanel *panel,
+                                                 const DirEntry *parent);
 extern BOOL PanelDirIsVisible(const YtreeNovaPanel *panel, const DirEntry *dir_entry);
 extern int PanelFindNextVisibleDirIndex(const YtreeNovaPanel *panel, int start_idx,
                                         int direction);
@@ -571,7 +576,8 @@ extern void DirNav_MoveEnd(ViewContext *ctx, DirEntry **dir_entry,
                            YtreeNovaPanel *p);
 extern void DirNav_MoveHome(ViewContext *ctx, DirEntry **dir_entry,
                             YtreeNovaPanel *p);
-extern const DirEntry *DirNav_FindVisibleSibling(const YtreeNovaPanel *panel,
+extern const DirEntry *DirNav_FindVisibleSibling(const ViewContext *ctx,
+                                                 const YtreeNovaPanel *panel,
                                                  const DirEntry *dir_entry,
                                                  int direction);
 

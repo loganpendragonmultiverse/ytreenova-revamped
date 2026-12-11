@@ -11,6 +11,7 @@
 #include "ytnova_appstate_render.h"
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
+#include "ytnova_git_ignore.h"
 #include "ytnova_panel_anchor.h"
 #include "ytnova_ui.h"
 
@@ -202,6 +203,7 @@ void FreeFileEntryList(YtreeNovaPanel *panel) {
 }
 
 void InvalidateVolumePanels(ViewContext *ctx, const struct Volume *vol) {
+  GitIgnoreInvalidate(vol->vol_stats.log_path);
   if (ctx->left && ctx->left->vol == vol)
     FreeFileEntryList(ctx->left);
   if (ctx->right && ctx->right->vol == vol)

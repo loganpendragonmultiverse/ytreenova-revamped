@@ -822,8 +822,6 @@ int CycleLoadedVolume(ViewContext *ctx, YtreeNovaPanel *panel, int direction) {
     /* Use LogDisk to attempt the switch.
      * LogDisk handles validation, cleanup if inaccessible, and UI updates. */
     if (LogDisk(ctx, panel, target_path) == 0) {
-      if (ctx->hook_recreate_windows)
-        ctx->hook_recreate_windows(ctx);
       if (ctx->hook_clock_handler)
         ctx->hook_clock_handler(ctx, 0);
       return 0;

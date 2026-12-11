@@ -7,6 +7,7 @@
 
 #include "ytnova_appstate_volume.h"
 #include "ytnova_fs.h"
+#include "ytnova_git_ignore.h"
 #include <ctype.h>
 #include <fnmatch.h>
 #include <string.h>
@@ -19,6 +20,12 @@ BOOL FsMatchFilespec(const FileEntry *fe, const char *filespec) {
 
   if (!fe || !filespec)
     return FALSE;
+
+  if (strncmp(filespec, "git:", sizeof("git:") - 1) == 0) {
+    if (GitIgnoreFileExcluded(fe))
+      return FALSE;
+    filespec += sizeof("git:") - 1;
+  }
 
   if (!filespec[0] || strcmp(filespec, DEFAULT_FILE_SPEC) == 0)
     return TRUE; /* Default to match all */

@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.2.0
+
+- Keep the inactive panel anchored to its directory when a shared-volume refresh inserts or removes earlier entries in the tree.
+- Reuse terminal windows when switching between logged volumes and avoid rewriting unchanged directory totals. Recount tagged files without adding the previous totals.
+- Prefix a filter with `git:` to hide ignored, untracked files using Git's rules, including nested ignore files and negation. Combine it with an existing pattern such as `git:*.c`.
+- Set `TREE_SORT=descending` to reverse sibling order in the tree and directory picker. Use Backslash in the filesystem tree to jump directly to the parent.
+- Make tree-wide Tag and Untag respect the active filter and hidden directories, and credit each tagged file to its own logged directory.
+- Preserve directory paths in multi-source archives, so files with identical names remain distinct. Write overlapping selections once.
+
 ## 3.0.0
 
 - Suggest the first available archive name for a single directory, such as `project.tar`, `project.1.tar`, or `project.2.tar`. Keep the suggestion editable and retain the full archive suffix when shortening a long name.
