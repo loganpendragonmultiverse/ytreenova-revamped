@@ -16,6 +16,7 @@ from helpers_ui import (
     drive_action_until,
     tree_panel_selected_label as _tree_panel_selected_label,
     tree_row_visible as _tree_row_visible,
+    tree_row_scan_complete as _tree_row_scan_complete,
 )
 from tui_harness import YtreeNovaTUI
 from ytnova_keys import Keys
@@ -1695,32 +1696,33 @@ def test_smallwindowskip_release_active_volume_switch_keeps_stats_anchor_safe(
         tui.quit()
 
 
-def test_enter_repo_src_preserves_tree_viewport_anchor(ytnova_binary):
-    repo_root = Path(__file__).resolve().parents[1]
+def _viewport_repository(tmp_path):
+    home = tmp_path / "viewport-home"
+    repo_root = home / "project"
+    repo_root.mkdir(parents=True)
+    (home / "a_before").mkdir()
+    (home / "z_after").mkdir()
+    (repo_root / "README.md").write_text("viewport fixture\n", encoding="utf-8")
+    for index in range(30):
+        (repo_root / f"branch_{index:02d}").mkdir()
+    for name in ("cmd", "core", "fs", "ui", "util"):
+        (repo_root / "src" / name).mkdir(parents=True)
+    (repo_root / "src" / "cmd" / "fixture.c").write_text("fixture\n", encoding="utf-8")
+    return repo_root
+
+
+def test_enter_repo_src_preserves_tree_viewport_anchor(ytnova_binary, tmp_path):
+    repo_root = _viewport_repository(tmp_path)
     home = repo_root.parent
 
     tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(home))
 
-    def move_to_stats_dir(marker, *, max_steps=120):
-        marker_token = f" {marker} "
-        lines = tui.get_screen_dump()
-        if _stats_current_dir_contains(lines, marker_token):
-            return lines
-        for _ in range(max_steps):
-            lines = tui.send_and_wait_for_screen_change(Keys.DOWN, timeout=0.4)
-            if not lines:
-                lines = tui.get_screen_dump()
-            if _stats_current_dir_contains(lines, marker_token):
-                return lines
-        pytest.fail(
-            f"Failed to move selection to stats marker '{marker}'.\n{_screen_text(tui)}"
-        )
-
     try:
-        move_to_stats_dir(repo_root.name)
+        _select_tree_stats_marker(tui, f" {repo_root.name} ", keys=(Keys.DOWN,))
         tui.send_and_wait_for_screen_change(Keys.RIGHT, timeout=1.5)
 
-        before_lines = move_to_stats_dir("src")
+        _select_tree_stats_marker(tui, " src ", keys=(Keys.DOWN,))
+        before_lines = tui.get_screen_dump()
         before_screen = "\n".join(before_lines)
         before_first_row = _first_tree_row_segment(
             before_lines, _detect_stats_split_x(before_lines)
@@ -1731,7 +1733,9 @@ def test_enter_repo_src_preserves_tree_viewport_anchor(ytnova_binary):
             Keys.ENTER,
             lambda current_lines: current_lines
             if _stats_current_dir_contains(current_lines, "src")
-            and "hex invert j compare" not in _footer_text_from_lines(current_lines)
+            and _tree_row_scan_complete(
+                current_lines, "src", split_col=_detect_stats_split_x(current_lines)
+            )
             else False,
             timeout=2.0,
         )
@@ -1756,8 +1760,8 @@ def test_enter_repo_src_preserves_tree_viewport_anchor(ytnova_binary):
         tui.quit()
 
 
-def test_enter_repo_src_cmd_preserves_tree_viewport_anchor(ytnova_binary):
-    repo_root = Path(__file__).resolve().parents[1]
+def test_enter_repo_src_cmd_preserves_tree_viewport_anchor(ytnova_binary, tmp_path):
+    repo_root = _viewport_repository(tmp_path)
 
     tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(repo_root))
     assert tui.wait_for_text(repo_root.name, timeout=2.0), _screen_text(tui)
@@ -1771,7 +1775,6 @@ def test_enter_repo_src_cmd_preserves_tree_viewport_anchor(ytnova_binary):
             keys=(Keys.DOWN,),
         )
 
-
     try:
         move_to_stats_dir("src")
         before_src_lines = tui.get_screen_dump()
@@ -1781,10 +1784,16 @@ def test_enter_repo_src_cmd_preserves_tree_viewport_anchor(ytnova_binary):
         )
         assert before_src_selected_label == "src", before_src_screen
 
-        tui.send_keystroke(Keys.ENTER, wait=0.6)
-        _assert_dir_mode_footer(tui, "Expected tree mode after entering src subtree.")
-
-        after_src_lines = tui.get_screen_dump()
+        after_src_lines = tui.send_and_wait_for_condition(
+            Keys.ENTER,
+            lambda snapshot: snapshot
+            if _stats_current_dir_contains(snapshot, "src")
+            and _tree_row_scan_complete(
+                snapshot, "src", split_col=_detect_stats_split_x(snapshot)
+            ) else False,
+            timeout=2.0,
+        )
+        assert after_src_lines, _screen_text(tui)
         after_src_screen = "\n".join(after_src_lines)
         assert _stats_current_dir_contains(after_src_lines, "src"), (
             "ENTER moved selection away from src unexpectedly.\n"
@@ -1802,20 +1811,35 @@ def test_enter_repo_src_cmd_preserves_tree_viewport_anchor(ytnova_binary):
         )
 
         move_to_stats_dir("cmd")
-        before_cmd_lines = tui.get_screen_dump()
+        before_cmd_lines = tui.send_and_wait_for_condition(
+            Keys.RIGHT,
+            lambda snapshot: snapshot
+            if _stats_current_dir_contains(snapshot, "cmd")
+            and "fixture.c" in "\n".join(snapshot) else False,
+            timeout=2.0,
+        )
+        assert before_cmd_lines, _screen_text(tui)
         before_cmd_screen = "\n".join(before_cmd_lines)
         before_cmd_selected_label = _tree_panel_selected_label(
             before_cmd_lines, _detect_stats_split_x(before_cmd_lines)
         )
         assert before_cmd_selected_label == "cmd", before_cmd_screen
 
-        tui.send_keystroke(Keys.ENTER, wait=0.6)
-        tui.send_keystroke(Keys.ESC, wait=0.4)
-        _assert_dir_mode_footer(
-            tui, "Expected tree mode after returning from src/cmd file view."
+        file_lines = tui.send_and_wait_for_condition(
+            Keys.ENTER,
+            lambda snapshot: snapshot
+            if "CURRENT FILE" in "\n".join(snapshot)
+            and "fixture.c" in "\n".join(snapshot) else False,
+            timeout=2.0,
         )
-
-        after_cmd_lines = tui.get_screen_dump()
+        assert file_lines, _screen_text(tui)
+        after_cmd_lines = tui.send_and_wait_for_condition(
+            Keys.ESC,
+            lambda snapshot: snapshot
+            if _stats_current_dir_contains(snapshot, "cmd") else False,
+            timeout=2.0,
+        )
+        assert after_cmd_lines, _screen_text(tui)
         after_cmd_screen = "\n".join(after_cmd_lines)
         assert _stats_current_dir_contains(after_cmd_lines, "cmd"), (
             "Returning from cmd file view moved selection unexpectedly.\n"
@@ -1859,7 +1883,6 @@ def test_split_tab_end_home_preserves_left_tree_viewport(tmp_path, ytnova_binary
             timeout=timeout,
             keys=(Keys.DOWN,),
         )
-
 
     try:
         move_to_stats_dir("src")

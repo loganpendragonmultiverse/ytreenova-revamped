@@ -93,3 +93,12 @@ RED: new clock-token contract failed against the old shim; existing filesystem p
 Progress clock commit: `9a5fba559153014946dad7d80af6d03125564ad4`. The first exact Ubuntu CPPcheck 2.13 whole-tree run found only the new comparison theme helper's non-const context. Both read-only rendering helpers are now const-correct; their caller remains mutable for input and redraw. Rebuild produced the identical executable SHA256 `76c82c0fd052a35dbbe757f99048aaad4abefb3727ddfb931a88d35907d9329a`. Theme/localization tests **2 passed in 1.46s**. Scoped all-configuration analysis has no source findings, but exits for an unmatched global informational suppression that applies elsewhere in the tree; the exact full gate must be rerun without changing its flags/suppressions.
 
 A fresh complete **1449-case** pytest run is active on the clock-fixed source snapshot. No preview changes are in this checkout.
+
+## Controlled viewport regression setup
+
+- Full rerun after deterministic transfer-clock repair: **1447 passed, two failed in 875.01s**. Both remaining failures were viewport test setup/synchronization, not a clean release gate.
+- `test_enter_repo_src_preserves_tree_viewport_anchor` depended on traversing the live workspace with a fixed maximum key count. Extra isolated worktrees made the target unreachable within that setup budget. Both viewport cases now use a private repository-shaped fixture with thirty preceding directories, preserving the scrolling challenge.
+- `test_enter_repo_src_cmd_preserves_tree_viewport_anchor` sent Escape before file mode was ready. `HandleSwitchWindow` deliberately flushes queued tree input. The original failure also reproduced against unchanged release-base binary (one failed in 12.73s, `/tmp/ytnova-viewport-base-replay.log`). The test now prelogs cmd, waits for CURRENT FILE and fixture identity, then waits for CURRENT DIR after Escape.
+- Scan readiness uses the existing semantic tree parser and unread-node slash. It does not demand newly logged children become visible: that would contradict the viewport-origin invariant. Original selection/viewport assertions remain.
+- Focused final run: **two passed in 35.11s**, `/tmp/ytnova-viewport-semantic.log`. Inventory regeneration retained all **1342** classified records unchanged except location/IDs; no new suppressions or dispositions.
+- These are test-only repairs. The complete suite must run again after the pending dual-preview integration.
