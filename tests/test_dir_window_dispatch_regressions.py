@@ -307,8 +307,7 @@ def test_split_tab_refresh_rejects_stale_file_restore_snapshot(
         tui.send_keystroke("00" + Keys.ENTER, wait=0.8)
 
         tui.send_keystroke(Keys.TAB, wait=0.5)
-        if "hex invert j compare" not in _footer_text(tui):
-            tui.send_keystroke(Keys.ENTER, wait=0.4)
+        assert tui.wait_for_content("file view"), _screen_text(tui)
 
         after_tab = _screen_text(tui)
 

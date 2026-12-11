@@ -2256,6 +2256,21 @@ DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) 
     }
   }
 
+  if (ctx->is_split_screen) {
+    YtreeNovaPanel *inactive = p == ctx->left ? ctx->right : ctx->left;
+    if (inactive && inactive->vol == p->vol &&
+        inactive->saved_focus == FOCUS_FILE) {
+      DirEntry *inactive_anchor;
+
+      /* Restore the inactive directory before rendering stages either pane.
+         Reloading it inside projection can flush a half-composed frame. */
+      EnsurePanelAnchorVisible(ctx, p->vol, inactive, "INACTIVE");
+      inactive_anchor = ResolvePanelAnchorTarget(inactive, p->vol,
+                                                inactive->file_selection_dir_path);
+      DirOps_ReloadPanelFileAnchorIfMissing(ctx, inactive, inactive_anchor);
+    }
+  }
+
   /* Force update of free bytes info during refresh */
   (void)GetAvailBytes(&s->disk_space, s);
 

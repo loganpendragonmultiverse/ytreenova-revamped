@@ -3,6 +3,7 @@
 ## 2.0.0
 
 - Swap split-panel positions with Shift+F8 while keeping focus, selection, and filters with their panels.
+- Keep the inactive panel’s file list and tags visible when the other panel creates a directory on the same volume.
 - Suggest an editable archive name for a selected directory.
 - Restore the directory command footer after canceling archive creation.
 - View files in archive subdirectories with the built-in viewer. Compare disk files with members of a logged archive using the configured file comparison helper.
