@@ -103,10 +103,15 @@ static int append_expanded_entry(ArchiveExpandedEntry **head,
                                  const char *source_path,
                                  const char *archive_path) {
   ArchiveExpandedEntry *node;
-  ArchiveExpandedEntry *tail;
+  ArchiveExpandedEntry **tail;
 
   if (!head || !source_path || !archive_path)
     return -1;
+
+  for (tail = head; *tail; tail = &(*tail)->next) {
+    if (strcmp((*tail)->archive_path, archive_path) == 0)
+      return strcmp((*tail)->source_path, source_path) == 0 ? 0 : -1;
+  }
 
   node = (ArchiveExpandedEntry *)malloc(sizeof(*node));
   if (!node)
@@ -122,15 +127,7 @@ static int append_expanded_entry(ArchiveExpandedEntry **head,
   }
   node->next = NULL;
 
-  if (!*head) {
-    *head = node;
-    return 0;
-  }
-
-  tail = *head;
-  while (tail->next)
-    tail = tail->next;
-  tail->next = node;
+  *tail = node;
   return 0;
 }
 
@@ -204,53 +201,29 @@ static void strip_last_path_component(char *path) {
   }
 }
 
-static int compute_common_file_base(const char *const *source_paths,
-                                    const BOOL *is_directory,
-                                    size_t source_count,
-                                    char *common_base,
-                                    size_t common_base_size,
-                                    BOOL *has_files) {
+static int compute_common_source_parent(const char *const *source_paths,
+                                        size_t source_count,
+                                        char *common_base,
+                                        size_t common_base_size) {
   size_t i;
-  BOOL seen_file = FALSE;
 
-  if (!source_paths || !is_directory || !common_base || !has_files ||
-      common_base_size == 0) {
+  if (parent_dir_of_path(source_paths[0], common_base, common_base_size) != 0)
     return -1;
-  }
 
-  common_base[0] = '\0';
-  *has_files = FALSE;
-
-  for (i = 0; i < source_count; ++i) {
+  for (i = 1; i < source_count; ++i) {
     char parent_path[PATH_LENGTH + 1];
-    int written;
-
-    if (is_directory[i])
-      continue;
 
     if (parent_dir_of_path(source_paths[i], parent_path, sizeof(parent_path)) != 0)
       return -1;
 
-    if (!seen_file) {
-      written = snprintf(common_base, common_base_size, "%s", parent_path);
-      if (written < 0 || (size_t)written >= common_base_size)
+    while (!path_is_prefix(common_base, parent_path)) {
+      if (parent_path[0] != FILE_SEPARATOR_CHAR ||
+          common_base[0] != FILE_SEPARATOR_CHAR)
         return -1;
-      seen_file = TRUE;
-      continue;
-    }
-
-    while (common_base[0] != '\0' && !path_is_prefix(common_base, parent_path))
       strip_last_path_component(common_base);
-
-    if (common_base[0] == '\0') {
-      written = snprintf(common_base, common_base_size, "%c", FILE_SEPARATOR_CHAR);
-      if (written < 0 || (size_t)written >= common_base_size)
-        return -1;
-      break;
     }
   }
 
-  *has_files = seen_file;
   return 0;
 }
 
@@ -327,7 +300,7 @@ static void free_visited(VisitedDirNode *visited) {
   }
 }
 
-static int expand_directory_path(const char *root_dir,
+static int expand_directory_path(const char *archive_base,
                                  const char *current_dir,
                                  ArchiveExpandedEntry **expanded_list,
                                  VisitedDirNode **visited,
@@ -383,7 +356,7 @@ static int expand_directory_path(const char *root_dir,
     }
 
     if (S_ISDIR(child_st.st_mode)) {
-      rc = expand_directory_path(root_dir, child_path, expanded_list, visited,
+      rc = expand_directory_path(archive_base, child_path, expanded_list, visited,
                                  cb, user_data);
       if (rc != 0)
         break;
@@ -393,7 +366,7 @@ static int expand_directory_path(const char *root_dir,
     {
       char relative_path[PATH_LENGTH + 1];
 
-      if (build_relative_path(root_dir, child_path, relative_path,
+      if (build_relative_path(archive_base, child_path, relative_path,
                               sizeof(relative_path)) != 0 ||
           relative_path[0] == '\0') {
         rc = -1;
@@ -413,7 +386,8 @@ static int expand_directory_path(const char *root_dir,
   return rc;
 }
 
-static int expand_directory_path_non_recursive(const char *root_dir,
+static int expand_directory_path_non_recursive(const char *archive_base,
+                                               const char *root_dir,
                                                ArchiveExpandedEntry **expanded_list,
                                                VisitedDirNode **visited,
                                                ArchiveProgressCallback cb,
@@ -474,7 +448,7 @@ static int expand_directory_path_non_recursive(const char *root_dir,
     {
       char relative_path[PATH_LENGTH + 1];
 
-      if (build_relative_path(root_dir, child_path, relative_path,
+      if (build_relative_path(archive_base, child_path, relative_path,
                               sizeof(relative_path)) != 0 ||
           relative_path[0] == '\0') {
         rc = -1;
@@ -500,8 +474,7 @@ int UI_BuildArchivePayloadFromPathsWithProgress(
     ArchiveProgressCallback cb, void *user_data) {
   size_t i;
   BOOL *is_directory = NULL;
-  char common_file_base[PATH_LENGTH + 1];
-  BOOL has_file_base = FALSE;
+  char common_base[PATH_LENGTH + 1];
 
   if (!payload)
     return -1;
@@ -533,24 +506,25 @@ int UI_BuildArchivePayloadFromPathsWithProgress(
       goto fail;
   }
 
-  if (compute_common_file_base(source_paths, is_directory, source_count,
-                               common_file_base, sizeof(common_file_base),
-                               &has_file_base) != 0) {
+  if ((source_count > 1 || !is_directory[0]) &&
+      compute_common_source_parent(source_paths, source_count, common_base,
+                                   sizeof(common_base)) != 0) {
     goto fail;
   }
 
   for (i = 0; i < source_count; ++i) {
     if (is_directory[i]) {
       VisitedDirNode *visited = NULL;
+      const char *base_path = source_count == 1 ? source_paths[i] : common_base;
       int expand_rc;
       if (recursive_directories) {
         expand_rc =
-            expand_directory_path(source_paths[i], source_paths[i],
+            expand_directory_path(base_path, source_paths[i],
                                   &payload->expanded_file_list, &visited, cb,
                                   user_data);
       } else {
         expand_rc = expand_directory_path_non_recursive(
-            source_paths[i], &payload->expanded_file_list, &visited, cb,
+            base_path, source_paths[i], &payload->expanded_file_list, &visited, cb,
             user_data);
       }
       free_visited(visited);
@@ -558,9 +532,8 @@ int UI_BuildArchivePayloadFromPathsWithProgress(
         goto fail;
     } else {
       char relative_path[PATH_LENGTH + 1];
-      const char *base_path = has_file_base ? common_file_base : FILE_SEPARATOR_STRING;
 
-      if (build_relative_path(base_path, source_paths[i], relative_path,
+      if (build_relative_path(common_base, source_paths[i], relative_path,
                               sizeof(relative_path)) != 0) {
         goto fail;
       }

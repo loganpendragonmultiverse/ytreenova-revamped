@@ -1,14 +1,13 @@
-# **YtreeNova: A File Manager for Unix-like Systems**
+# YtreeNova Revamped
 
-> **Pre-release:** version `1.0.0-beta`
-
-**YtreeNova** is a keyboard-first file manager for Linux and BSD with fast multi-volume logging and navigation.
+YtreeNova Revamped is a keyboard-first file manager for Unix-like systems. Log selected directory trees and archives independently, then filter and work across them in one or two panels.
 
 Before opening an issue or suggesting a feature, please check [BUGS.md](docs/BUGS.md) and [ROADMAP.md](docs/ROADMAP.md) first, so as not to create a duplicate if it is already listed.
 
 ## Quick links
 
-- [CHANGELOG.md](docs/CHANGELOG.md) — release history and notable shipped milestones
+- [CHANGELOG.md](CHANGELOG.md) — Forge release history
+- [Release scope](docs/RELEASE_SCOPE.md) — what is available and what remains
 - [USAGE.md](docs/USAGE.md) — user guide and key reference
 - [quickstart.md](docs/quickstart.md) — developer setup
 - [CONTRIBUTING.md](docs/CONTRIBUTING.md) — contribution guidelines
@@ -22,7 +21,7 @@ YtreeNova logs filesystem hierarchies into memory, so you can work across whole 
 
 ## Background
 
-Rob Kam started [YtreeNova](https://github.com/robkam/ytreenova) in October 2025 from Werner Bregulla's [Ytree v2.10](https://www.han.de/~werner/ytree.html). This Logan Pendragon Forge fork continues Rob's work under the YtreeNova name and retains the `ytnova` command, Git history, and [GPL license](LICENSE.md). See [AUTHORS.md](docs/AUTHORS.md) for contributor credits.
+Rob Kam started [YtreeNova](https://github.com/robkam/ytreenova) in October 2025 from Werner Bregulla's [Ytree v2.10](https://www.han.de/~werner/ytree.html). YtreeNova Revamped continues that work as an independently maintained Logan Pendragon Forge project. It retains the `ytnova` command, configuration paths, upstream history, and [GPL license](LICENSE.md). See [AUTHORS.md](docs/AUTHORS.md) and the [upstream changelog](docs/CHANGELOG.md).
 
 It remains in the [XTree](https://www.xtreefanpage.org/lowres/x10dirja.htm)/Ytree family of full-tree logging and tagging file managers: scan a hierarchy first, then navigate, filter, tag, view, and operate across the logged set as a whole. YtreeNova focuses on feature completeness for Unix power users, with split-screen work, integrated preview/autoview, archive-as-directory operations, and contemporary POSIX-oriented internals rather than old-system portability.
 
@@ -42,17 +41,21 @@ Quality claims are backed by repository-visible gates and documentation:
 ## Features
 
 *   **Classic XTree Interface:** Directory Tree + File List layout.
-*   **Split Screen Mode (F8):** Manage two independent file panels side-by-side.
-*   **File Preview (F7):** Instant view of file contents without launching external tools.
+*   **Split Screen Mode (F8):** Manage two independent file panels side-by-side. Press Shift+F8 to swap their positions.
+*   **File Preview (F7):** Preview files in either panel, with independent targets and scrolling in split mode.
+*   **Read-only Comparison (J):** Inspect aligned text changes, jump between changes, and use wide side-by-side or narrow stacked layouts. The configured external comparison command remains available.
+*   **Contextual Help (F1):** Main directory, file and archive topics show the active bindings for modeled actions.
 *   **Multi-Volume Support:** Log multiple drives or archives simultaneously and switch instantly.
 *   **Archive Handling:** Read archives and, where supported, write/update archive contents via `libarchive`.
 *   **Advanced Filtering:** Filter by RegEx, Attribute, Date, and Size.
 *   **Configurable Color Themes:** Customize UI colors to match workflow preferences.
-*   **Modern Architecture:** Clean C99, strict context-passing design — no global mutable state. See [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+*   **Modern Architecture:** C99 with explicit context passing for pane and session state. See [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 *   **Auto-Refresh:** Inotify integration for live directory updates.
 *   **External Viewers:** Associate specific file extensions with external programs (images, PDFs, etc.).
 *   **User Commands:** Bind keys to custom shell commands/scripts for infinite extensibility.
 *   **Kitty Keyboard Protocol:** A supporting terminal distinguishes `Ctrl-m` from `Enter`, so `Ctrl-m` moves tagged files. In Kitty, add `keyboard_protocol kitty` to `~/.config/kitty/kitty.conf` and restart the terminal. Terminals without protocol support silently use the legacy `Ctrl-n` tagged-move binding.
+
+With `PREVIEW_HELPER`, F7 can run a bounded external renderer. F9 can track a bounded background preset. Configure supported comparison bindings and helper theming in the user profile and commands catalog.
 
 ## Installation
 
@@ -62,6 +65,7 @@ Quality claims are backed by repository-visible gates and documentation:
 *   **ncurses** (libncurses-dev / ncurses-devel)
 *   **readline** (libreadline-dev / readline-devel)
 *   **libarchive** (libarchive-dev / libarchive-devel)
+*   **rsync** (optional, for one-way directory sync)
 *   **lcov** (for baseline coverage reports)
 *   **llvm-symbolizer** (recommended for sanitizer/fuzz stack traces)
 
@@ -69,8 +73,8 @@ Quality claims are backed by repository-visible gates and documentation:
 
 ```bash
 # Clone the repository
-git clone https://github.com/loganpendragonmultiverse/ytreenova.git
-cd ytreenova
+git clone https://github.com/loganpendragonmultiverse/ytreenova-revamped.git
+cd ytreenova-revamped
 
 # Compile (Optimized Release Build)
 make
@@ -84,15 +88,24 @@ sudo make uninstall
 
 *Note: Developers can compile with AddressSanitizer enabled by running `make DEBUG=1`.*
 
-## Compiles and Runs On
+## Platform verification
 
-> **Note on Development:**
-> YtreeNova is developed using **VScodium** with the **Codex extension**, targeting **WSL Ubuntu 24.04.4 LTS** and **GCC 13.3.0**.
+Linux is the release-validation target. Build and stage the source with the dependencies above. [Source installation guidance](docs/PACKAGING.md) explains `PREFIX`, `DESTDIR` and runtime data paths.
 
-**Verified Platforms (via WSL):**
-- Arch Linux, GCC 16.1.1
-- Fedora Linux 45 (WSL Prerelease), GCC 16.1.1
-- Ubuntu 26.04 LTS, GCC 15.2.0
+A FreeBSD 15.1 guest passed a clean build, staged installation and 41 selected core entrypoint tests on the preceding matching core source. The final help and release composition has not completed native FreeBSD verification. OmniOS/illumos verification remains incomplete. These results do not establish native binary packages, all-BSD support or distribution acceptance.
+
+<details>
+<summary>Earlier development and build reports</summary>
+
+Earlier development and build reports cover WSL Ubuntu 24.04.4 LTS with GCC 13.3.0, Arch Linux with GCC 16.1.1, Fedora Linux 45 prerelease with GCC 16.1.1, and Ubuntu 26.04 LTS with GCC 15.2.0.
+
+</details>
+
+## Known limitations
+
+- Downloads contain source code and a checksum. Build the source on the target system. Final native BSD and illumos runtime verification is pending.
+- Tagged rename requires a Linux or FreeBSD system and filesystem with native atomic no-replace support. Generated copy and move names cover regular files and supported writable archive destinations. Filesystem destinations need hard-link support. Directory sync previews one-way updates and preserves destination-only files.
+- Complete watcher and cross-volume restoration, bounded F7 helper preparation, and remaining interface and batch workflows are open. See the [itemized handoff](docs/RELEASE_SCOPE.md).
 
 ## Documentation Guide
 
@@ -120,7 +133,7 @@ ytreenova/
 
 ## Reporting Issues
 
-If you find anything amiss, you can report it using [GitHub Issues](https://github.com/robkam/ytreenova/issues).
+If you find anything amiss, you can report it using [GitHub Issues](https://github.com/loganpendragonmultiverse/ytreenova-revamped/issues).
 
 For security-sensitive bugs, report privately via [SECURITY.md](SECURITY.md).
 

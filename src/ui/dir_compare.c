@@ -452,13 +452,14 @@ void DirCompare_RunInternalDirectory(ViewContext *ctx, DirEntry *source_dir,
     }
   }
 
+  RefreshView(ctx, source_dir);
   ShowDirectoryCompareStatus(ctx, request, &summary);
 }
 
 static void RunInternalLoggedTreeCompareRecursive(
     DirEntry *source_dir, const char *source_root_path,
     const char *target_root_path, const CompareRequest *request,
-    DirectoryCompareSummary *summary, Statistic *stats) {
+    DirectoryCompareSummary *summary, YtreeNovaPanel *panel) {
   DirEntry *child_dir;
   FileEntry *source_file;
 
@@ -541,14 +542,15 @@ static void RunInternalLoggedTreeCompareRecursive(
     if (ShouldTagComparedFile(request->tag_result, is_error, is_unique,
                               is_type_mismatch, has_target, basis_known,
                               basis_match, mtime_cmp)) {
-      TagComparedFile(NULL, source_file, stats, &summary->tagged_count);
+      TagComparedFile(panel, source_file, &panel->vol->vol_stats,
+                      &summary->tagged_count);
     }
   }
 
   for (child_dir = source_dir->sub_tree; child_dir;
        child_dir = child_dir->next) {
     RunInternalLoggedTreeCompareRecursive(
-        child_dir, source_root_path, target_root_path, request, summary, stats);
+        child_dir, source_root_path, target_root_path, request, summary, panel);
   }
 }
 
@@ -559,7 +561,6 @@ void DirCompare_RunInternalLoggedTree(ViewContext *ctx,
   char source_path[PATH_LENGTH + 1];
   char target_path[PATH_LENGTH + 1];
   DirectoryCompareSummary summary;
-  Statistic *stats = NULL;
   DirEntry *source_root = NULL;
 
   if (!ctx || !request || !ctx->active || !ctx->active->vol ||
@@ -601,11 +602,13 @@ void DirCompare_RunInternalLoggedTree(ViewContext *ctx,
   }
 
   memset(&summary, 0, sizeof(summary));
-  stats = &ctx->active->vol->vol_stats;
 
   RunInternalLoggedTreeCompareRecursive(source_root, source_path, target_path,
-                                        request, &summary, stats);
+                                        request, &summary, ctx->active);
 
+  DirEntry *selected = GetPanelDirEntry(ctx->active);
+  if (selected)
+    RefreshView(ctx, selected);
   ShowLoggedTreeCompareStatus(ctx, request, &summary);
 }
 

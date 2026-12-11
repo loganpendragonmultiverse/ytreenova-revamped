@@ -6,8 +6,10 @@
  * to input_line.c (UI_ReadString).
  ***************************************************************************/
 
+#include "ytnova_fileinfo_summary.h"
 #include "watcher.h"
 #include "terminal_input.h"
+#include "ytnova_application_background.h"
 #include "ytnova_appstate_actions.h"
 #include "ytnova_appstate_focus.h"
 #include "ytnova_appstate_render.h"
@@ -34,8 +36,8 @@
 /* It writes the character 'c' to standard output. */
 static int term_putc(int c) { return fputc(c, stdout); }
 
-#define CONFLICT_SIZE_SCALE_THRESHOLD 999.5
-#define CONFLICT_SIZE_MAX_UNIT_INDEX 5
+enum { SHIFT_F8_TERMINFO_OFFSET = 20 };
+
 #define ESC_SEQUENCE_TIMEOUT_MS 100
 
 static int NormalizeChoiceKey(int c) {
@@ -44,103 +46,6 @@ static int NormalizeChoiceKey(int c) {
   return c;
 }
 
-static void FormatConflictSize(long long value, char *buffer,
-                               size_t buffer_size) {
-  double scaled = (double)value;
-  int unit_index = 0;
-  static const char *units[] = {"B", "K", "M", "G", "T", "P"};
-
-  if (!buffer || buffer_size == 0)
-    return;
-
-  if (value < 0) {
-    (void)snprintf(buffer, buffer_size, "?");
-    return;
-  }
-
-  while (scaled >= CONFLICT_SIZE_SCALE_THRESHOLD &&
-         unit_index < CONFLICT_SIZE_MAX_UNIT_INDEX) {
-    scaled /= 1024.0;
-    unit_index++;
-  }
-
-  if (unit_index == 0)
-    (void)snprintf(buffer, buffer_size, "%lld%s", value, units[unit_index]);
-  else
-    (void)snprintf(buffer, buffer_size, "%.1f%s", scaled, units[unit_index]);
-}
-
-static void FormatConflictTime(time_t when, char *buffer, size_t buffer_size) {
-  struct tm tm_buf;
-  const struct tm *tm_ptr;
-
-  if (!buffer || buffer_size == 0)
-    return;
-
-#if defined(_POSIX_THREAD_SAFE_FUNCTIONS)
-  tm_ptr = localtime_r(&when, &tm_buf);
-#else
-  tm_ptr = localtime(&when);
-  if (tm_ptr)
-    tm_buf = *tm_ptr;
-  tm_ptr = tm_ptr ? &tm_buf : NULL;
-#endif
-
-  if (!tm_ptr ||
-      strftime(buffer, buffer_size, "%Y-%m-%d %H:%M", tm_ptr) == 0) {
-    (void)snprintf(buffer, buffer_size, "?");
-  }
-}
-
-static const char *ConflictTimeRelation(const struct stat *src_stat,
-                                        const struct stat *dst_stat) {
-  if (!src_stat || !dst_stat)
-    return "time unknown";
-  if (dst_stat->st_mtime > src_stat->st_mtime)
-    return "dst newer";
-  if (dst_stat->st_mtime < src_stat->st_mtime)
-    return "dst older";
-  return "same time";
-}
-
-static const char *ConflictSizeRelation(const struct stat *src_stat,
-                                        const struct stat *dst_stat) {
-  if (!src_stat || !dst_stat)
-    return "size unknown";
-  if (dst_stat->st_size > src_stat->st_size)
-    return "dst bigger";
-  if (dst_stat->st_size < src_stat->st_size)
-    return "dst smaller";
-  return "same size";
-}
-
-static BOOL BuildConflictDetail(const char *src_path, const char *dst_path,
-                                char *buffer, size_t buffer_size) {
-  struct stat src_stat;
-  struct stat dst_stat;
-  char src_size[24];
-  char dst_size[24];
-  char src_time[20];
-  char dst_time[20];
-  int written;
-
-  if (!src_path || !dst_path || !buffer || buffer_size == 0)
-    return FALSE;
-
-  if (lstat(src_path, &src_stat) != 0 || lstat(dst_path, &dst_stat) != 0)
-    return FALSE;
-
-  FormatConflictSize((long long)src_stat.st_size, src_size, sizeof(src_size));
-  FormatConflictSize((long long)dst_stat.st_size, dst_size, sizeof(dst_size));
-  FormatConflictTime(src_stat.st_mtime, src_time, sizeof(src_time));
-  FormatConflictTime(dst_stat.st_mtime, dst_time, sizeof(dst_time));
-
-  written = snprintf(buffer, buffer_size, "src %s %s | dst %s %s | %s, %s",
-                     src_size, src_time, dst_size, dst_time,
-                     ConflictSizeRelation(&src_stat, &dst_stat),
-                     ConflictTimeRelation(&src_stat, &dst_stat));
-  return written >= 0 && (size_t)written < buffer_size;
-}
 
 char *StrLeft(const char *str, size_t visible_count) {
   char *result;
@@ -446,8 +351,8 @@ int InputChoiceWithHelp(ViewContext *ctx, const char *msg, const char *term,
   return (c);
 }
 
-static int InputChoiceWithDetail(ViewContext *ctx, const char *msg,
-                                 const char *detail, const char *term) {
+int InputChoiceWithDetail(ViewContext *ctx, const char *message,
+                                 const char *detail, const char *terms) {
   int c;
 
   if (!AppStateValidatedDispatchSurface("surface.menu-modal-completion"))
@@ -463,7 +368,7 @@ static int InputChoiceWithDetail(ViewContext *ctx, const char *msg,
   leaveok(ctx->ctx_border_window, FALSE);
   mvwhline(ctx->ctx_border_window, ctx->layout.prompt_y, 1, ' ', COLS - 2);
   mvwhline(ctx->ctx_border_window, ctx->layout.status_y, 1, ' ', COLS - 2);
-  PrintMenuOptions(ctx->ctx_border_window, ctx->layout.prompt_y, 1, (char *)msg,
+  PrintMenuOptions(ctx->ctx_border_window, ctx->layout.prompt_y, 1, (char *)message,
                    UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
   if (detail && detail[0] != '\0')
     Print(ctx->ctx_border_window, ctx->layout.status_y, 1, (char *)detail,
@@ -476,7 +381,7 @@ static int InputChoiceWithDetail(ViewContext *ctx, const char *msg,
       break;
     if (c >= 0)
       c = NormalizeChoiceKey(c);
-  } while (c != -1 && !strchr(term, c));
+  } while (c != -1 && !strchr(terms, c));
 
   mvwhline(ctx->ctx_border_window, ctx->layout.prompt_y, 1, ' ', COLS - 2);
   mvwhline(ctx->ctx_border_window, ctx->layout.status_y, 1, ' ', COLS - 2);
@@ -770,11 +675,101 @@ int NormalizeViKey(const ViewContext *ctx, int ch) {
   return ch;
 }
 
+static YtreeNovaAction DecodeControlAndFunctionKey(const ViewContext *ctx,
+                                                   int ch) {
+  switch (ch) {
+  case 0x01:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_A);
+  case 0x03:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_C);
+  case 0x0B:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_C);
+  case 0x04:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_D);
+  case 0x07:
+    return AppStateValidatedKeyAction(ACTION_NONE);
+  case 0x0E:
+    if (ctx && ctx->preview_mode)
+      return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_DOWN);
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_M);
+  case 0x0F:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_PRINT);
+  case 0x10:
+    if (ctx && ctx->preview_mode)
+      return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_UP);
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_P);
+  case 0x12:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_R);
+  case 0x13:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_S);
+  case 0x16:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_V);
+  case 0x18:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_X);
+  case 0x19:
+    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_Y);
+  case 0x1A:
+    return AppStateValidatedKeyAction(ACTION_CMD_I);
+
+#ifdef KEY_F
+  case KEY_F(1):
+    return AppStateValidatedKeyAction(ACTION_HELP);
+  case KEY_F(8):
+    return AppStateValidatedKeyAction(ctx && ctx->preview_mode ? ACTION_PREVIEW_SPLIT : ACTION_SPLIT_SCREEN);
+  case KEY_F(SHIFT_F8_TERMINFO_OFFSET):
+    return AppStateValidatedKeyAction(
+        (ctx && ctx->is_split_screen) ? ACTION_SWAP_PANELS
+                                                           : ACTION_NONE);
+  case KEY_F(7):
+    return AppStateValidatedKeyAction(ACTION_VIEW_PREVIEW);
+  case KEY_F(6):
+    return AppStateValidatedKeyAction(ACTION_TOGGLE_STATS);
+  case KEY_F(5):
+    return AppStateValidatedKeyAction(ACTION_REFRESH);
+  case KEY_F(10):
+    return AppStateValidatedKeyAction(ACTION_EDIT_CONFIG);
+#endif
+#ifdef KEY_SF
+  case KEY_SF:
+    return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_DOWN);
+#endif
+#ifdef KEY_SR
+  case KEY_SR:
+    return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_UP);
+#endif
+#ifdef KEY_SHOME
+  case KEY_SHOME:
+    return AppStateValidatedKeyAction(ACTION_PREVIEW_HOME);
+#endif
+#ifdef KEY_SEND
+  case KEY_SEND:
+    return AppStateValidatedKeyAction(ACTION_PREVIEW_END);
+#endif
+#ifdef KEY_SPREVIOUS
+  case KEY_SPREVIOUS:
+    return AppStateValidatedKeyAction(ACTION_PREVIEW_PAGE_UP);
+#endif
+#ifdef KEY_SNEXT
+  case KEY_SNEXT:
+    return AppStateValidatedKeyAction(ACTION_PREVIEW_PAGE_DOWN);
+#endif
+
+  default:
+    return AppStateValidatedKeyAction(ACTION_NONE);
+  }
+}
+
 YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   BOOL vi_keys_enabled = IsViKeysEnabled(ctx);
   ViewFocus active_focus = AppStateResolveActivePanelFocus(ctx);
   if (!AppStateValidatedDispatchSurface("surface.key-decode-input-dispatch"))
     return ACTION_NONE;
+
+  YtreeNovaAction mapped = CommandActionFromMappedKey(ch);
+  if (mapped == ACTION_CMD_G && IsGlobalAllVolumesFileView(ctx))
+    return AppStateValidatedKeyAction(ACTION_NONE);
+  if (mapped != ACTION_NONE)
+    return AppStateValidatedKeyAction(mapped);
 
   if (vi_keys_enabled)
     ch = ViKey(ch);
@@ -798,11 +793,13 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
     return AppStateValidatedKeyAction(ACTION_END);
 
   case '\t':
+    if (ctx && ctx->preview_mode && ctx->is_split_screen)
+      return AppStateValidatedKeyAction(ACTION_PREVIEW_FOCUS);
     return AppStateValidatedKeyAction(
         (ctx && ctx->is_split_screen) ? ACTION_SWITCH_PANEL
                                       : ACTION_MOVE_SIBLING_NEXT);
   case '*':
-    return AppStateValidatedKeyAction(ACTION_ASTERISK);
+    return AppStateValidatedKeyAction(ACTION_TREE_EXPAND_RECURSIVE);
   case 'i':
   case 'I':
     return AppStateValidatedKeyAction(ACTION_INVERT);
@@ -811,7 +808,7 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   case '-':
     return AppStateValidatedKeyAction(ACTION_TREE_COLLAPSE);
   case '+':
-    return AppStateValidatedKeyAction(ACTION_TREE_EXPAND_ALL);
+    return AppStateValidatedKeyAction(ACTION_TREE_EXPAND_LEVEL);
   case '/':
     return AppStateValidatedKeyAction(ACTION_LIST_JUMP);
   case '\\':
@@ -821,7 +818,7 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   case LF:
     return AppStateValidatedKeyAction(ACTION_ENTER);
   case ESC:
-    return AppStateValidatedKeyAction(ACTION_ESCAPE);
+    return AppStateValidatedKeyAction(ctx && ctx->preview_mode ? ACTION_PREVIEW_CLOSE_LAST : ACTION_ESCAPE);
   case 'l':
   case 'L':
     return AppStateValidatedKeyAction(ACTION_LOG);
@@ -922,9 +919,11 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   case YTNOVA_KEY_CTRL_M:
     return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_M);
   case 'n':
-  case 'N':
     return AppStateValidatedKeyAction(ACTION_CMD_MKFILE);
+  case 'N':
+    return AppStateValidatedKeyAction(ACTION_CMD_MKLINK);
   case 'o':
+    return AppStateValidatedKeyAction(ctx && ctx->preview_mode && ctx->is_split_screen ? ACTION_PREVIEW_ORIENTATION : ACTION_CMD_PRINT);
   case 'O':
     return AppStateValidatedKeyAction(ACTION_CMD_PRINT);
   case 'p':
@@ -951,53 +950,6 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   case '`':
     return AppStateValidatedKeyAction(ACTION_TOGGLE_HIDDEN);
 
-  case 0x01:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_A);
-  case 0x03:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_C);
-  case 0x0B:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_C);
-  case 0x04:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_D);
-  case 0x07:
-    return AppStateValidatedKeyAction(ACTION_NONE);
-  case 0x0E:
-    if (ctx && ctx->preview_mode)
-      return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_DOWN);
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_M);
-  case 0x0F:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_PRINT);
-  case 0x10:
-    if (ctx && ctx->preview_mode)
-      return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_UP);
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_P);
-  case 0x12:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_R);
-  case 0x13:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_S);
-  case 0x16:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_V);
-  case 0x18:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_X);
-  case 0x19:
-    return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_Y);
-  case 0x1A:
-    return AppStateValidatedKeyAction(ACTION_CMD_I);
-
-#ifdef KEY_F
-  case KEY_F(1):
-    return AppStateValidatedKeyAction(ACTION_HELP);
-  case KEY_F(8):
-    return AppStateValidatedKeyAction(ACTION_SPLIT_SCREEN);
-  case KEY_F(7):
-    return AppStateValidatedKeyAction(ACTION_VIEW_PREVIEW);
-  case KEY_F(6):
-    return AppStateValidatedKeyAction(ACTION_TOGGLE_STATS);
-  case KEY_F(5):
-    return AppStateValidatedKeyAction(ACTION_REFRESH);
-  case KEY_F(10):
-    return AppStateValidatedKeyAction(ACTION_EDIT_CONFIG);
-#endif
   case 'j':
     if (!vi_keys_enabled && ctx) {
       if (active_focus == FOCUS_TREE)
@@ -1015,33 +967,8 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
     }
     return AppStateValidatedKeyAction(ACTION_NONE);
 
-#ifdef KEY_SF
-  case KEY_SF:
-    return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_DOWN);
-#endif
-#ifdef KEY_SR
-  case KEY_SR:
-    return AppStateValidatedKeyAction(ACTION_PREVIEW_SCROLL_UP);
-#endif
-#ifdef KEY_SHOME
-  case KEY_SHOME:
-    return AppStateValidatedKeyAction(ACTION_PREVIEW_HOME);
-#endif
-#ifdef KEY_SEND
-  case KEY_SEND:
-    return AppStateValidatedKeyAction(ACTION_PREVIEW_END);
-#endif
-#ifdef KEY_SPREVIOUS
-  case KEY_SPREVIOUS:
-    return AppStateValidatedKeyAction(ACTION_PREVIEW_PAGE_UP);
-#endif
-#ifdef KEY_SNEXT
-  case KEY_SNEXT:
-    return AppStateValidatedKeyAction(ACTION_PREVIEW_PAGE_DOWN);
-#endif
-
   default:
-    return AppStateValidatedKeyAction(ACTION_NONE);
+    return DecodeControlAndFunctionKey(ctx, ch);
   }
 }
 
@@ -1074,6 +1001,11 @@ static int NormalizeEscSequenceForWindow(ViewContext *ctx, WINDOW *win,
     ungetch(seq1);
     wtimeout(win, -1);
     return ESC;
+  }
+
+  if (seq1 == 'O' && seq2 >= 'P' && seq2 <= 'S') {
+    wtimeout(win, -1);
+    return KEY_F(seq2 - 'P' + 1);
   }
 
   switch (seq2) {
@@ -1212,12 +1144,15 @@ int GetEventOrKey(ViewContext *ctx) {
 
     /* Setup timeout for 500ms for clock update */
     tv.tv_sec = 0;
-    tv.tv_usec = 500000;
+    tv.tv_usec = FileInfoSummaryPending(ctx) ? 0 : 500000;
 
     int result = select(max_fd + 1, &fds, NULL, NULL, &tv);
 
     if (result == 0) {
+      if (FileInfoSummaryPending(ctx))
+        return FILEINFO_SUMMARY_EVENT;
       /* Timeout: Update Clock */
+      ApplicationBackgroundPoll();
       if (ctx) {
         ClockHandler(ctx, 0);
         doupdate();
@@ -1266,37 +1201,4 @@ int GetEventOrKey(ViewContext *ctx) {
       return NormalizeEscSequence(WGetch(ctx, stdscr));
     }
   }
-}
-
-int UI_AskConflict(ViewContext *ctx, const char *src_path, const char *dst_path,
-                   int *mode_flags) {
-  char msg[1024];
-  char detail[128];
-  int c;
-
-  if (mode_flags && *mode_flags == CONFLICT_ALL)
-    return CONFLICT_ALL;
-
-  snprintf(msg, sizeof(msg), "Overwrite %.300s? (Y)es/(N)o/(A)ll/(Q)uit",
-           dst_path);
-
-  /* Allow Y, N, A, Q, and ESC (27) */
-  if (BuildConflictDetail(src_path, dst_path, detail, sizeof(detail)))
-    c = InputChoiceWithDetail(ctx, msg, detail, "YNAQ\033");
-  else
-    c = InputChoice(ctx, msg, "YNAQ\033");
-
-  if (c == 'Y')
-    return CONFLICT_OVERWRITE;
-  if (c == 'N')
-    return CONFLICT_SKIP;
-  if (c == 'A') {
-    if (mode_flags)
-      *mode_flags = CONFLICT_ALL;
-    return CONFLICT_ALL;
-  }
-  if (c == 'Q' || c == 27)
-    return CONFLICT_ABORT;
-
-  return CONFLICT_ABORT;
 }

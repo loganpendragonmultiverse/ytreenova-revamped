@@ -3,7 +3,9 @@ import tarfile
 
 from helpers_ui import footer_lines as _footer_lines
 from helpers_ui import footer_text as _footer_text
+from helpers_ui import footer_text_from_lines
 from helpers_ui import screen_text as _screen_text
+from helpers_ui import tree_panel_selected_label
 from tui_harness import YtreeNovaTUI
 from ytnova_keys import Keys
 
@@ -613,7 +615,11 @@ def test_unlogged_tree_shows_plus_marker_and_plus_relogs(tmp_path, ytnova_binary
     _assert_margin_plus_marker(rows_after_unlog, "node")
 
     tui.send_keystroke("+", wait=0.5)
-    tui.send_keystroke(Keys.ENTER, wait=0.4)
+    assert tui.send_and_wait_for_condition(
+        Keys.ENTER,
+        lambda rows: _footer_has_key_tokens(footer_text_from_lines(rows), "H", "I", "J"),
+        timeout=0.4,
+    ), _screen_text(tui)
     footer = _footer_text(tui)
     assert _footer_has_key_tokens(footer, "H", "I", "J"), (
         "'+' should relog directory so Enter opens file mode.\n"
@@ -795,21 +801,13 @@ def test_root_left_resets_tree_and_right_relogs_to_profile_depth(
             f"{expanded}"
         )
 
-        tui.send_keystroke(Keys.HOME, wait=0.3)
-        steps = 0
-        while str(root) not in tui.get_screen_dump()[0]:
-            if steps >= 8:
-                raise AssertionError(
-                    "Could not return selection to the fixture root.\n"
-                    f"{_screen_text(tui)}"
-                )
-            tui.send_keystroke(Keys.LEFT, wait=0.3)
-            steps += 1
-
-        at_root_before = _screen_text(tui)
-        assert str(root) in tui.get_screen_dump()[0], (
-            "Precondition failed: expected selection at root before root-left reset.\n"
-            f"{at_root_before}"
+        assert tui.send_and_wait_for_condition(
+            Keys.HOME,
+            lambda lines: tree_panel_selected_label(lines) == root.name,
+            timeout=2.0,
+        ), (
+            "Could not return selection to the fixture root.\n"
+            f"{_screen_text(tui)}"
         )
 
         tui.send_keystroke(Keys.LEFT, wait=0.7)
@@ -2068,6 +2066,11 @@ def test_log_command_on_current_volume_reloads_tree_state(
             f"{before_rename}"
         )
 
+        assert tree_panel_selected_label(tui.get_screen_dump()) == active_dir.name, (
+            "Precondition failed: active_dir must be selected before relog.\n"
+            f"{before_rename}"
+        )
+
         stale_dir.rename(root / "vol_new_name_dir")
 
         before_log = _screen_text(tui)
@@ -2095,10 +2098,9 @@ def test_log_command_on_current_volume_reloads_tree_state(
             "Relog should replace stale directory entries with current disk state.\n"
             f"{after_log}"
         )
-        header = tui.get_screen_dump()[0]
-        assert str(root) in header and str(root / "active_dir") not in header, (
-            "Explicit relog should reanchor selection at volume root.\n"
-            f"Header: {header!r}\n\nScreen:\n{after_log}"
+        assert tree_panel_selected_label(after_log_lines) == active_dir.name, (
+            "Explicit relog should preserve the selected directory identity.\n"
+            f"Screen:\n{after_log}"
         )
     finally:
         tui.quit()

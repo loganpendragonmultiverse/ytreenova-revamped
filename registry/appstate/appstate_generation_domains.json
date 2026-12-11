@@ -26,7 +26,11 @@
         "transition.volume-operation.release-cycle",
         "transition.terminal-signal-resize",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.keybinding.swap-panels",
+        "transition.refresh-rebuild.explicit-log",
+        "transition.keybinding.selection-seek",
+        "transition.command-completion.fileinfo-summary"
       ],
       "advances_on_transition_ids": [
         "transition.keybinding.navigate-tree",
@@ -38,14 +42,17 @@
         "transition.volume-operation.release-cycle",
         "transition.terminal-signal-resize",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.refresh-rebuild.explicit-log",
+        "transition.keybinding.selection-seek"
       ],
       "stale_snapshot_policy": "Reject snapshots whose saved panel_generation does not match the panel-local generation marker before restore authority is applied.",
       "fail_closed_fallback": "Re-resolve by stable identity, then nearest visible ancestor, next visible sibling, previous visible sibling, and finally root visible node.",
       "restore_boundary": "Canonical panel-anchor restore helpers commit panel-local selection, viewport, focus shape, and snapshot generation together.",
       "enforcement_status": "covered_by_runtime_registry",
       "migration_notes": [
-        "Runtime panel_generation domain metadata is registered and validated against the canonical panel UI state record."
+        "Runtime panel_generation domain metadata is registered and validated against the canonical panel UI state record.",
+        "Panel position swapping is projection-only with respect to panel-local generation."
       ]
     },
     {
@@ -64,20 +71,24 @@
         "transition.refresh-rebuild.manual-refresh",
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.volume-operation.release-cycle",
-        "transition.filesystem-mutation-result.mkdir-copy-delete"
+        "transition.filesystem-mutation-result.mkdir-copy-delete",
+        "transition.refresh-rebuild.explicit-log",
+        "transition.command-completion.fileinfo-summary"
       ],
       "advances_on_transition_ids": [
         "transition.refresh-rebuild.manual-refresh",
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.volume-operation.release-cycle",
-        "transition.filesystem-mutation-result.mkdir-copy-delete"
+        "transition.filesystem-mutation-result.mkdir-copy-delete",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "stale_snapshot_policy": "Treat any saved volume_generation mismatch as stale and require topology/payload identity re-resolution before panel snapshots are reused.",
       "fail_closed_fallback": "Keep the previous settled topology on blocked transitions; after invalidation, rebind panels through stable identities or fall back to root visible node.",
       "restore_boundary": "Refresh/rebuild and mutation-result commits advance volume generation before panel restore consumers can observe the changed volume.",
       "enforcement_status": "covered_by_runtime_registry",
       "migration_notes": [
-        "Runtime volume_generation domain metadata is registered and validated against Volume topology and payload commits."
+        "Runtime volume_generation domain metadata is registered and validated against Volume topology and payload commits.",
+        "Metadata summary preparation is projection-only and never advances volume generation."
       ]
     },
     {
@@ -97,21 +108,25 @@
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
         "transition.volume-operation.release-cycle",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.refresh-rebuild.explicit-log",
+        "transition.keybinding.selection-seek"
       ],
       "advances_on_transition_ids": [
         "transition.refresh-rebuild.manual-refresh",
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
         "transition.volume-operation.release-cycle",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "stale_snapshot_policy": "Directory snapshots must compare stable path identity against the current volume generation before row or cursor state is trusted.",
       "fail_closed_fallback": "Exact directory identity, nearest visible ancestor, next visible sibling, previous visible sibling, then root visible node.",
       "restore_boundary": "Directory rebind runs through panel-anchor helpers after the shared topology generation has settled.",
       "enforcement_status": "covered_by_runtime_registry",
       "migration_notes": [
-        "Directory identity runtime metadata is registered with volume.volume_generation as the authoritative invalidation owner for topology changes."
+        "Directory identity runtime metadata is registered with volume.volume_generation as the authoritative invalidation owner for topology changes.",
+        "Selection seek is read-only for the shared directory namespace and payload; visible selection commits advance panel_generation while volume_generation remains unchanged."
       ]
     },
     {
@@ -129,20 +144,24 @@
         "transition.refresh-rebuild.manual-refresh",
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.refresh-rebuild.explicit-log",
+        "transition.keybinding.selection-seek"
       ],
       "advances_on_transition_ids": [
         "transition.refresh-rebuild.manual-refresh",
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "stale_snapshot_policy": "File snapshots must revalidate path/name identity and payload membership when volume generation changes.",
       "fail_closed_fallback": "Preserve the directory anchor when possible and choose a valid visible file only after exact file identity is unavailable.",
       "restore_boundary": "File identity restore is committed with the panel snapshot after topology or payload mutation has settled.",
       "enforcement_status": "covered_by_runtime_registry",
       "migration_notes": [
-        "File identity runtime metadata is registered with volume.volume_generation as the authoritative owner for payload and namespace invalidation."
+        "File identity runtime metadata is registered with volume.volume_generation as the authoritative owner for payload and namespace invalidation.",
+        "Selection seek is read-only for the shared file namespace and payload; visible selection commits advance panel_generation while volume_generation remains unchanged."
       ]
     },
     {
@@ -159,14 +178,16 @@
         "transition.modal-action.dismiss",
         "transition.modal-action.completion",
         "transition.menu-action.volume-select",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "advances_on_transition_ids": [
         "transition.keybinding.navigate-tree",
         "transition.modal-action.dismiss",
         "transition.modal-action.completion",
         "transition.menu-action.volume-select",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "stale_snapshot_policy": "Saved focus shape is stale when panel_generation differs and must not be restored by transient render shape.",
       "fail_closed_fallback": "Restore the recorded panel shape directly or keep the current settled shape without rendering an intermediate guess.",
@@ -185,17 +206,22 @@
         "ctx.modal_state",
         "ctx.command_state",
         "ctx.pending_transition",
-        "ctx.message_state"
+        "ctx.message_state",
+        "panel.preview_state"
       ],
       "coverage_transition_ids": [
         "transition.modal-action.dismiss",
         "transition.modal-action.completion",
-        "transition.command-completion.user-command"
+        "transition.command-completion.user-command",
+        "transition.keybinding.preview-state",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "advances_on_transition_ids": [
         "transition.modal-action.dismiss",
         "transition.modal-action.completion",
-        "transition.command-completion.user-command"
+        "transition.command-completion.user-command",
+        "transition.keybinding.preview-state",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "stale_snapshot_policy": "Modal and command targets may write panel or volume state only through a declared follow-up transition boundary.",
       "fail_closed_fallback": "On blocked or failed command completion, preserve authoritative panel and volume state and write only declared message/modal fields.",
@@ -221,13 +247,15 @@
         "transition.refresh-rebuild.manual-refresh",
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.keybinding.navigate-tree",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "advances_on_transition_ids": [
         "transition.refresh-rebuild.manual-refresh",
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.keybinding.navigate-tree",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "stale_snapshot_policy": "Visibility/filter changes that alter rendered rows invalidate saved panel anchors before any snapshot can be reused.",
       "fail_closed_fallback": "Rebind visible identity through the deterministic fallback order rather than deriving from hidden or filtered row indexes.",
@@ -251,13 +279,15 @@
         "transition.refresh-rebuild.manual-refresh",
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.volume-operation.release-cycle",
-        "transition.filesystem-mutation-result.mkdir-copy-delete"
+        "transition.filesystem-mutation-result.mkdir-copy-delete",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "advances_on_transition_ids": [
         "transition.refresh-rebuild.manual-refresh",
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.volume-operation.release-cycle",
-        "transition.filesystem-mutation-result.mkdir-copy-delete"
+        "transition.filesystem-mutation-result.mkdir-copy-delete",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "stale_snapshot_policy": "Topology snapshots are invalid after any volume_generation advance and must be rebuilt or rebound by identity.",
       "fail_closed_fallback": "Blocked topology changes retain the previous settled tree; completed invalidation falls back panel anchors only after exact identity fails.",
@@ -281,13 +311,15 @@
         "transition.refresh-rebuild.manual-refresh",
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "advances_on_transition_ids": [
         "transition.refresh-rebuild.manual-refresh",
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
-        "transition.rebuild-rebind-callback.panel-anchor"
+        "transition.rebuild-rebind-callback.panel-anchor",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "stale_snapshot_policy": "Payload cache identity must be revalidated on generation mismatch before saved file selection is restored.",
       "fail_closed_fallback": "If payload cannot be loaded safely, preserve directory selection and leave file authority unchanged or empty according to current AppState.",
@@ -312,13 +344,15 @@
         "transition.volume-operation.release-cycle",
         "transition.menu-action.volume-select",
         "transition.refresh-rebuild.manual-refresh",
-        "transition.refresh-rebuild.watcher-live-refresh"
+        "transition.refresh-rebuild.watcher-live-refresh",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "advances_on_transition_ids": [
         "transition.volume-operation.release-cycle",
         "transition.menu-action.volume-select",
         "transition.refresh-rebuild.manual-refresh",
-        "transition.refresh-rebuild.watcher-live-refresh"
+        "transition.refresh-rebuild.watcher-live-refresh",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "stale_snapshot_policy": "Panel volume bindings must resolve to an existing volume identity before per-volume snapshots can be restored.",
       "fail_closed_fallback": "Do not orphan panel bindings; use deterministic volume fallback and then panel identity fallback after release or cycle invalidation.",
@@ -342,7 +376,9 @@
       ],
       "coverage_transition_ids": [
         "transition.terminal-signal-resize",
-        "transition.render-reflow.project-state"
+        "transition.render-reflow.project-state",
+        "transition.keybinding.swap-panels",
+        "transition.refresh-rebuild.explicit-log"
       ],
       "advances_on_transition_ids": [
         "transition.terminal-signal-resize"

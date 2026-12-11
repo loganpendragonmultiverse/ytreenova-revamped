@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: ytnova 1.0.0-beta\n"
+"Project-Id-Version: ytnova 4.0.0\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -39,11 +39,47 @@ msgstr "INTERNER FEHLER"
 msgid "ABOUT"
 msgstr "INFO"
 
-msgid "             PRESS ENTER              "
-msgstr "             ENTER DRUECKEN           "
+msgid "Sync destination directory:"
+msgstr "Zielverzeichnis für den Abgleich:"
 
-msgid "             PLEASE WAIT              "
-msgstr "             BITTE WARTEN             "
+msgid "Sync preview (no deletions)"
+msgstr "Abgleichvorschau (ohne Löschen)"
+
+msgid "apply sync"
+msgstr "abgleichen"
+
+msgid "Source:"
+msgstr "Quelle:"
+
+msgid "Destination:"
+msgstr "Ziel:"
+
+msgid "Directory sync complete"
+msgstr "Verzeichnisabgleich abgeschlossen"
+
+msgid "Directory sync has no updates"
+msgstr "Keine Änderungen für den Verzeichnisabgleich"
+
+msgid "Directory sync incomplete. Completed transfers remain."
+msgstr "Verzeichnisabgleich unvollständig. Abgeschlossene Übertragungen bleiben erhalten."
+
+msgid "Sync plan changed or could not be verified. Preview again."
+msgstr "Der Plan hat sich geändert oder konnte nicht geprüft werden. Vorschau erneut öffnen."
+
+msgid "PRESS ENTER"
+msgstr "ENTER DRÜCKEN"
+
+msgid "PLEASE WAIT"
+msgstr "BITTE WARTEN"
+
+msgid "Log Path:"
+msgstr "Pfad einlesen:"
+
+msgid "Root only"
+msgstr "Nur Wurzel"
+
+msgid "Profile"
+msgstr "Profil"
 
 msgid "ytnova Version %s %s*"
 msgstr "ytnova Version %s %s*"
@@ -65,6 +101,31 @@ msgstr "Seitenumbruch"
 
 msgid "Raw"
 msgstr "Roh"
+
+msgid "Catalog"
+msgstr "Katalog"
+
+msgid "LINK TARGET [%s]:"
+msgstr "LINKZIEL [%s]:"
+
+msgid "symbolic link"
+msgstr "symbolischer Link"
+
+msgid "hard link"
+msgstr "harter Link"
+
+msgid "LINK NAME:"
+msgstr "LINKNAME:"
+
+msgid "Link destination already exists"
+msgstr "Der Linkname ist bereits vergeben"
+
+msgid "Enter a name within the selected directory"
+msgstr "Einen Namen im gewählten Verzeichnis eingeben"
+
+#, c-format
+msgid "Cannot create link*%s"
+msgstr "Link konnte nicht erstellt werden*%s"
 
 msgctxt "runtime-help.footer"
 msgid "open"
@@ -120,6 +181,14 @@ msgid "history"
 msgstr "Verlauf"
 
 msgctxt "prompt.hints"
+msgid "method"
+msgstr "methode"
+
+msgctxt "prompt.hints"
+msgid "complete"
+msgstr "vervollständigen"
+
+msgctxt "prompt.hints"
 msgid "help"
 msgstr "hilfe"
 
@@ -130,6 +199,22 @@ msgstr "OK"
 msgctxt "prompt.hints"
 msgid "cancel"
 msgstr "abbrechen"
+
+msgctxt "prompt.hints"
+msgid "symbolic"
+msgstr "symbolisch"
+
+msgctxt "prompt.hints"
+msgid "hard"
+msgstr "hart"
+
+msgctxt "prompt.hints"
+msgid "type"
+msgstr "Typ"
+
+msgctxt "prompt.hints"
+msgid "clear"
+msgstr "löschen"
 
 msgctxt "applications-menu.commands"
 msgid "help"
@@ -162,3 +247,224 @@ msgstr "wechseln"
 msgctxt "volume-menu.commands"
 msgid "cancel"
 msgstr "abbrechen"
+
+#: src/ui/compare_view.c
+msgid "Comparison file is unreadable"
+msgstr "Vergleichsdatei ist nicht lesbar"
+
+#: src/ui/compare_view.c
+msgid "Comparison requires regular files"
+msgstr "Der Vergleich benötigt reguläre Dateien"
+
+#: src/ui/compare_view.c
+msgid "Comparison input limit (1 MiB per file)"
+msgstr "Vergleichsgrenze überschritten (1 MiB pro Datei)"
+
+#: src/ui/compare_view.c
+msgid "Comparison memory allocation failed"
+msgstr "Speicher für den Vergleich konnte nicht reserviert werden"
+
+#: src/ui/compare_view.c
+msgid "Non-text file"
+msgstr "Keine Textdatei"
+
+#: src/ui/compare_view.c
+msgid "Cannot create comparison snapshot"
+msgstr "Vergleichskopie konnte nicht erstellt werden"
+
+#: src/ui/compare_view.c
+msgid "Cannot write comparison snapshot"
+msgstr "Vergleichskopie konnte nicht geschrieben werden"
+
+#: src/ui/compare_view.c
+msgid "Cannot close comparison snapshot"
+msgstr "Vergleichskopie konnte nicht geschlossen werden"
+
+#: src/ui/compare_view.c
+msgid "Comparison line limit (32768 per file)"
+msgstr "Zeilengrenze überschritten (32768 pro Datei)"
+
+#: src/ui/compare_view.c
+msgid "Comparison clock unavailable"
+msgstr "Zeitmessung für den Vergleich nicht verfügbar"
+
+#: src/ui/compare_view.c
+msgid "Cannot capture comparison provider"
+msgstr "Vergleichsausgabe konnte nicht erfasst werden"
+
+#: src/ui/compare_view.c
+msgid "Cannot start comparison provider"
+msgstr "Vergleichsprogramm konnte nicht gestartet werden"
+
+#: src/ui/compare_view.c
+msgid "Comparison cancelled"
+msgstr "Vergleich abgebrochen"
+
+#: src/ui/compare_view.c
+msgid "Comparison provider time limit"
+msgstr "Zeitgrenze des Vergleichsprogramms überschritten"
+
+#: src/ui/compare_view.c
+msgid "Comparison output limit (5 MiB)"
+msgstr "Ausgabegrenze des Vergleichs überschritten (5 MiB)"
+
+#: src/ui/compare_view.c
+msgid "Cannot wait for comparison provider"
+msgstr "Warten auf das Vergleichsprogramm fehlgeschlagen"
+
+#: src/ui/compare_view.c
+msgid "Comparison provider terminated by signal"
+msgstr "Vergleichsprogramm durch Signal beendet"
+
+#: src/ui/compare_view.c
+msgid "Comparison provider unavailable (diff)"
+msgstr "Vergleichsprogramm nicht verfügbar (diff)"
+
+#: src/ui/compare_view.c
+msgid "Comparison provider failed"
+msgstr "Vergleichsprogramm fehlgeschlagen"
+
+#: src/ui/compare_view.c
+msgid "Cannot read comparison provider output"
+msgstr "Vergleichsausgabe konnte nicht gelesen werden"
+
+#: src/ui/compare_view.c
+msgid "Unsupported comparison provider metadata"
+msgstr "Nicht unterstützte Vergleichsmetadaten"
+
+#: src/ui/compare_view.c
+#, c-format
+msgid "COMPARISON %s | differences: %zu | row %zu/%zu"
+msgstr "VERGLEICH %s | Unterschiede: %zu | Zeile %zu/%zu"
+
+#: src/ui/compare_view.c
+msgid "stacked"
+msgstr "übereinander"
+
+#: src/ui/compare_view.c
+msgid "side-by-side"
+msgstr "nebeneinander"
+
+#: src/ui/compare_view.c
+msgid " | identical"
+msgstr " | identisch"
+
+#: src/ui/compare_view.c
+msgid "COMPARISON HELP"
+msgstr "VERGLEICHSHILFE"
+
+#: src/ui/compare_view.c
+msgid "n/p: next/previous difference. o: change orientation."
+msgstr "n/p: nächster/vorheriger Unterschied. o: Anordnung wechseln."
+
+#: src/ui/compare_view.c
+msgid "Up/Down: line. PgUp/PgDn: page. Home/End: first/last."
+msgstr "Auf/Ab: Zeile. BildAuf/BildAb: Seite. Home/End: Anfang/Ende."
+
+#: src/ui/compare_view.c
+msgid "Left/Right: horizontal scroll (also file identities)."
+msgstr "Links/Rechts: horizontal scrollen (auch Dateipfade)."
+
+#: src/ui/compare_view.c
+msgid "= equal, ! changed, - removed, + added. Files are read-only."
+msgstr "= gleich, ! geändert, - entfernt, + hinzugefügt. Nur lesend."
+
+#: src/ui/compare_view.c
+msgid "F1 or Esc: return to comparison. q: quit comparison."
+msgstr "F1 oder Esc: zurück zum Vergleich. q: Vergleich schließen."
+
+#: src/ui/compare_view.c
+msgid "Terminal too small for comparison; o orientation, q quit."
+msgstr "Terminal zu klein; o Anordnung, q schließen."
+
+#: src/ui/compare_view.c
+msgid "n/p diff  o layout  F1 help  q quit"
+msgstr "n/p Diff  o Lage  F1 Hilfe  q Ende"
+
+#: src/ui/compare_view.c
+#, c-format
+msgid "%s*Configure FILEDIFF for an external comparison helper."
+msgstr "%s*Für ein externes Vergleichsprogramm FILEDIFF konfigurieren."
+
+msgid "Both panes need a file for dual preview."
+msgstr "Beide Panels benötigen eine Datei für die doppelte Vorschau."
+
+msgid "Preview blocked: unsafe archive path."
+msgstr "Vorschau gesperrt: unsicherer Archivpfad."
+
+msgid "Preview archive is unreadable."
+msgstr "Das Vorschauarchiv ist nicht lesbar."
+
+msgid "Preview extraction failed."
+msgstr "Extraktion für die Vorschau fehlgeschlagen."
+
+msgid "Preview archive member exceeds 64 MiB."
+msgstr "Das Archivmitglied überschreitet die Vorschaugrenze von 64 MiB."
+
+msgid "No file to preview."
+msgstr "Keine Datei für die Vorschau."
+
+msgctxt "preview.footer"
+msgid "help"
+msgstr "Hilfe"
+
+msgctxt "preview.footer"
+msgid "refresh"
+msgstr "aktualisieren"
+
+msgctxt "preview.footer"
+msgid "pane"
+msgstr "Panel"
+
+msgctxt "preview.footer"
+msgid "list"
+msgstr "Liste"
+
+msgctxt "preview.footer"
+msgid "single"
+msgstr "einzeln"
+
+msgctxt "preview.footer"
+msgid "layout"
+msgstr "Anordnung"
+
+msgctxt "preview.footer"
+msgid "swap"
+msgstr "tauschen"
+
+msgctxt "preview.footer"
+msgid "apps"
+msgstr "Apps"
+
+msgctxt "preview.footer"
+msgid "back"
+msgstr "zurück"
+
+#: src/ui/runtime_help.c
+msgid "Keys on this page use the default bindings for this view."
+msgstr "Die Tasten auf dieser Seite verwenden die Standardbelegung dieser Ansicht."
+
+msgctxt "applications-menu.commands"
+msgid "background"
+msgstr "Hintergrund"
+
+msgid "Running"
+msgstr "Läuft"
+
+msgid "Completed"
+msgstr "Abgeschlossen"
+
+msgid "Command exited with an error"
+msgstr "Befehl mit Fehler beendet"
+
+msgid "Time limit reached"
+msgstr "Zeitlimit erreicht"
+
+msgid "Output limit reached"
+msgstr "Ausgabelimit erreicht"
+
+msgid "Stopped by a signal"
+msgstr "Durch ein Signal beendet"
+
+msgid "Could not run command"
+msgstr "Befehl konnte nicht gestartet werden"

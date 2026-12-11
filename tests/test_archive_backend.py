@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 UNSUPPORTED_FORMAT_ERROR = -2
+ARCHIVE_DESTINATION_CHANGED = -3
 
 
 @pytest.fixture(scope="session")
@@ -133,6 +134,56 @@ def test_archive_create_unsupported_extension_returns_error(
 
     assert rc == UNSUPPORTED_FORMAT_ERROR
     assert not dest.exists()
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_cancelled_create_leaves_destination_intact(
+    archive_backend_driver, tmp_path, existing
+):
+    source = tmp_path / "source.txt"
+    source.write_bytes(b"payload")
+    target = tmp_path / "target.zip"
+    if existing:
+        with zipfile.ZipFile(target, "w") as archive:
+            archive.writestr("original.txt", "original")
+    before = target.read_bytes() if existing else None
+
+    rc = _run_backend(archive_backend_driver, "--cancel-create", [target, source])
+
+    assert rc < 0
+    assert target.exists() == existing
+    if existing:
+        assert target.read_bytes() == before
+    assert not list(tmp_path.glob(".ytnova-*"))
+
+
+def test_new_archive_does_not_replace_target_created_during_write(
+    archive_backend_driver, tmp_path
+):
+    source = tmp_path / "source.txt"
+    source.write_bytes(b"payload")
+    target = tmp_path / "target.zip"
+
+    rc = _run_backend(archive_backend_driver, "--publish-race", [target, source])
+
+    assert rc == ARCHIVE_DESTINATION_CHANGED
+    assert target.read_bytes() == b"other writer"
+    assert not list(tmp_path.glob(".ytnova-*"))
+
+
+def test_archive_overwrite_stops_when_another_writer_updates_target(
+    archive_backend_driver, tmp_path
+):
+    source = tmp_path / "source.txt"
+    source.write_bytes(b"payload")
+    target = tmp_path / "target.zip"
+    target.write_bytes(b"original")
+
+    rc = _run_backend(archive_backend_driver, "--overwrite-race", [target, source])
+
+    assert rc == ARCHIVE_DESTINATION_CHANGED
+    assert target.read_bytes() == b"originalother writer"
+    assert not list(tmp_path.glob(".ytnova-*"))
 
 
 def test_archive_add_tree_reports_progress_during_single_entry_rewrite(

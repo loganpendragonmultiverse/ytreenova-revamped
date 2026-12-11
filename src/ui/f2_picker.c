@@ -373,8 +373,10 @@ static BOOL F2ExpandCurrentDir(ViewContext *ctx, const YtreeNovaPanel *panel,
     return FALSE;
 
   if (!selected->not_scanned && selected->sub_tree != NULL)
-    return F2PositionAtDir(panel, target_vol, selected->sub_tree, win_height,
-                           disp_begin_pos, cursor_pos);
+    return F2PositionAtDir(
+        panel, target_vol,
+        DirTreeFirstVisibleChild(ctx, panel, selected),
+        win_height, disp_begin_pos, cursor_pos);
 
   if (!selected->unlogged_flag &&
       (selected->sub_tree != NULL || selected->file != NULL)) {
@@ -559,7 +561,7 @@ static void F2RedrawMainWindows(ViewContext *ctx) {
     UpdateStatsPanel(ctx, GetSelectedDirEntry(ctx, ctx->active->vol),
                      &ctx->active->vol->vol_stats);
   }
-  DisplayAvailBytes(ctx, &ctx->active->vol->vol_stats);
+
 }
 
 static BOOL F2CycleVolume(ViewContext *ctx, YtreeNovaPanel *panel, int direction,
@@ -723,6 +725,7 @@ static BOOL F2HandleLog(ViewContext *ctx, YtreeNovaPanel *panel,
                         F2PickerLoopState *state, YtreeNovaAction *action) {
   char new_log_path[PATH_LENGTH + 1];
   int dummy;
+  LogScanMethod method;
 
   if (ctx == NULL || panel == NULL || state == NULL || state->target_vol == NULL ||
       action == NULL)
@@ -748,7 +751,8 @@ static BOOL F2HandleLog(ViewContext *ctx, YtreeNovaPanel *panel,
     (void)snprintf(new_log_path, sizeof(new_log_path), "%s", ".");
   }
 
-  if (!GetNewLogPath(ctx, panel, new_log_path) && LogDisk(ctx, panel, new_log_path) == 0) {
+  if (GetNewLogPath(ctx, panel, new_log_path, &method) == 0 &&
+      LogDiskWithMethod(ctx, panel, new_log_path, method) == 0) {
     ClearHelp(ctx);
     state->target_vol = ctx->active->vol;
     state->disp_begin_pos = panel->disp_begin_pos;
@@ -939,7 +943,6 @@ int KeyF2Get(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
       DisplayTree(ctx, ctx->active->vol, ctx->ctx_dir_window,
                   panel->disp_begin_pos,
                   panel->disp_begin_pos + panel->cursor_pos, TRUE);
-      DisplayDiskStatistic(ctx, &ctx->active->vol->vol_stats);
       UpdateStatsPanel(ctx, GetSelectedDirEntry(ctx, ctx->active->vol),
                        &ctx->active->vol->vol_stats);
     }
@@ -947,7 +950,7 @@ int KeyF2Get(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
     DisplayFileWindow(ctx, ctx->active,
                       GetSelectedDirEntry(ctx, ctx->active->vol));
     RefreshWindow(ctx->ctx_file_window);
-    DisplayAvailBytes(ctx, &ctx->active->vol->vol_stats);
+
   }
 
   if (panel->vol == state.target_vol && selected_index >= 0) {

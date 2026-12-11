@@ -23,33 +23,144 @@
 
 static int Move(ViewContext *ctx, char *to_path, char *from_path);
 
-int MoveFile(ViewContext *ctx, FileEntry *fe_ptr, const char *to_file,
-             DirEntry *dest_dir_entry, const char *to_dir_path,
-             FileEntry **new_fe_ptr, int *dir_create_mode, int *overwrite_mode,
-             ConflictCallback cb, ChoiceCallback choice_cb) {
-  DirEntry *de_ptr;
+static int MoveCopyThenDelete(ViewContext *ctx, Statistic *source_stats,
+                              FileEntry *source, const CopyRequest *request,
+                              FileEntry **new_fe_ptr, BOOL *source_removed) {
+  CopyOutcome outcome = CopyFileDetailed(ctx, source_stats, source, request);
+  int force_delete = 1;
+
+  if (outcome == COPY_SKIPPED)
+    return 0;
+  if (outcome != COPY_APPLIED)
+    return -1;
+  if (DeleteFile(ctx, source, &force_delete, source_stats,
+                 request->choice_cb) != 0)
+    return -1;
+
+  *new_fe_ptr = NULL;
+  *source_removed = TRUE;
+  return 0;
+}
+
+static int MoveLogDestination(ViewContext *ctx, const char *to_path,
+                               const char *to_file, DirEntry *dest_dir_entry,
+                               Statistic *target_stats_ptr,
+                               const Statistic *source_stats,
+                               FileEntry **new_fe_ptr) {
   long long file_size;
+  FileEntry *fen_ptr;
+  struct stat stat_struct;
+
+  if (STAT_(to_path, &stat_struct)) {
+    /* ERROR_MSG( "Stat Failed*ABORT" ); */
+    exit(1);
+  }
+
+  file_size = stat_struct.st_size;
+
+  /* Update Total Stats for TARGET volume */
+  if (!AppStateCommitDirEntryTotalPayload(
+          dest_dir_entry, dest_dir_entry->total_files + 1,
+          dest_dir_entry->total_bytes + file_size)) {
+    return -1;
+  }
+
+  if (target_stats_ptr) {
+    target_stats_ptr->disk_total_bytes += file_size;
+    target_stats_ptr->disk_total_files++;
+  }
+
+  /* Create File Entry manually */
+  /* FIX: Added +1 to allocation for null terminator */
+  fen_ptr = (FileEntry *)xmalloc(sizeof(FileEntry) + strlen(to_file) + 1);
+
+  {
+    size_t name_capacity = strlen(to_file) + 1;
+    int written_name = snprintf(fen_ptr->name, name_capacity, "%s", to_file);
+    if (written_name < 0 || (size_t)written_name >= name_capacity) {
+      free(fen_ptr);
+      return -1;
+    }
+  }
+
+  (void)memcpy(&fen_ptr->stat_struct, &stat_struct, sizeof(stat_struct));
+
+  fen_ptr->dir_entry = dest_dir_entry;
+  fen_ptr->tagged = FALSE;
+  fen_ptr->matching =
+      Match(fen_ptr, target_stats_ptr ? target_stats_ptr : source_stats);
+
+  /* Update Matching Stats for TARGET volume */
+  if (fen_ptr->matching) {
+    if (!AppStateCommitDirEntryMatchingPayload(
+            dest_dir_entry, dest_dir_entry->matching_files + 1,
+            dest_dir_entry->matching_bytes + file_size)) {
+      free(fen_ptr);
+      return -1;
+    }
+    if (target_stats_ptr) {
+      target_stats_ptr->disk_matching_bytes += file_size;
+      target_stats_ptr->disk_matching_files++;
+    }
+  }
+
+  /* Link into list (Head) */
+  fen_ptr->next = dest_dir_entry->file;
+  fen_ptr->prev = NULL;
+  if (dest_dir_entry->file)
+    dest_dir_entry->file->prev = fen_ptr;
+  dest_dir_entry->file = fen_ptr;
+  *new_fe_ptr = fen_ptr;
+
+  /* Force refresh if we modified the tree structure or contents */
+  /* refresh_dirwindow = TRUE; */
+  return 0;
+}
+
+static Statistic *MoveResolveTargetStats(ViewContext *ctx, const char *path,
+                                          Statistic *source_stats) {
+  struct Volume *volume = Volume_GetByPath(ctx, path);
+
+  if (volume)
+    return &volume->vol_stats;
+  if (source_stats->tree &&
+      strncmp(source_stats->tree->name, path, strlen(source_stats->tree->name)) == 0)
+    return source_stats;
+  return NULL;
+}
+
+static int MoveFileDetailed(ViewContext *ctx, FileEntry *fe_ptr,
+                            const CopyRequest *request,
+                            FileEntry **new_fe_ptr, BOOL *source_removed) {
+  const char *to_file = request->to_file;
+  DirEntry *dest_dir_entry = request->dest_dir_entry;
+  const char *to_dir_path = request->to_dir_path;
+  int *dir_create_mode = request->dir_create_mode;
+  int *overwrite_mode = request->overwrite_mode;
+  ConflictCallback cb = request->conflict_cb;
+  ChoiceCallback choice_cb = request->choice_cb;
+  DirEntry *de_ptr;
   char from_path[PATH_LENGTH + 1];
   char to_path[PATH_LENGTH + 1];
   FileEntry *dest_file_entry;
-  FileEntry *fen_ptr;
-  struct stat stat_struct;
   int result;
-  /* New variables for EnsureDirectoryExists */
   char abs_path[PATH_LENGTH + 1];
   char from_dir[PATH_LENGTH + 1];
   int force = 1; /* Force delete for overwrite */
-  int conflict_res;
+  int conflict_res = CONFLICT_OVERWRITE;
   int written;
+  char alternate_name[PATH_LENGTH + 1];
+  DiskConflictOptions conflict_options = {to_path, alternate_name,
+                                          overwrite_mode, cb, GENERATED_MOVE};
 
   /* Context-Aware Variables */
-  struct Volume *target_vol = NULL;
   DirEntry *target_tree = NULL;
   Statistic *target_stats_ptr = NULL;
-  const Statistic *s = &ctx->active->vol->vol_stats;
+  Statistic *s = &ctx->active->vol->vol_stats;
 
   result = -1;
-  *new_fe_ptr = NULL;
+  *new_fe_ptr = fe_ptr;
+  *source_removed = FALSE;
   de_ptr = fe_ptr->dir_entry;
 
   (void)GetPath(de_ptr, from_dir); /* Get clean source directory path */
@@ -73,51 +184,31 @@ int MoveFile(ViewContext *ctx, FileEntry *fe_ptr, const char *to_file,
     }
   }
 
-  /* Identify Target Volume */
-  target_vol = Volume_GetByPath(ctx, to_path);
-  if (target_vol) {
-    target_tree = target_vol->vol_stats.tree;
-    target_stats_ptr = &target_vol->vol_stats;
-  } else {
-    /* Fallback to current if path matches current tree prefix, else NULL
-     * (external) */
-    if (strncmp(s->tree->name, to_path, strlen(s->tree->name)) == 0) {
-      target_tree = s->tree;
-      target_stats_ptr = s;
-    } else {
-      target_tree = NULL;
-      target_stats_ptr = NULL;
-    }
-  }
+  target_stats_ptr = MoveResolveTargetStats(ctx, to_path, s);
+  target_tree = target_stats_ptr ? target_stats_ptr->tree : NULL;
 
+  TransferArchiveDestination archive_target;
+  int archive_destination = TransferResolveArchiveDestination(
+      to_path, target_stats_ptr, &archive_target);
+  if (archive_destination < 0) {
+    MESSAGE(ctx, "Cannot inspect archive destination");
+    return -1;
+  }
   if ((s->log_mode != DISK_MODE && s->log_mode != USER_MODE) ||
-      (target_stats_ptr && target_stats_ptr->log_mode == ARCHIVE_MODE)) {
-    int force_delete = 1;
-    int copy_result;
+      archive_destination == TRANSFER_DESTINATION_ARCHIVE) {
     int copy_dir_create_mode = dir_create_mode ? *dir_create_mode : 0;
     int copy_overwrite_mode = overwrite_mode ? *overwrite_mode : 0;
-
-    copy_result = CopyFile(ctx, (Statistic *)s, fe_ptr, (char *)to_file,
-                           dest_dir_entry, (char *)to_dir_path, FALSE,
+    CopyRequest copy_request = {to_file, dest_dir_entry, to_dir_path, FALSE,
                            &copy_dir_create_mode, &copy_overwrite_mode, cb,
-                           choice_cb);
-    if (dir_create_mode) {
+                           choice_cb};
+
+    result = MoveCopyThenDelete(ctx, s, fe_ptr, &copy_request,
+                                new_fe_ptr, source_removed);
+    if (dir_create_mode)
       *dir_create_mode = copy_dir_create_mode;
-    }
-    if (overwrite_mode) {
+    if (overwrite_mode)
       *overwrite_mode = copy_overwrite_mode;
-    }
-    if (copy_result != 0) {
-      return -1;
-    }
-
-    if (DeleteFile(ctx, fe_ptr, &force_delete, (Statistic *)s, choice_cb) !=
-        0) {
-      return -1;
-    }
-
-    *new_fe_ptr = NULL;
-    return 0;
+    return result;
   }
 
   /* Ensure the destination directory exists */
@@ -162,7 +253,7 @@ int MoveFile(ViewContext *ctx, FileEntry *fe_ptr, const char *to_file,
       /* file exists */
       /*-------------*/
       if (!(overwrite_mode && *overwrite_mode == CONFLICT_ALL) && cb) {
-        conflict_res = cb(ctx, from_path, to_path, overwrite_mode);
+        conflict_res = ResolveDiskTransferConflict(ctx, s, fe_ptr, &conflict_options);
         if (conflict_res == CONFLICT_ABORT) {
           result = -1;
           ESCAPE;
@@ -173,7 +264,8 @@ int MoveFile(ViewContext *ctx, FileEntry *fe_ptr, const char *to_file,
         }
       }
 
-      (void)DeleteFile(
+      if (conflict_res != CONFLICT_GENERATED)
+        (void)DeleteFile(
           ctx, dest_file_entry,
           (overwrite_mode && (*overwrite_mode == 1 || *overwrite_mode == 2))
               ? &force
@@ -186,7 +278,7 @@ int MoveFile(ViewContext *ctx, FileEntry *fe_ptr, const char *to_file,
       close(existing_fd);
 
       if (!(overwrite_mode && *overwrite_mode == CONFLICT_ALL) && cb) {
-        conflict_res = cb(ctx, from_path, to_path, overwrite_mode);
+        conflict_res = ResolveDiskTransferConflict(ctx, s, fe_ptr, &conflict_options);
         if (conflict_res == CONFLICT_ABORT) {
           result = -1;
           ESCAPE;
@@ -197,7 +289,7 @@ int MoveFile(ViewContext *ctx, FileEntry *fe_ptr, const char *to_file,
         }
       }
 
-      if (unlink(to_path)) {
+      if (conflict_res != CONFLICT_GENERATED && unlink(to_path)) {
         /* MESSAGE( "Can't unlink*\"%s\"*%s", to_path, strerror(errno) ); */
         ESCAPE;
       }
@@ -206,7 +298,7 @@ int MoveFile(ViewContext *ctx, FileEntry *fe_ptr, const char *to_file,
     }
   }
 
-  if (!Move(ctx, to_path, from_path)) {
+  if (conflict_res == CONFLICT_GENERATED || !Move(ctx, to_path, from_path)) {
     /* File moved */
     /*-----------*/
 
@@ -214,72 +306,15 @@ int MoveFile(ViewContext *ctx, FileEntry *fe_ptr, const char *to_file,
     /*---------------------------*/
 
     (void)RemoveFile(ctx, fe_ptr, s);
+    *new_fe_ptr = NULL;
+    *source_removed = TRUE;
 
-    if (dest_dir_entry) {
-      if (STAT_(to_path, &stat_struct)) {
-        /* ERROR_MSG( "Stat Failed*ABORT" ); */
-        exit(1);
-      }
-
-      file_size = stat_struct.st_size;
-
-      /* Update Total Stats for TARGET volume */
-      if (!AppStateCommitDirEntryTotalPayload(
-              dest_dir_entry, dest_dir_entry->total_files + 1,
-              dest_dir_entry->total_bytes + file_size)) {
-        ESCAPE;
-      }
-
-      if (target_stats_ptr) {
-        target_stats_ptr->disk_total_bytes += file_size;
-        target_stats_ptr->disk_total_files++;
-      }
-
-      /* Create File Entry manually */
-      /* FIX: Added +1 to allocation for null terminator */
-      fen_ptr = (FileEntry *)xmalloc(sizeof(FileEntry) + strlen(to_file) + 1);
-
-      {
-        size_t name_capacity = strlen(to_file) + 1;
-        int written_name = snprintf(fen_ptr->name, name_capacity, "%s", to_file);
-        if (written_name < 0 || (size_t)written_name >= name_capacity) {
-          free(fen_ptr);
-          ESCAPE;
-        }
-      }
-
-      (void)memcpy(&fen_ptr->stat_struct, &stat_struct, sizeof(stat_struct));
-
-      fen_ptr->dir_entry = dest_dir_entry;
-      fen_ptr->tagged = FALSE;
-      fen_ptr->matching =
-          Match(fen_ptr, target_stats_ptr ? target_stats_ptr : s);
-
-      /* Update Matching Stats for TARGET volume */
-      if (fen_ptr->matching) {
-        if (!AppStateCommitDirEntryMatchingPayload(
-                dest_dir_entry, dest_dir_entry->matching_files + 1,
-                dest_dir_entry->matching_bytes + file_size)) {
-          free(fen_ptr);
-          ESCAPE;
-        }
-        if (target_stats_ptr) {
-          target_stats_ptr->disk_matching_bytes += file_size;
-          target_stats_ptr->disk_matching_files++;
-        }
-      }
-
-      /* Link into list (Head) */
-      fen_ptr->next = dest_dir_entry->file;
-      fen_ptr->prev = NULL;
-      if (dest_dir_entry->file)
-        dest_dir_entry->file->prev = fen_ptr;
-      dest_dir_entry->file = fen_ptr;
-      *new_fe_ptr = fen_ptr;
-
-      /* Force refresh if we modified the tree structure or contents */
-      /* refresh_dirwindow = TRUE; */
-    }
+    if (dest_dir_entry &&
+        MoveLogDestination(ctx, to_path,
+                            conflict_res == CONFLICT_GENERATED ? alternate_name : to_file,
+                            dest_dir_entry,
+                            target_stats_ptr, s, new_fe_ptr) != 0)
+      ESCAPE;
 
     (void)GetAvailBytes(&s->disk_space, s);
 
@@ -289,6 +324,17 @@ int MoveFile(ViewContext *ctx, FileEntry *fe_ptr, const char *to_file,
 FNC_XIT:
 
   return (result);
+}
+
+int MoveFile(ViewContext *ctx, FileEntry *fe_ptr, const char *to_file,
+             DirEntry *dest_dir_entry, const char *to_dir_path,
+             FileEntry **new_fe_ptr, int *dir_create_mode, int *overwrite_mode,
+             ConflictCallback cb, ChoiceCallback choice_cb) {
+  CopyRequest request = {to_file, dest_dir_entry, to_dir_path, FALSE,
+                         dir_create_mode, overwrite_mode, cb, choice_cb};
+  BOOL source_removed;
+
+  return MoveFileDetailed(ctx, fe_ptr, &request, new_fe_ptr, &source_removed);
 }
 
 static int Move(ViewContext *ctx, char *to_path, char *from_path) {
@@ -331,6 +377,8 @@ int MoveTaggedFiles(ViewContext *ctx, FileEntry *fe_ptr,
   int result = -1;
   char new_name[PATH_LENGTH + 1];
 
+  walking_package->new_fe_ptr = fe_ptr;
+
   if (BuildFilename(fe_ptr->name, walking_package->function_data.mv.to_file,
                     new_name) == 0)
 
@@ -352,9 +400,15 @@ int MoveTaggedFiles(ViewContext *ctx, FileEntry *fe_ptr,
       ConflictCallback cb =
           (ConflictCallback)walking_package->function_data.mv.conflict_cb;
 
-      result =
-          MoveFile(ctx, fe_ptr, new_name, dest_dir_entry, to_path, &new_fe_ptr,
-                   dir_create_mode, overwrite_mode, cb, choice_cb);
+      CopyRequest request = {new_name, dest_dir_entry, to_path, FALSE,
+                             dir_create_mode, overwrite_mode, cb, choice_cb};
+      BOOL source_removed;
+
+      result = MoveFileDetailed(ctx, fe_ptr, &request, &new_fe_ptr,
+                                &source_removed);
+      /* Destination entries belong to their directory, not the source view. */
+      if (source_removed)
+        walking_package->new_fe_ptr = NULL;
     }
   }
 

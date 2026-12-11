@@ -10,6 +10,7 @@
 
 #include "ytnova_appstate_render.h"
 #include "ytnova_cmd.h"
+#include "ytnova_fs.h"
 #include "ytnova_ui.h"
 #include <ctype.h>  /* For isalnum */
 #include <stdlib.h> /* For getenv */
@@ -140,6 +141,8 @@ static int normalize_prompt_escape_key(WINDOW *win, int ch) {
 static const UICommandStripCommand read_string_path_hint_commands[] = {
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "browse"), "F2", NULL,
      "prompt.hints"},
+    {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "complete"), "Tab", NULL,
+     "prompt.hints"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "history"), "Up", NULL,
      "prompt.hints"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "OK"), "Enter", NULL,
@@ -178,7 +181,9 @@ typedef struct {
   BOOL restore_insert_flag;
   BOOL saved_insert_flag;
   BOOL insert_flag;
+  BOOL replace_prefill_on_type;
   BOOL accept_special_term;
+  BOOL browse_file_parent;
   BOOL mode_octal_entry;
   char mode_octal_input[5];
   int mode_octal_len;
@@ -220,8 +225,9 @@ static void PromptSessionResolveHints(
   if (hints_override != NULL && hints_override_count > 0) {
     session->hints = hints_override;
     session->hint_count = hints_override_count;
-  } else if (session->history_type == HST_LOG ||
-             session->history_type == HST_PATH) {
+  } else if (session->browse_file_parent || session->history_type == HST_LOG ||
+             session->history_type == HST_PATH ||
+             session->history_type == HST_SYNC_DESTINATION) {
     session->hints = read_string_path_hint_commands;
     session->hint_count = sizeof(read_string_path_hint_commands) /
                           sizeof(read_string_path_hint_commands[0]);
@@ -470,6 +476,67 @@ static BOOL PromptSessionHandleDeletionKey(PromptSession *session) {
   }
 }
 
+static BOOL CommandCompletionNeedsQuotes(const char *path) {
+  for (const unsigned char *byte = (const unsigned char *)path; *byte; ++byte) {
+    if (!isalnum(*byte) && !strchr("/._-+@", *byte))
+      return TRUE;
+  }
+  return FALSE;
+}
+
+static BOOL PromptSessionApplyCommandMatch(PromptSession *session,
+                                           size_t start, size_t end,
+                                           const char *typed, const char *match) {
+  char quoted[COMMAND_LINE_LENGTH + 1];
+  const char *replacement = match;
+  size_t suffix = strlen(session->buffer + end);
+  size_t size;
+
+  /* Template expansion runs before the shell and must not see placeholders
+   * accidentally introduced by completing a literal filesystem name. */
+  if (strstr(match, "{}") || strstr(match, "%s") ||
+      strpbrk(match, "\r\n\t\033"))
+    return FALSE;
+  if (CommandCompletionNeedsQuotes(match)) {
+    if (!Path_ShellQuote(match, quoted, sizeof(quoted)))
+      return FALSE;
+    replacement = quoted;
+  }
+  size = strlen(replacement);
+  if (start + size + suffix >= (size_t)session->max_len)
+    return FALSE;
+  memmove(session->buffer + start + size, session->buffer + end, suffix + 1);
+  memcpy(session->buffer + start, replacement, size);
+  session->p += StrVisualLength(replacement) - StrVisualLength(typed);
+  return TRUE;
+}
+
+static void PromptSessionCompleteCommandArgument(PromptSession *session) {
+  char token[PATH_LENGTH + 1];
+  size_t cursor = VisualPositionToBytePosition(session->buffer, session->p);
+  size_t start = cursor;
+  size_t end = cursor;
+  char *match;
+
+  /* Leave shell syntax intact. Whole-field path completion cannot parse it. */
+  if (strpbrk(session->buffer, "\\'\"`$|&;<>#()"))
+    return;
+  while (start > 0 && !isspace((unsigned char)session->buffer[start - 1]))
+    --start;
+  if (cursor == start || cursor - start > PATH_LENGTH ||
+      session->buffer[start] == '-')
+    return;
+  while (session->buffer[end] && !isspace((unsigned char)session->buffer[end]))
+    ++end;
+
+  memcpy(token, session->buffer + start, cursor - start);
+  token[cursor - start] = '\0';
+  match = GetMatches(session->ctx, token, FALSE);
+  if (match && !PromptSessionApplyCommandMatch(session, start, end, token, match))
+    UI_Beep(session->ctx, FALSE);
+  free(match);
+}
+
 static BOOL PromptSessionHandleHistoryKey(PromptSession *session) {
   switch (session->ch) {
   case 'P' & 0x1F:
@@ -491,8 +558,13 @@ static BOOL PromptSessionHandleHistoryKey(PromptSession *session) {
       session->accept_special_term = TRUE;
       return TRUE;
     }
+    if (session->history_type == HST_EXEC || session->history_type == HST_PIPE) {
+      PromptSessionCompleteCommandArgument(session);
+      return TRUE;
+    }
     {
-      char *match = GetMatches(session->ctx, session->buffer);
+      char *match = GetMatches(session->ctx, session->buffer,
+                               session->history_type == HST_LOG);
 
       if (match) {
         strncpy(session->buffer, match, session->max_len - 1);
@@ -521,16 +593,29 @@ static BOOL PromptSessionHandleActionKey(PromptSession *session) {
     return TRUE;
 
   case KEY_F(2):
+  case KEY_F(3):
+    if ((session->ch == KEY_F(3)) != (session->history_type == HST_LOG))
+      return FALSE;
+    /* fall through to browse */
 #endif
   case 'F' & 0x1f:
-    if (session->history_type == HST_LOG || session->history_type == HST_PATH) {
+    if (session->browse_file_parent || session->history_type == HST_LOG ||
+        session->history_type == HST_PATH ||
+             session->history_type == HST_SYNC_DESTINATION) {
       char path[PATH_LENGTH + 1];
 
       if (KeyF2Get(session->ctx, session->panel, path) == 0) {
         if (*path) {
+          size_t length = strlen(path);
+          if (session->browse_file_parent && length < sizeof(path) - 1 &&
+              path[length - 1] != FILE_SEPARATOR_CHAR) {
+            path[length++] = FILE_SEPARATOR_CHAR;
+            path[length] = '\0';
+          }
           strncpy(session->buffer, path, session->max_len - 1);
           session->buffer[session->max_len - 1] = '\0';
           session->p = StrVisualLength(session->buffer);
+          session->replace_prefill_on_type = FALSE;
         }
       }
       PromptSessionRefreshBackground(session);
@@ -565,6 +650,12 @@ static BOOL PromptSessionHandlePrintableKey(PromptSession *session) {
 
   if (ch < ' ' || ch > '~')
     return FALSE;
+
+  if (session->replace_prefill_on_type) {
+    session->buffer[0] = '\0';
+    session->p = 0;
+    session->replace_prefill_on_type = FALSE;
+  }
 
   if (session->date_overwrite_edit) {
     if (!is_date_literal_char(ch)) {
@@ -671,12 +762,15 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
   session.overwrite_edit = (session.mode_edit || session.date_overwrite_edit);
   session.saved_insert_flag = insert_flag;
   session.insert_flag = insert_flag;
+  session.replace_prefill_on_type = history_type == HST_FILTER ||
+                                    (options && options->replace_prefill_on_type);
   session.mode_type = '-';
   if (options != NULL) {
     session.help_callback = options->help_callback;
     session.help_data = options->help_data;
     session.action_handler = options->action_handler;
     session.action_data = options->action_data;
+    session.browse_file_parent = options->browse_file_parent;
   }
 
   PromptSessionPrepareInitialState(&session);
@@ -779,8 +873,14 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
 
     if (PromptSessionHandleNavigationKey(&session) ||
         PromptSessionHandleDeletionKey(&session) ||
-        PromptSessionHandleHistoryKey(&session) ||
-        PromptSessionHandleActionKey(&session) ||
+        PromptSessionHandleHistoryKey(&session)) {
+      session.replace_prefill_on_type = FALSE;
+      if (session.accept_special_term)
+        break;
+      continue;
+    }
+
+    if (PromptSessionHandleActionKey(&session) ||
         PromptSessionHandlePromptAction(&session) ||
         PromptSessionHandlePrintableKey(&session)) {
       if (session.accept_special_term)
@@ -801,7 +901,8 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
     UI_Dialog_Close(ctx, win);
   }
 
-  if (session.ch == CR && buffer[0] != '\0') {
+  if (session.ch == CR && buffer[0] != '\0' &&
+      (options == NULL || !options->suppress_history_record)) {
     InsHistory(ctx, buffer, history_type);
   }
 
@@ -814,6 +915,73 @@ int UI_ReadString(ViewContext *ctx, YtreeNovaPanel *panel, const char *prompt,
                   char *buffer, int max_len, int history_type) {
   return UI_ReadStringInternal(ctx, panel, prompt, buffer, max_len,
                                history_type, NULL);
+}
+
+typedef struct {
+  char label[64];
+  LogScanMethod method;
+} LogPathPrompt;
+
+static void UpdateLogPathLabel(LogPathPrompt *state) {
+  const char *method = state->method == LOG_SCAN_ROOT_ONLY ? _("Root only")
+                                                           : _("Profile");
+  (void)snprintf(state->label, sizeof(state->label), "%s [%s]", _("Log Path:"),
+                 method);
+}
+
+static BOOL HandleLogPathMethodKey(ViewContext *ctx, YtreeNovaPanel *panel,
+                                    int ch, const char *buffer, int max_len,
+                                    int *cursor_pos, void *action_data) {
+  LogPathPrompt *state = action_data;
+
+  (void)ctx;
+  (void)panel;
+  (void)buffer;
+  (void)max_len;
+  (void)cursor_pos;
+  if (ch != KEY_F(2))
+    return FALSE;
+  state->method = state->method == LOG_SCAN_PROFILE ? LOG_SCAN_ROOT_ONLY
+                                                   : LOG_SCAN_PROFILE;
+  UpdateLogPathLabel(state);
+  return TRUE;
+}
+
+int UI_ReadLogPath(ViewContext *ctx, YtreeNovaPanel *panel, char *buffer,
+                   int max_len, LogScanMethod *method) {
+  static const UICommandStripCommand hints[] = {
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "method"), "F2", NULL,
+       "prompt.hints"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "browse"), "F3", NULL,
+       "prompt.hints"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "complete"), "Tab", NULL,
+       "prompt.hints"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "history"), "Up", NULL,
+       "prompt.hints"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "OK"), "Enter", NULL,
+       "prompt.hints"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "cancel"), "Esc", NULL,
+       "prompt.hints"}};
+  static const char help_context[] = "prompt.log-path";
+  LogPathPrompt state = {.method = LOG_SCAN_PROFILE};
+  const UIPromptOptions options = {
+      .hints_override = hints,
+      .hints_override_count = sizeof(hints) / sizeof(hints[0]),
+      .help_callback = UI_ShowGeneratedContextHelpCallback,
+      .help_data = (void *)help_context,
+      .action_handler = HandleLogPathMethodKey,
+      .action_data = &state,
+  };
+  int term;
+
+  if (!method)
+    return ESC;
+  UpdateLogPathLabel(&state);
+  term = UI_ReadStringWithPromptOptions(ctx, panel, state.label, buffer, max_len,
+                                        HST_LOG, &options);
+  if (term == CR)
+    *method = state.method;
+  return term;
 }
 
 int UI_ReadStringWithPromptOptions(

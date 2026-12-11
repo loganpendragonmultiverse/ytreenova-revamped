@@ -2,6 +2,69 @@ import pexpect
 import pyte
 import time
 import os
+import re
+
+
+def _frame_marker(token):
+    if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", token):
+        raise ValueError("frame token must contain 1..64 ASCII letters, digits, _ or -")
+    return "\x1b]777;ytnova-frame=" + token + "\x07"
+
+
+class FrameCaptureOverflow(RuntimeError):
+    """Observed flushes exceeded the configured retained-frame bound."""
+
+
+class CommittedFrameCapture:
+    """Strip private flush markers and retain only completed screen snapshots."""
+
+    def __init__(self, stream, screen, token, limit=256):
+        if not isinstance(limit, int) or limit < 1:
+            raise ValueError("frame limit must be a positive integer")
+        self._marker = _frame_marker(token)
+        self._stream = stream
+        self._screen = screen
+        self._limit = limit
+        self._pending = ""
+        self._frames = []
+        self.overflowed = False
+
+    @property
+    def frames(self):
+        return tuple(self._frames)
+
+    @property
+    def pending_marker_prefix(self):
+        return self._pending
+
+    def clear_frames(self):
+        if self.overflowed:
+            raise FrameCaptureOverflow(f"committed frame limit {self._limit} exceeded")
+        self._frames.clear()
+
+    def feed(self, data):
+        if self.overflowed:
+            raise FrameCaptureOverflow(f"committed frame limit {self._limit} exceeded")
+        remaining = self._pending + data
+        self._pending = ""
+        boundary = remaining.find(self._marker)
+        while boundary >= 0:
+            self._stream.feed(remaining[:boundary])
+            if len(self._frames) == self._limit:
+                self.overflowed = True
+                raise FrameCaptureOverflow(f"committed frame limit {self._limit} exceeded")
+            self._frames.append(tuple(str(line) for line in self._screen.display))
+            remaining = remaining[boundary + len(self._marker):]
+            boundary = remaining.find(self._marker)
+        suffix_length = min(len(remaining), len(self._marker) - 1)
+        while suffix_length and not remaining.endswith(self._marker[:suffix_length]):
+            suffix_length -= 1
+        if suffix_length:
+            self._stream.feed(remaining[:-suffix_length])
+            self._pending = remaining[-suffix_length:]
+        else:
+            self._stream.feed(remaining)
+
 
 class YtreeNovaTUI:
     def __init__(
@@ -12,7 +75,13 @@ class YtreeNovaTUI:
         args=None,
         dimensions=(36, 120),
         keyboard_protocol="enhanced",
+        frame_token=None,
+        frame_limit=256,
     ):
+        if frame_token is not None:
+            _frame_marker(frame_token)
+            if not isinstance(frame_limit, int) or frame_limit < 1:
+                raise ValueError("frame limit must be a positive integer")
         self.time_scale = self._read_time_scale()
         rows, cols = dimensions
         env = {
@@ -32,6 +101,9 @@ class YtreeNovaTUI:
         ):
             env["ASAN_OPTIONS"] += ":verify_asan_link_order=0"
         
+        if frame_token is not None:
+            env["YTNOVA_TEST_FRAME_TOKEN"] = frame_token
+
         # Launch ytnova in a headless PTY with specific dimensions
         self.child = pexpect.spawn(
             executable,
@@ -51,12 +123,20 @@ class YtreeNovaTUI:
         # Initialize an in-memory terminal screen using pyte
         self.screen = pyte.Screen(cols, rows)
         self.stream = pyte.Stream(self.screen)
+        self._frame_capture = (
+            CommittedFrameCapture(self.stream, self.screen, frame_token, frame_limit)
+            if frame_token is not None else None
+        )
         
         self.last_wait_diagnostic = None
 
         # Do not mistake the startup notice border for the completed tree paint.
-        if not self.wait_for_condition(self._startup_screen_ready, timeout=8.0):
-            self._read_output(timeout=2.0)
+        try:
+            if not self.wait_for_condition(self._startup_screen_ready, timeout=8.0):
+                self._read_output(timeout=2.0)
+        except Exception:
+            self.child.close(force=True)
+            raise
 
     @staticmethod
     def _startup_screen_ready(screen_lines):
@@ -89,11 +169,26 @@ class YtreeNovaTUI:
             read_timeout = self._scaled(timeout)
             while True:
                 data = self.child.read_nonblocking(size=4096, timeout=read_timeout)
-                self._respond_to_keyboard_probe(data)
-                self.stream.feed(data)
+                self._feed_terminal_output(data)
                 read_timeout = 0
         except (pexpect.TIMEOUT, pexpect.EOF):
             pass
+
+    def _feed_terminal_output(self, data):
+        self._respond_to_keyboard_probe(data)
+        if self._frame_capture is None:
+            self.stream.feed(data)
+        else:
+            self._frame_capture.feed(data)
+
+    @property
+    def committed_frames(self):
+        return self._frame_capture.frames if self._frame_capture is not None else ()
+
+    def clear_committed_frames(self):
+        self._read_output(timeout=0)
+        if self._frame_capture is not None:
+            self._frame_capture.clear_frames()
 
     def _respond_to_keyboard_probe(self, data):
         request = "\x1b[?u\x1b[c"
@@ -214,8 +309,7 @@ class YtreeNovaTUI:
         except pexpect.TIMEOUT:
             return False
         if self.child.before:
-            self._respond_to_keyboard_probe(self.child.before)
-            self.stream.feed(self.child.before)
+            self._feed_terminal_output(self.child.before)
         self._read_output(timeout=0)
         return True
 

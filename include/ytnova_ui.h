@@ -11,6 +11,7 @@
 #include "ytnova_defs.h"
 #include "ytnova_dialog.h"
 #include "ytnova_i18n.h"
+#include "ytnova_transfer.h"
 
 #ifdef WITH_UTF8
 /* In UTF-8 mode, let ncurses handle bytes directly. */
@@ -57,6 +58,7 @@ extern void InitAnimation(ViewContext *ctx);
 extern void StopAnimation(ViewContext *ctx);
 extern void DrawAnimationStep(ViewContext *ctx, WINDOW *win);
 extern void DrawSpinner(ViewContext *ctx);
+extern void ClearActivityIndicator(ViewContext *ctx);
 
 /* init.c */
 extern int Init(ViewContext *ctx, const char *configuration_file,
@@ -113,6 +115,7 @@ extern int KeyF2Get(ViewContext *ctx, YtreeNovaPanel *panel, char *path);
 extern int RefreshDirWindow(ViewContext *ctx, YtreeNovaPanel *p);
 extern int ScanSubTree(ViewContext *ctx, DirEntry *dir_entry, Statistic *s);
 extern void ToggleDotFiles(ViewContext *ctx, YtreeNovaPanel *p);
+extern BOOL UI_CreateLink(ViewContext *ctx, DirEntry *dir, const FileEntry *selected);
 extern BOOL HandleDirMakeFile(ViewContext *ctx, DirEntry *dir_entry);
 extern void HandleDirMakeDirectory(ViewContext *ctx, DirEntry *dir_entry,
                                    Statistic *s);
@@ -143,6 +146,11 @@ extern DirEntry *GetPanelDirEntry(YtreeNovaPanel *p);
 extern int GetPanelVisibleSelectionIndex(const YtreeNovaPanel *p);
 extern void BuildDirEntryList(ViewContext *ctx, struct Volume *vol,
                               int *index_ptr);
+extern BOOL DirTreeSortDescending(const ViewContext *ctx);
+extern DirEntry *DirTreeFirstSibling(DirEntry *first, BOOL descending);
+extern const DirEntry *DirTreeFirstVisibleChild(const ViewContext *ctx,
+                                                 const YtreeNovaPanel *panel,
+                                                 const DirEntry *parent);
 extern BOOL PanelDirIsVisible(const YtreeNovaPanel *panel, const DirEntry *dir_entry);
 extern int PanelFindNextVisibleDirIndex(const YtreeNovaPanel *panel, int start_idx,
                                         int direction);
@@ -160,6 +168,8 @@ extern void DirOps_ReloadPanelFileAnchorIfMissing(ViewContext *ctx,
                                                   DirEntry *dir_entry);
 extern DirEntry *RestorePanelFileSelection(ViewContext *ctx, DirEntry *dir_entry,
                                            YtreeNovaPanel *panel);
+extern PathList *PanelTags_ClonePaths(const YtreeNovaPanel *panel);
+extern void PanelTags_RestorePaths(YtreeNovaPanel *panel, const PathList *paths);
 extern void PanelTags_Clear(YtreeNovaPanel *panel);
 extern void PanelTags_Copy(YtreeNovaPanel *dst, const YtreeNovaPanel *src);
 extern void PanelTags_PruneUnderDir(YtreeNovaPanel *panel, DirEntry *dir_entry);
@@ -175,6 +185,11 @@ extern BOOL DirOps_SelectVisibleDirAndRefresh(ViewContext *ctx,
                                               DirEntry **dir_entry_ptr);
 extern DirEntry *DirOps_FindDirEntryByPath(const ViewContext *ctx,
                                            const char *dir_path);
+typedef enum { DIR_TRANSFER_COPY, DIR_TRANSFER_MOVE } DirTransferOperation;
+extern const char *DirOps_TransferFailure(const char *source,
+                                         const char *destination,
+                                         DirTransferOperation operation,
+                                         int command_status);
 extern DirEntry *DirOps_ResolveCopyMoveRefreshAnchor(ViewContext *ctx,
                                                      const char *src_path,
                                                      const char *dest_dir_path,
@@ -201,6 +216,8 @@ extern void SwitchToBigFileWindow(ViewContext *ctx);
 extern void SwitchToSmallFileWindow(ViewContext *ctx);
 extern void UnmapF2Window(ViewContext *ctx);
 extern void DisplayHeaderPath(ViewContext *ctx, const char *path);
+extern void UI_RenderClippedText(WINDOW *win, int y, int x, int width,
+                                 const char *text, int attr);
 extern void RenderInactivePanel(ViewContext *ctx, YtreeNovaPanel *panel);
 extern void RefreshView(ViewContext *ctx, DirEntry *dir_entry);
 extern void DisplayPreviewHelp(ViewContext *ctx);
@@ -214,7 +231,7 @@ extern int BuildUserFileEntry(FileEntry *fe_ptr, int filename_width,
                               int linkname_width, BOOL tagged, char *template,
                               int linelen, char *line);
 extern char *CTime(time_t f_time, char *buffer);
-extern char *CutFilename(char *dest, const char *src, unsigned int max_len);
+extern char *CutFilename(char *dest, size_t capacity, const char *src, int width);
 extern char *CutName(char *dest, const char *src, unsigned int max_len);
 extern char *CutPathname(char *dest, const char *src, unsigned int max_len);
 extern char *FormFilename(char *dest, char *src, unsigned int max_len);
@@ -275,6 +292,10 @@ typedef struct {
 typedef struct {
   const char *canonical_label;
   const char *display_label;
+  const char *command_context;
+  const char *action_id;
+  char key_text[COMMAND_PRESENTATION_SHOWN_LENGTH];
+  BOOL available;
 } UIHelpLabelOverride;
 typedef struct {
   const UICommandStripCommand *commands;
@@ -329,6 +350,8 @@ extern void UI_ClearStatusLineNotice(ViewContext *ctx);
 
 /* filewin.c / ctrl_file.c / ctrl_file_ops.c */
 extern void FreeFileEntryList(YtreeNovaPanel *panel);
+extern BOOL ReleaseExpandedDirectoryFiles(ViewContext *ctx, YtreeNovaPanel *panel,
+                                          DirEntry *entry);
 extern void InvalidateVolumePanels(ViewContext *ctx, const struct Volume *vol);
 extern void BuildFileEntryList(ViewContext *ctx, YtreeNovaPanel *panel);
 extern void DisplayFileWindow(ViewContext *ctx, YtreeNovaPanel *panel,
@@ -346,13 +369,13 @@ extern BOOL handle_file_window_misc_dispatch_action(
     YtreeNovaAction *loop_action_ptr, int *unput_char_ptr,
     const int *start_x_ptr,
     BOOL *need_dsp_help_ptr, BOOL *maybe_change_x_step_ptr, Statistic *s,
-    long *preview_line_offset_ptr,
+    const long *preview_line_offset_ptr,
     void (*update_preview)(ViewContext *, const DirEntry *));
 extern BOOL handle_file_window_preview_action(
     ViewContext *ctx, YtreeNovaAction action, DirEntry **dir_entry_ptr,
     YtreeNovaAction *loop_action_ptr, Statistic **stats_ptr,
     struct Volume **start_vol_ptr, BOOL *need_dsp_help_ptr,
-    long *preview_line_offset_ptr, int *saved_fixed_width_ptr,
+    const long *preview_line_offset_ptr, int *saved_fixed_width_ptr,
     void (*update_preview)(ViewContext *, const DirEntry *));
 extern BOOL handle_file_window_navigation_action(
     ViewContext *ctx, YtreeNovaAction action, DirEntry *dir_entry, int *start_x_ptr,
@@ -369,7 +392,7 @@ extern BOOL handle_file_window_volume_action(ViewContext *ctx,
                                              int *unput_char_ptr,
                                              BOOL *return_esc_ptr);
 extern BOOL handle_tag_file_action(ViewContext *ctx, int action,
-                                   DirEntry *dir_entry, int *unput_char_ptr,
+                                   DirEntry **dir_entry_ptr, int *unput_char_ptr,
                                    BOOL *need_dsp_help_ptr, int start_x,
                                    Statistic *s, BOOL *maybe_change_x_step_ptr);
 
@@ -395,12 +418,13 @@ extern void PrintFileEntry(ViewContext *ctx, YtreeNovaPanel *panel, int entry_no
                            WINDOW *win);
 
 /* fileinfo_band.c */
+extern BOOL FileInfoHandleWidthKey(ViewContext *ctx, YtreeNovaAction action, int key);
 extern int FileInfoActionSelection(YtreeNovaAction action);
 extern BOOL FileInfoHandleDirAction(ViewContext *ctx, YtreeNovaAction action,
-                                    DirEntry *dir_entry, const Statistic *s);
+                                    const DirEntry *dir_entry, const Statistic *s);
 extern BOOL FileInfoHandleFileAction(
     ViewContext *ctx, YtreeNovaAction action, DirEntry *dir_entry,
-    const Statistic *s, int start_x, long *preview_line_offset_ptr,
+    const Statistic *s, int start_x, const long *preview_line_offset_ptr,
     void (*update_preview)(ViewContext *, const DirEntry *));
 
 /* fileinfo_git.c */
@@ -414,6 +438,8 @@ extern void FileInfoGitDescribe(const YtreeNovaPanel *panel,
 /* key_engine.c */
 extern int Getch(ViewContext *ctx);
 extern void HitReturnToContinue(void);
+extern int InputChoiceWithDetail(ViewContext *ctx, const char *message,
+                                  const char *detail, const char *terms);
 extern int InputChoice(ViewContext *ctx, const char *msg, const char *term);
 extern int InputChoiceWithHelp(ViewContext *ctx, const char *msg,
                                const char *term,
@@ -424,8 +450,9 @@ extern int InputChoiceLiteral(ViewContext *ctx, const char *msg,
 extern int InputChoiceCommandStrip(ViewContext *ctx,
                                    const UICommandStripCommand *commands,
                                    size_t command_count, const char *term);
-extern int UI_AskConflict(ViewContext *ctx, const char *src_path,
-                          const char *dst_path, int *mode_flags);
+extern int UI_AskConflict(ViewContext *ctx,
+                           const TransferConflictRequest *request,
+                           int *mode_flags);
 
 /* input_line.c */
 typedef BOOL (*UIPromptActionHandler)(ViewContext *ctx, YtreeNovaPanel *panel,
@@ -440,10 +467,15 @@ typedef struct {
   void *action_data;
   BOOL suppress_final_refresh;
   BOOL cursor_at_start;
+  BOOL browse_file_parent;
+  BOOL replace_prefill_on_type;
+  BOOL suppress_history_record;
 } UIPromptOptions;
 extern int UI_ReadString(ViewContext *ctx, YtreeNovaPanel *panel,
                          const char *prompt, char *buffer, int max_len,
                          int history_type);
+extern int UI_ReadLogPath(ViewContext *ctx, YtreeNovaPanel *panel,
+                          char *buffer, int max_len, LogScanMethod *method);
 extern int UI_ReadStringWithPromptOptions(
     ViewContext *ctx, YtreeNovaPanel *panel, const char *prompt, char *buffer,
     int max_len, int history_type, const UIPromptOptions *options);
@@ -478,23 +510,13 @@ extern YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch);
 extern int GetEventOrKey(ViewContext *ctx);
 
 /* stats.c */
-extern void DisplayAvailBytes(ViewContext *ctx, const Statistic *s);
-extern void DisplayDirParameter(ViewContext *ctx, DirEntry *de);
-extern void DisplayDirStatistic(ViewContext *ctx, const DirEntry *de,
-                                const char *title, const Statistic *s);
-extern void DisplayDirTagged(ViewContext *ctx, const DirEntry *de,
-                             const Statistic *s);
-extern void DisplayDiskName(ViewContext *ctx, const Statistic *s);
 extern void DisplayDiskStatistic(ViewContext *ctx, const Statistic *s);
-extern void DisplayDiskTagged(ViewContext *ctx, const Statistic *s);
-extern void DisplayFileParameter(ViewContext *ctx, FileEntry *fe);
-extern void DisplayFileStatistic(ViewContext *ctx, const FileEntry *fe,
-                                 const Statistic *s);
+extern void DisplayStatsPanel(ViewContext *ctx, const YtreeNovaPanel *panel,
+                             const DirEntry *entry, const FileEntry *file,
+                              const Statistic *s);
 extern void DisplayPanelStatistics(ViewContext *ctx, YtreeNovaPanel *panel);
-extern void UpdateStatsPanel(ViewContext *ctx, DirEntry *dir_entry,
+extern void UpdateStatsPanel(ViewContext *ctx, const DirEntry *dir_entry,
                              const Statistic *s);
-extern void DisplayFilter(ViewContext *ctx, const Statistic *s);
-extern void DisplayGlobalFileParameter(ViewContext *ctx, FileEntry *fe);
 extern void RecalculateSysStats(ViewContext *ctx, Statistic *s);
 
 typedef enum {
@@ -557,7 +579,8 @@ extern void DirNav_MoveEnd(ViewContext *ctx, DirEntry **dir_entry,
                            YtreeNovaPanel *p);
 extern void DirNav_MoveHome(ViewContext *ctx, DirEntry **dir_entry,
                             YtreeNovaPanel *p);
-extern const DirEntry *DirNav_FindVisibleSibling(const YtreeNovaPanel *panel,
+extern const DirEntry *DirNav_FindVisibleSibling(const ViewContext *ctx,
+                                                 const YtreeNovaPanel *panel,
                                                  const DirEntry *dir_entry,
                                                  int direction);
 
@@ -601,10 +624,7 @@ extern int InternalView(ViewContext *ctx, char *file_path,
 /* view_preview.c */
 extern void RenderFilePreview(ViewContext *ctx, WINDOW *win, char *filename,
                               long *line_offset_ptr, int col_offset);
-extern void RenderArchivePreview(ViewContext *ctx, WINDOW *win,
-                                 const char *archive_path,
-                                 const char *internal_path,
-                                 long *line_offset_ptr);
+
 
 /* quit.c */
 extern void Quit(ViewContext *ctx);
@@ -664,8 +684,9 @@ extern const char *UI_CompareBasisName(CompareBasis basis);
 extern const char *UI_CompareTagResultName(CompareTagResult tag_result);
 extern const char *UI_GetCompareHelperCommand(const ViewContext *ctx,
                                               CompareFlowType flow_type);
-extern int UI_ConflictResolverWrapper(ViewContext *ctx, const char *src_path,
-                                      const char *dst_path, int *mode_flags);
+extern int UI_ConflictResolverWrapper(ViewContext *ctx,
+                                      const TransferConflictRequest *request,
+                                      int *mode_flags);
 extern void DirCompare_RunInternalDirectory(ViewContext *ctx,
                                             DirEntry *source_dir,
                                             const CompareRequest *request);

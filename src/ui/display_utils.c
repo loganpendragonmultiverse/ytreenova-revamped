@@ -147,21 +147,14 @@ char *FormFilename(char *dest, char *src, unsigned int max_len) {
   return dest;
 }
 
-char *CutFilename(char *dest, const char *src, unsigned int max_len) {
-  unsigned int l;
-
-  l = StrVisualLength(src); /* Using visual length as per existing logic */
-
-  if (l <= max_len) {
-    snprintf(dest, max_len + 1, "%s", src);
-  } else {
-    /* Truncate string: keep first (max_len - 3) chars, append "..." */
-    if (max_len < 4) {
-      snprintf(dest, max_len + 1, "%.*s", max_len, "...");
-    } else {
-      snprintf(dest, max_len + 1, "%.*s...", max_len - 3, src);
-    }
-  }
+char *CutFilename(char *dest, size_t capacity, const char *src, int width) {
+  if (StrVisualLength(src) <= width)
+    (void)snprintf(dest, capacity, "%s", src);
+  else if (width < 4)
+    (void)snprintf(dest, capacity, "%.*s", MAXIMUM(0, width), "...");
+  else
+    (void)snprintf(dest, capacity, "%.*s...",
+                   VisualPositionToBytePosition(src, width - 3), src);
   return dest;
 }
 
@@ -758,6 +751,47 @@ void PrintMenuOptions(WINDOW *win, int y, int x, char *str, int ncolor,
     RenderOverflowEllipsis(win, y, start_x, x, lo_color);
 }
 
+enum {
+  COMMAND_STRIP_CONTROL_PREFIX_LENGTH = sizeof("Ctrl+") - 1,
+  COMMAND_STRIP_CONTROL_KEY_CAPACITY = sizeof("Ctrl+X")
+};
+
+static const char *CommandStripVisibleKey(
+    const char *key, char visible[COMMAND_STRIP_CONTROL_KEY_CAPACITY]) {
+  const char *letter = NULL;
+  if (key == NULL)
+    return NULL;
+  if ((key[0] == '^' || key[0] == '~') && key[1] != '\0' &&
+      key[2] == '\0')
+    letter = key + 1;
+  else if (key[0] == 'C' && key[1] == '-' && key[2] != '\0' &&
+           key[3] == '\0')
+    letter = key + 2;
+  else if ((strncasecmp(key, "Ctrl+", COMMAND_STRIP_CONTROL_PREFIX_LENGTH) == 0 ||
+            strncasecmp(key, "Ctrl-", COMMAND_STRIP_CONTROL_PREFIX_LENGTH) == 0) &&
+           key[COMMAND_STRIP_CONTROL_PREFIX_LENGTH] != '\0' &&
+           key[COMMAND_STRIP_CONTROL_PREFIX_LENGTH + 1] == '\0')
+    letter = key + COMMAND_STRIP_CONTROL_PREFIX_LENGTH;
+  if (letter == NULL || (unsigned char)*letter < ' ' ||
+      (unsigned char)*letter > '~')
+    return key;
+  (void)snprintf(visible, COMMAND_STRIP_CONTROL_KEY_CAPACITY, "Ctrl+%c",
+                 toupper((unsigned char)*letter));
+  return visible;
+}
+
+static void CommandStripVisibleCommand(
+    const UICommandStripCommand *source, UICommandStripCommand *visible,
+    char primary[COMMAND_STRIP_CONTROL_KEY_CAPACITY],
+    char secondary[COMMAND_STRIP_CONTROL_KEY_CAPACITY]) {
+  *visible = *source;
+  visible->primary_key = CommandStripVisibleKey(source->primary_key, primary);
+  visible->secondary_key =
+      CommandStripVisibleKey(source->secondary_key, secondary);
+  if (visible->layout == UI_COMMAND_LAYOUT_CTRL_MNEMONIC)
+    visible->layout = UI_COMMAND_LAYOUT_KEY_PREFIX;
+}
+
 static BOOL CommandStripKeyUsesPlainText(const char *key) {
   static const char *plain_keys[] = {"Esc", "Enter", "Up",   "Down", "Home",
                                      "End", "PgUp",  "PgDn", "Shift"};
@@ -851,23 +885,21 @@ static void CommandStripAddMnemonicLabelLength(int *len, const char *label,
     return;
   }
 
-  while (label < inline_key) {
-    char ch[2];
-
-    ch[0] = *label++;
-    ch[1] = '\0';
-    CommandStripAddLength(len, ch);
-  }
-  CommandStripAddVisibleKeyLength(len, key);
-  CommandStripAddLength(len, inline_key + 1);
+  CommandStripAddLength(len, label);
 }
 
 static void CommandStripMeasureCommandFull(int *len,
                                            const UICommandStripCommand *command) {
   const char *label;
 
+  UICommandStripCommand visible;
+  char primary[COMMAND_STRIP_CONTROL_KEY_CAPACITY];
+  char secondary[COMMAND_STRIP_CONTROL_KEY_CAPACITY];
+
   if (len == NULL || command == NULL)
     return;
+  CommandStripVisibleCommand(command, &visible, primary, secondary);
+  command = &visible;
   label = (command->translation_context != NULL)
               ? P_(command->translation_context, command->label)
               : command->label;
@@ -942,48 +974,55 @@ static void CommandStripMeasureCommandFull(int *len,
   }
 }
 
-static void CommandStripAppendText(char *buf, size_t buf_size, size_t *offset,
-                                   const char *text) {
-  size_t text_len;
+static size_t CommandStripClusterBytes(const char *text, size_t available,
+                                        mbstate_t *state, int *width);
 
-  if (offset == NULL || text == NULL)
-    return;
-
-  text_len = strlen(text);
-  if (buf != NULL && buf_size > 0 && *offset < buf_size - 1) {
-    size_t copy_len = text_len;
-
-    if (copy_len > buf_size - 1 - *offset)
-      copy_len = buf_size - 1 - *offset;
-    memcpy(buf + *offset, text, copy_len);
-    *offset += copy_len;
-    buf[*offset] = '\0';
-  }
+static size_t CommandStripInlineKeyBytes(const char *key) {
+  mbstate_t state = {0};
+  int width;
+  return CommandStripClusterBytes(key, strlen(key), &state, &width);
 }
 
 static void CommandStripAppendSpan(char *buf, size_t buf_size, size_t *offset,
                                    const char *start, size_t len) {
-  if (offset == NULL || start == NULL || len == 0)
+  if (offset == NULL || start == NULL || len == 0 || buf == NULL ||
+      buf_size == 0 || *offset >= buf_size - 1)
     return;
 
-  if (buf != NULL && buf_size > 0 && *offset < buf_size - 1) {
-    size_t copy_len = len;
-
-    if (copy_len > buf_size - 1 - *offset)
-      copy_len = buf_size - 1 - *offset;
-    memcpy(buf + *offset, start, copy_len);
-    *offset += copy_len;
-    buf[*offset] = '\0';
+  size_t available = buf_size - 1 - *offset;
+  size_t copy_len = 0;
+  mbstate_t state = {0};
+  while (copy_len < len) {
+    int width;
+    size_t count = CommandStripClusterBytes(start + copy_len, len - copy_len,
+                                            &state, &width);
+    if (count > available - copy_len)
+      break;
+    copy_len += count;
   }
+  memcpy(buf + *offset, start, copy_len);
+  *offset += copy_len;
+  buf[*offset] = '\0';
+  /* Once clipped, later styled fragments must not skip the missing prefix. */
+  if (copy_len < len)
+    *offset = buf_size - 1;
 }
 
-static void CommandStripAppendChar(char *buf, size_t buf_size, size_t *offset,
-                                   char ch) {
-  char text[2];
+static void CommandStripAppendText(char *buf, size_t buf_size, size_t *offset,
+                                   const char *text) {
+  if (text != NULL)
+    CommandStripAppendSpan(buf, buf_size, offset, text, strlen(text));
+}
 
-  text[0] = ch;
-  text[1] = '\0';
-  CommandStripAppendText(buf, buf_size, offset, text);
+static void CommandStripAppendInlineKey(char *buf, size_t buf_size,
+                                        size_t *offset, const char *key,
+                                        size_t key_bytes, char letter) {
+  size_t original = *offset;
+  BOOL fits = buf != NULL && buf_size > 0 && original < buf_size &&
+              key_bytes <= buf_size - 1 - original;
+  CommandStripAppendSpan(buf, buf_size, offset, key, key_bytes);
+  if (fits)
+    buf[original] = letter;
 }
 
 static void CommandStripAppendMnemonicLabel(char *buf, size_t buf_size,
@@ -993,6 +1032,8 @@ static void CommandStripAppendMnemonicLabel(char *buf, size_t buf_size,
 
   if (offset == NULL || label == NULL)
     return;
+  if (key == NULL)
+    key = "";
 
   inline_key = CommandStripFindInlineLabelKey(label, key);
   if (inline_key == NULL) {
@@ -1007,8 +1048,10 @@ static void CommandStripAppendMnemonicLabel(char *buf, size_t buf_size,
 
   CommandStripAppendSpan(buf, buf_size, offset, label,
                          (size_t)(inline_key - label));
-  CommandStripAppendText(buf, buf_size, offset, key);
-  CommandStripAppendText(buf, buf_size, offset, inline_key + 1);
+  size_t key_bytes = CommandStripInlineKeyBytes(inline_key);
+  CommandStripAppendInlineKey(buf, buf_size, offset, inline_key, key_bytes,
+                              key[0]);
+  CommandStripAppendText(buf, buf_size, offset, inline_key + key_bytes);
 }
 
 int UI_FormatCommandStripEntryText(const UICommandStripCommand *command,
@@ -1016,10 +1059,17 @@ int UI_FormatCommandStripEntryText(const UICommandStripCommand *command,
   size_t offset = 0;
   const char *label;
 
-  if (buf != NULL && buf_size > 0)
-    buf[0] = '\0';
+  if (buf == NULL || buf_size == 0)
+    return 0;
+  buf[0] = '\0';
+  UICommandStripCommand visible;
+  char primary[COMMAND_STRIP_CONTROL_KEY_CAPACITY];
+  char secondary[COMMAND_STRIP_CONTROL_KEY_CAPACITY];
+
   if (command == NULL)
     return 0;
+  CommandStripVisibleCommand(command, &visible, primary, secondary);
+  command = &visible;
   label = (command->translation_context != NULL)
               ? P_(command->translation_context, command->label)
               : command->label;
@@ -1038,9 +1088,10 @@ int UI_FormatCommandStripEntryText(const UICommandStripCommand *command,
       if (inline_key != NULL) {
         CommandStripAppendSpan(buf, buf_size, &offset, label,
                                (size_t)(inline_key - label));
-        CommandStripAppendChar(buf, buf_size, &offset,
-                               (char)toupper((unsigned char)*inline_key));
-        CommandStripAppendText(buf, buf_size, &offset, inline_key + 1);
+        size_t key_bytes = CommandStripInlineKeyBytes(inline_key);
+        CommandStripAppendInlineKey(buf, buf_size, &offset, inline_key, key_bytes,
+                                    (char)toupper((unsigned char)*inline_key));
+        CommandStripAppendText(buf, buf_size, &offset, inline_key + key_bytes);
         break;
       }
     }
@@ -1062,11 +1113,12 @@ int UI_FormatCommandStripEntryText(const UICommandStripCommand *command,
     if (inline_key != NULL && command->secondary_key != NULL) {
       CommandStripAppendSpan(buf, buf_size, &offset, label,
                              (size_t)(inline_key - label));
-      CommandStripAppendChar(buf, buf_size, &offset,
-                             (char)toupper((unsigned char)*inline_key));
+      size_t key_bytes = CommandStripInlineKeyBytes(inline_key);
+      CommandStripAppendInlineKey(buf, buf_size, &offset, inline_key, key_bytes,
+                                  (char)toupper((unsigned char)*inline_key));
+      CommandStripAppendText(buf, buf_size, &offset, inline_key + key_bytes);
       CommandStripAppendText(buf, buf_size, &offset, "/");
       CommandStripAppendText(buf, buf_size, &offset, command->secondary_key);
-      CommandStripAppendText(buf, buf_size, &offset, inline_key + 1);
       break;
     }
     CommandStripAppendText(buf, buf_size, &offset, command->primary_key);
@@ -1123,45 +1175,93 @@ int UI_CommandStripVisualLength(const UICommandStripCommand *commands,
   return len;
 }
 
-static void CommandStripRenderText(WINDOW *win, int y, int *x, int max_x,
-                                   const char *text, int attr) {
-  mbstate_t state;
+static size_t CommandStripClusterBytes(const char *text, size_t available,
+                                        mbstate_t *state, int *width) {
+  wchar_t character;
+  size_t count = mbrtowc(&character, text, available, state);
+  if (count == COMMAND_STRIP_MULTIBYTE_INVALID ||
+      count == COMMAND_STRIP_MULTIBYTE_INCOMPLETE || count == 0) {
+    memset(state, 0, sizeof(*state));
+    *width = 1;
+    return 1;
+  }
+  *width = wcwidth(character);
+  if (*width < 0)
+    *width = 1;
+  while (count < available) {
+    mbstate_t next_state = *state;
+    size_t next = mbrtowc(&character, text + count, available - count, &next_state);
+    if (next == COMMAND_STRIP_MULTIBYTE_INVALID ||
+        next == COMMAND_STRIP_MULTIBYTE_INCOMPLETE || next == 0 ||
+        wcwidth(character) != 0)
+      break;
+    count += next;
+    *state = next_state;
+  }
+  return count;
+}
 
+static void CommandStripRenderSpan(WINDOW *win, int y, int *x, int max_x,
+                                   const char *text, size_t available, int attr) {
+  mbstate_t state;
   if (win == NULL || x == NULL || text == NULL)
     return;
-
   memset(&state, 0, sizeof(state));
   wattrset(win, attr);
-  while (*text != '\0' && *x < max_x) {
-    unsigned char raw = (unsigned char)*text;
-    wchar_t wide_char;
-    size_t byte_count;
-    int rendered_width;
-
-    if (raw < 32) {
+  while (available > 0 && *x < max_x) {
+    int width;
+    size_t count;
+    if ((unsigned char)*text < 32) {
       mvwaddch(win, y, (*x)++, ACS_BLOCK);
-      text++;
+      ++text;
+      --available;
       memset(&state, 0, sizeof(state));
       continue;
     }
-
-    byte_count = mbrtowc(&wide_char, text, MB_CUR_MAX, &state);
-    if (byte_count == COMMAND_STRIP_MULTIBYTE_INVALID ||
-        byte_count == COMMAND_STRIP_MULTIBYTE_INCOMPLETE || byte_count == 0) {
-      byte_count = 1;
-      rendered_width = 1;
-      memset(&state, 0, sizeof(state));
-    } else {
-      rendered_width = wcwidth(wide_char);
-      if (rendered_width < 1)
-        rendered_width = 1;
-    }
-    if (*x + rendered_width > max_x)
+    count = CommandStripClusterBytes(text, available, &state, &width);
+    if (*x + width > max_x) {
+      *x = max_x;
       break;
-    mvwaddnstr(win, y, *x, text, (int)byte_count);
-    *x += rendered_width;
-    text += byte_count;
+    }
+    mvwaddnstr(win, y, *x, text, (int)count);
+    *x += width;
+    text += count;
+    available -= count;
   }
+}
+
+static void CommandStripRenderText(WINDOW *win, int y, int *x, int max_x,
+                                   const char *text, int attr) {
+  if (text != NULL)
+    CommandStripRenderSpan(win, y, x, max_x, text, strlen(text), attr);
+}
+
+static size_t CommandStripRenderInlineKey(WINDOW *win, int y, int *x, int max_x,
+                                          const char *key, char letter,
+                                          int attr) {
+  size_t key_bytes = CommandStripInlineKeyBytes(key);
+  if (key_bytes == 1) {
+    const char single[2] = {letter, '\0'};
+
+    CommandStripRenderText(win, y, x, max_x, single, attr);
+    return key_bytes;
+  }
+  char *combined = malloc(key_bytes + 1);
+  if (combined == NULL) {
+    *x = max_x;
+    return key_bytes;
+  }
+  memcpy(combined, key, key_bytes);
+  combined[0] = letter;
+  combined[key_bytes] = '\0';
+  CommandStripRenderSpan(win, y, x, max_x, combined, key_bytes, attr);
+  free(combined);
+  return key_bytes;
+}
+
+void UI_RenderClippedText(WINDOW *win, int y, int x, int width,
+                          const char *text, int attr) {
+  CommandStripRenderText(win, y, &x, x + width, text, attr);
 }
 
 static void CommandStripRenderKeySequence(WINDOW *win, int y, int *x, int max_x,
@@ -1185,6 +1285,8 @@ static void CommandStripRenderMnemonicLabel(WINDOW *win, int y, int *x,
 
   if (label == NULL)
     return;
+  if (key == NULL)
+    key = "";
 
   inline_key = CommandStripFindInlineLabelKey(label, key);
   if (inline_key == NULL) {
@@ -1198,16 +1300,11 @@ static void CommandStripRenderMnemonicLabel(WINDOW *win, int y, int *x,
     return;
   }
 
-  while (label < inline_key && *x < max_x) {
-    char ch[2];
-
-    ch[0] = *label++;
-    ch[1] = '\0';
-    CommandStripRenderText(win, y, x, max_x, ch, normal_attr);
-  }
-  CommandStripRenderKeySequence(win, y, x, max_x, key, NULL, normal_attr,
-                                key_attr, FALSE);
-  CommandStripRenderText(win, y, x, max_x, inline_key + 1, normal_attr);
+  CommandStripRenderSpan(win, y, x, max_x, label,
+                         (size_t)(inline_key - label), normal_attr);
+  size_t key_bytes = CommandStripRenderInlineKey(win, y, x, max_x, inline_key,
+                                                  key[0], key_attr);
+  CommandStripRenderText(win, y, x, max_x, inline_key + key_bytes, normal_attr);
 }
 
 static void CommandStripRenderCommandFull(WINDOW *win, int y, int *x, int max_x,
@@ -1215,8 +1312,14 @@ static void CommandStripRenderCommandFull(WINDOW *win, int y, int *x, int max_x,
                                           int normal_attr, int key_attr) {
   const char *label;
 
+  UICommandStripCommand visible;
+  char primary[COMMAND_STRIP_CONTROL_KEY_CAPACITY];
+  char secondary[COMMAND_STRIP_CONTROL_KEY_CAPACITY];
+
   if (command == NULL)
     return;
+  CommandStripVisibleCommand(command, &visible, primary, secondary);
+  command = &visible;
   label = (command->translation_context != NULL)
               ? P_(command->translation_context, command->label)
               : command->label;
@@ -1233,16 +1336,12 @@ static void CommandStripRenderCommandFull(WINDOW *win, int y, int *x, int max_x,
           CommandStripFindInlineLabelKey(label, command->primary_key);
 
       if (inline_key != NULL) {
-        const char *p;
-
-        for (p = label; *p != '\0' && *x < max_x; ++p) {
-          char ch[2];
-
-          ch[0] = (p == inline_key) ? (char)toupper((unsigned char)*p) : *p;
-          ch[1] = '\0';
-          CommandStripRenderText(win, y, x, max_x, ch,
-                                 p == inline_key ? key_attr : normal_attr);
-        }
+        CommandStripRenderSpan(win, y, x, max_x, label,
+                               (size_t)(inline_key - label), normal_attr);
+        size_t key_bytes = CommandStripRenderInlineKey(
+            win, y, x, max_x, inline_key,
+            (char)toupper((unsigned char)*inline_key), key_attr);
+        CommandStripRenderText(win, y, x, max_x, inline_key + key_bytes, normal_attr);
       } else {
         CommandStripRenderText(win, y, x, max_x, command->primary_key,
                                key_attr);
@@ -1269,24 +1368,15 @@ static void CommandStripRenderCommandFull(WINDOW *win, int y, int *x, int max_x,
         CommandStripFindInlineLabelKey(label, command->primary_key);
 
     if (inline_key != NULL && command->secondary_key != NULL) {
-      while (label < inline_key && *x < max_x) {
-        char ch[2];
-
-        ch[0] = *label++;
-        ch[1] = '\0';
-        CommandStripRenderText(win, y, x, max_x, ch, normal_attr);
-      }
-      {
-        char key[2];
-
-        key[0] = (char)toupper((unsigned char)*inline_key);
-        key[1] = '\0';
-        CommandStripRenderText(win, y, x, max_x, key, key_attr);
-      }
+      CommandStripRenderSpan(win, y, x, max_x, label,
+                             (size_t)(inline_key - label), normal_attr);
+      size_t key_bytes = CommandStripRenderInlineKey(
+          win, y, x, max_x, inline_key,
+          (char)toupper((unsigned char)*inline_key), key_attr);
+      CommandStripRenderText(win, y, x, max_x, inline_key + key_bytes, normal_attr);
       CommandStripRenderText(win, y, x, max_x, "/", normal_attr);
       CommandStripRenderText(win, y, x, max_x, command->secondary_key,
                              key_attr);
-      CommandStripRenderText(win, y, x, max_x, inline_key + 1, normal_attr);
       break;
     }
     CommandStripRenderKeySequence(win, y, x, max_x, command->primary_key, NULL,

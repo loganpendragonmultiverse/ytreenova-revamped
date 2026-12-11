@@ -7,6 +7,7 @@
 
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
+#include "ytnova_helper_theme.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -33,6 +34,7 @@ int View(ViewContext *ctx, DirEntry *dir_entry, char *file_path) {
 static int ViewFile(ViewContext *ctx, DirEntry *dir_entry, char *file_path) {
   char command_line[COMMAND_LINE_LENGTH + 1];
   const char *pager;
+  char helper[THEMED_HELPER_CAPACITY];
   int result;
 
   if (access(file_path, R_OK)) {
@@ -40,7 +42,15 @@ static int ViewFile(ViewContext *ctx, DirEntry *dir_entry, char *file_path) {
     return (-1);
   }
 
-  pager = GetProfileValue(ctx, "PAGER");
+  if (UI_ForceInternalViewer(ctx)) {
+    result = UI_ViewInternalTextFile(ctx, file_path, file_path);
+    if (dir_entry != NULL)
+      RefreshView(ctx, dir_entry);
+    return result;
+  }
+
+  pager = ThemedTerminalHelper(ctx, GetProfileValue(ctx, "PAGER"),
+                               TERMINAL_HELPER_PAGER, helper, sizeof(helper));
   if (Path_BuildCommandLine(pager, file_path, NULL, NULL, NULL, NULL,
                             command_line, sizeof(command_line)) != 0) {
     MESSAGE(ctx, "View command too long!*\"%s\"", file_path);
@@ -62,6 +72,7 @@ static int ViewArchiveFile(ViewContext *ctx, char *file_path) {
   BOOL owns_progress = FALSE;
 
   const char *pager;
+  char helper[THEMED_HELPER_CAPACITY];
 
   temp_filename[0] = '\0';
 
@@ -86,7 +97,13 @@ static int ViewArchiveFile(ViewContext *ctx, char *file_path) {
   close(fd);
   fd = -1;
 
-  pager = GetProfileValue(ctx, "PAGER");
+  if (UI_ForceInternalViewer(ctx)) {
+    result = UI_ViewInternalTextFile(ctx, temp_filename, file_path);
+    goto cleanup;
+  }
+
+  pager = ThemedTerminalHelper(ctx, GetProfileValue(ctx, "PAGER"),
+                               TERMINAL_HELPER_PAGER, helper, sizeof(helper));
   if (Path_BuildCommandLine(pager, temp_filename, NULL, NULL, NULL, NULL,
                             command_line, sizeof(command_line)) != 0) {
     MESSAGE(ctx, "View command too long!*\"%s\"", file_path);

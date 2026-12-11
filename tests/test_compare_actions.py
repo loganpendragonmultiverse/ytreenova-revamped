@@ -1,6 +1,7 @@
 import time
 import shlex
 import os
+import zipfile
 from itertools import repeat
 
 from helpers_files import wait_for_file as _wait_for_file
@@ -8,6 +9,7 @@ from helpers_ui import (
     assert_file_tag_state as _assert_file_tag_state,
     footer_lines as _footer_lines,
     footer_text as _footer_text,
+    line_marks_file_as_tagged,
     screen_text as _screen_text,
 )
 from tui_harness import YtreeNovaTUI
@@ -100,7 +102,9 @@ def _run_file_compare(tui, target=None, wait=0.5):
         tui.send_keystroke(Keys.ENTER, wait=wait)
     else:
         tui.send_keystroke(Keys.CTRL_U + target + Keys.ENTER, wait=wait)
-    tui.send_keystroke(Keys.ENTER, wait=0.35)  # HitReturnToContinue after helper exits
+    assert tui.wait_for_text("[Hit return to continue]"), _screen_text(tui)
+    tui.send_keystroke(Keys.ENTER, wait=0.35)
+    assert tui.wait_for_text("J compare"), _screen_text(tui)
 
 
 def _open_directory_compare_prompt(tui):
@@ -583,18 +587,22 @@ def test_f8_tree_compare_uses_inactive_panel_logged_root_default(ytnova_binary, 
     assert tui.wait_for_content("basis size+date", timeout=1.0), _screen_text(tui)
     assert not tui.wait_for_content("Logged-tree compare complete.", timeout=0.3)
 
-    # Tree compare reports differences but does not auto-apply file tags.
+    # The active pane owns tags for differences found in its logged tree.
     tui.send_keystroke(Keys.DOWN, wait=0.2)  # main_dir
     _assert_no_footer_artifacts(tui)
     tui.send_keystroke(Keys.ENTER, wait=0.35)
-    _assert_file_tag_state(tui, "tree_diff.txt", False)
+    _assert_file_tag_state(tui, "tree_diff.txt", True)
 
     # Inactive/target side must not be tagged by compare.
     tui.send_keystroke(Keys.TAB, wait=0.35)
     tui.send_keystroke(Keys.DOWN, wait=0.2)  # main_dir
     tui.send_keystroke(Keys.ENTER, wait=0.35)
     assert tui.wait_for_content("tree_diff.txt", timeout=1.0), _screen_text(tui)
-    tui.send_keystroke(Keys.F8, wait=0.4)
+    assert tui.send_and_wait_for_condition(
+        Keys.F8,
+        lambda lines: any(line.startswith("Path:") and other_root.name in line for line in lines)
+        and any("CURRENT FILE" in line for line in lines),
+    ), _screen_text(tui)
     _assert_file_tag_state(tui, "tree_diff.txt", False)
 
     tui.quit()
@@ -639,7 +647,7 @@ def test_tree_compare_logged_only_relative_path_and_skipped_unlogged_reporting(
     tui.send_keystroke(Keys.DOWN, wait=0.2)  # top
     _assert_no_footer_artifacts(tui)
     tui.send_keystroke(Keys.ENTER, wait=0.35)
-    _assert_file_tag_state(tui, "visible_diff.txt", False)
+    _assert_file_tag_state(tui, "visible_diff.txt", True)
     tui.quit()
 
 
@@ -811,6 +819,49 @@ def test_file_compare_j_flow_uses_current_file_source_and_prompt_behavior(
     tui.quit()
 
 
+def test_file_compare_reads_member_of_logged_archive(ytnova_binary, tmp_path):
+    archive = tmp_path / "a_bundle.zip"
+    source = tmp_path / "b_source.txt"
+    archive_payload = "archive payload"
+    source.write_text("disk payload", encoding="utf-8")
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("child/member.txt", archive_payload)
+
+    log_path = _configure_filediff_capture(tmp_path)
+    helper = tmp_path / ".capture_filediff.sh"
+    payload_path = tmp_path / "compared.txt"
+    helper.write_text(
+        "#!/bin/sh\n"
+        f"cat -- \"$2\" > {shlex.quote(str(payload_path))}\n"
+        f"printf '%s\\n' \"$@\" > {shlex.quote(str(log_path))}\n",
+        encoding="utf-8",
+    )
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
+    try:
+        tui.send_keystroke(Keys.F8)
+        tui.send_keystroke(Keys.TAB)
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text(archive.name), _screen_text(tui)
+        tui.send_keystroke(Keys.LOG)
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_content("ARCHIVE"), _screen_text(tui)
+        tui.send_keystroke(Keys.TAB)
+        tui.send_keystroke(Keys.ENTER)
+        tui.send_keystroke(Keys.DOWN)
+        tui.send_keystroke("J")
+        assert tui.wait_for_content("COMPARE TARGET:"), _screen_text(tui)
+        _run_file_compare(tui, f"{archive}/child/member.txt")
+        assert _wait_for_file(tui, log_path, timeout=2.0), _screen_text(tui)
+        logged_source, materialized_target = log_path.read_text(
+            encoding="utf-8"
+        ).splitlines()
+        assert logged_source == str(source)
+        assert payload_path.read_text(encoding="utf-8") == archive_payload
+        assert not os.path.exists(materialized_target)
+    finally:
+        tui.quit()
+
+
 def test_compare_external_tree_falls_back_to_dirdiff_when_treediff_unset(
     ytnova_binary, tmp_path
 ):
@@ -903,3 +954,104 @@ def test_compare_help_close_with_f1_and_esc_returns_to_same_prompt(
     tui.send_keystroke(Keys.ESC, wait=0.2)
     _assert_no_footer_artifacts(tui)
     tui.quit()
+
+
+
+def test_directory_compare_recalls_accepted_options_after_restart(ytnova_binary, tmp_path):
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    source.mkdir()
+    target.mkdir()
+    (source / "item.txt").write_text("source")
+    (target / "item.txt").write_text("target")
+    profile = tmp_path / "settings"
+    profile.write_text("[GLOBAL]\nCONFIRMQUIT=0\nCOMPARE_REMEMBER_OPTIONS=1\n")
+    launch = {"executable": ytnova_binary, "cwd": str(source),
+              "args": ["-p", str(profile), "-h", str(tmp_path / "history")]}
+
+    tui = YtreeNovaTUI(**launch)
+    try:
+        assert tui.wait_for_text("item.txt")
+        _open_directory_compare_prompt(tui)
+        _cycle_directory_compare_scope(tui)
+        _cycle_directory_compare_basis(tui)
+        _cycle_directory_compare_tag(tui)
+        assert tui.wait_for_text("logged tree | size |")
+        selected_options = next(line.partition("[")[2].partition("]")[0]
+                                for line in tui.get_screen_dump()
+                                if "COMPARE TARGET [" in line)
+        assert tui.send_and_wait_for_condition(
+            Keys.CTRL_U + str(target) + Keys.ENTER,
+            lambda lines: any("Tagged" in line and "basis" in line for line in lines),
+        )
+        tui.send_keystroke(Keys.QUIT)
+        assert tui.wait_for_exit()
+    finally:
+        tui.quit()
+
+    reopened = YtreeNovaTUI(**launch)
+    try:
+        assert reopened.wait_for_text("item.txt")
+        _open_directory_compare_prompt(reopened)
+        assert reopened.wait_for_text(selected_options)
+    finally:
+        reopened.quit()
+
+
+def test_directory_compare_distinguishes_current_directory_and_logged_tree(
+    ytnova_binary, tmp_path
+):
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    for root, content in ((source, "original"), (target, "changed and longer")):
+        (root / "branch").mkdir(parents=True)
+        (root / "root.txt").write_text(content)
+        (root / "branch" / "nested.txt").write_text(content)
+    (source / ".ytnova").write_text(
+        "[GLOBAL]\nTREEDEPTH=3\nCOMPARE_REMEMBER_OPTIONS=0\nAUTO_REFRESH=0\n"
+    )
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(source))
+    try:
+        assert tui.wait_for_text("root.txt")
+        _open_directory_compare_prompt(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.CTRL_U + str(target) + Keys.ENTER,
+            lambda lines: any("Tagged different: 1" in line for line in lines),
+        ), _screen_text(tui)
+        assert tui.wait_for_condition(
+            lambda lines: any(line_marks_file_as_tagged(line, "root.txt") for line in lines)
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.DOWN, lambda lines: any("nested.txt" in line for line in lines)
+        )
+        _assert_file_tag_state(tui, "nested.txt", False)
+        assert tui.send_and_wait_for_condition(
+            Keys.UP, lambda lines: any("root.txt" in line for line in lines)
+        )
+
+        _open_directory_compare_prompt(tui)
+        _cycle_directory_compare_scope(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.CTRL_U + str(target) + Keys.ENTER,
+            lambda lines: any("Tagged different: 1" in line and
+                              "skipped unlogged" in line for line in lines),
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.DOWN, lambda lines: any("nested.txt" in line for line in lines)
+        )
+        _assert_file_tag_state(tui, "nested.txt", True)
+
+        (source / "branch" / "new.txt").write_text("created before refresh")
+        assert tui.send_and_wait_for_condition(
+            Keys.F5, lambda lines: any("new.txt" in line for line in lines)
+        ), _screen_text(tui)
+        _assert_file_tag_state(tui, "nested.txt", True)
+
+        _open_directory_compare_prompt(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.ESC, lambda lines: all("COMPARE TARGET [" not in line for line in lines)
+            and any("nested.txt" in line for line in lines)
+        ), _screen_text(tui)
+    finally:
+        tui.quit()

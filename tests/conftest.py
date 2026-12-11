@@ -1,6 +1,8 @@
 import pytest
 import os
 import tarfile
+import shlex
+import subprocess
 from ytnova_control import YtreeNovaController
 
 @pytest.fixture(scope="session")
@@ -76,3 +78,14 @@ def controller(ytnova_binary, sandbox):
         work_dir = cwd if cwd else str(sandbox)
         return YtreeNovaController(ytnova_binary, work_dir)
     return _create
+
+
+@pytest.fixture
+def frame_tracer(tmp_path):
+    library = tmp_path / "terminal_frame_trace.so"
+    subprocess.run(
+        [*shlex.split(os.environ.get("CC", "cc")), "-std=c99", "-Wall", "-Wextra", "-Werror",
+         "-shared", "-fPIC", "tests/terminal_frame_trace.c", "-ldl", "-o", str(library)],
+        check=True, capture_output=True, text=True,
+    )
+    return library

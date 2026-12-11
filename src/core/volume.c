@@ -57,6 +57,16 @@ static int Volume_ReadTreeDepth(const ViewContext *ctx) {
   return (int)strtol(depth_str, NULL, 0);
 }
 
+static int Volume_DefaultFileSort(const ViewContext *ctx) {
+  const char *case_sensitive = ctx->hook_get_profile_value
+      ? ctx->hook_get_profile_value(ctx, "SORT_CASE_SENSITIVE") : NULL;
+  int method = SORT_BY_NAME + SORT_ASC;
+
+  if (case_sensitive && strtol(case_sensitive, NULL, 0) == 1)
+    method += SORT_CASE;
+  return method;
+}
+
 static void Volume_DeleteTree(ViewContext *ctx, DirEntry *tree) {
   if (!ctx || !tree)
     return;
@@ -258,9 +268,9 @@ struct Volume *Volume_GetByPath(ViewContext *ctx, const char *path) {
  *   In case of failure, an error message is written to the global 'message'
  * buffer.
  */
-struct Volume *Volume_Load(ViewContext *ctx, const char *path,
-                           struct Volume *reuse_vol, ScanProgressCallback cb,
-                           void *cb_user_data) {
+struct Volume *Volume_LoadWithMethod(
+    ViewContext *ctx, const char *path, struct Volume *reuse_vol,
+    ScanProgressCallback cb, void *cb_user_data, LogScanMethod method) {
   char resolved_path[PATH_LENGTH + 1];
   struct stat stat_struct;
   struct Volume *vol = NULL;
@@ -340,7 +350,7 @@ struct Volume *Volume_Load(ViewContext *ctx, const char *path,
   s = &vol->vol_stats;
 
   /* 5. Setup */
-  s->kind_of_sort = SORT_BY_NAME + SORT_ASC;
+  s->kind_of_sort = Volume_DefaultFileSort(ctx);
   strncpy(s->file_spec, DEFAULT_FILE_SPEC, FILE_SPEC_LENGTH);
   s->file_spec[FILE_SPEC_LENGTH] = '\0';
 
@@ -394,7 +404,7 @@ struct Volume *Volume_Load(ViewContext *ctx, const char *path,
         Volume_DeleteTree(ctx, s->tree);
         s->tree = NULL;
         memset(s, 0, sizeof(Statistic));
-        s->kind_of_sort = SORT_BY_NAME + SORT_ASC;
+        s->kind_of_sort = Volume_DefaultFileSort(ctx);
         strncpy(s->file_spec, DEFAULT_FILE_SPEC, FILE_SPEC_LENGTH);
         s->file_spec[FILE_SPEC_LENGTH] = '\0';
       }
@@ -403,7 +413,7 @@ struct Volume *Volume_Load(ViewContext *ctx, const char *path,
 #endif
   } else {
     s->tree->next = s->tree->prev = NULL;
-    depth = Volume_ReadTreeDepth(ctx);
+    depth = method == LOG_SCAN_ROOT_ONLY ? 0 : Volume_ReadTreeDepth(ctx);
     res = Volume_ReadTreePort(ctx, s->tree, resolved_path, depth, s, cb,
                               cb_user_data);
     if (res != 0) {
@@ -415,7 +425,7 @@ struct Volume *Volume_Load(ViewContext *ctx, const char *path,
         Volume_DeleteTree(ctx, s->tree);
         s->tree = NULL;
         memset(s, 0, sizeof(Statistic));
-        s->kind_of_sort = SORT_BY_NAME + SORT_ASC;
+        s->kind_of_sort = Volume_DefaultFileSort(ctx);
         strncpy(s->file_spec, DEFAULT_FILE_SPEC, FILE_SPEC_LENGTH);
         s->file_spec[FILE_SPEC_LENGTH] = '\0';
       }
@@ -427,6 +437,13 @@ struct Volume *Volume_Load(ViewContext *ctx, const char *path,
 
   return vol;
 }
+struct Volume *Volume_Load(ViewContext *ctx, const char *path,
+                           struct Volume *reuse_vol, ScanProgressCallback cb,
+                           void *cb_user_data) {
+  return Volume_LoadWithMethod(ctx, path, reuse_vol, cb, cb_user_data,
+                               LOG_SCAN_PROFILE);
+}
+
 void SetKindOfSort(int kind_of_sort, Statistic *s) {
   if (s) {
     s->kind_of_sort = kind_of_sort;

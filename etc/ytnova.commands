@@ -29,7 +29,7 @@
 # Rules:
 # - section headers are stable runtime command-surface IDs, not locale names.
 # - preset selects one packaged read-only preset by stable ID before local rows.
-# - binding is the real input key (single keys or Ctrl+letter chords).
+# - binding is the real input key (single keys, Ctrl+letter chords, or function keys).
 # - shown is the token rendered in footer keybinding/F1 surfaces.
 # - label is plain user-visible text only; do not encode key markup here.
 # - action is the stable internal action ID; do not translate or rename it.
@@ -53,7 +53,8 @@ I | I | Invert | ACTION_INVERT |
 J | J | Compare | ACTION_COMPARE_DIR |
 L | L | Log | ACTION_LOG |
 M | M | Makedir | ACTION_CMD_M |
-N | N | Newfile | ACTION_CMD_MKFILE |
+n | n | Newfile | ACTION_CMD_MKFILE |
+N | N | Create Link | ACTION_CMD_MKLINK |
 P | P | Pipe | ACTION_CMD_P |
 Q | Q | Quit | ACTION_QUIT |
 R | R | Rename | ACTION_CMD_R |
@@ -63,6 +64,8 @@ U | U | Untag | ACTION_UNTAG |
 V | V | Movedir | ACTION_CMD_V |
 O | O | Output | ACTION_CMD_PRINT |
 X | X | Execute | ACTION_CMD_X |
+Y | Y | Sync | ACTION_CMD_Y |
+Ctrl+Y | ^Y | Pathcopy | ACTION_CMD_TAGGED_Y |
 Z | Z | Archive | ACTION_CMD_I |
 / | / | Jump | ACTION_LIST_JUMP |
 ` | ` | Dotfiles | ACTION_TOGGLE_HIDDEN |
@@ -101,7 +104,8 @@ J | J | Compare | ACTION_COMPARE_FILE |
 L | L | Log | ACTION_LOG |
 M | M | Move | ACTION_CMD_M |
 Ctrl+N | ^N | Move tagged | ACTION_CMD_TAGGED_M |
-N | N | Newfile | ACTION_CMD_MKFILE |
+n | n | Newfile | ACTION_CMD_MKFILE |
+N | N | Create Link | ACTION_CMD_MKLINK |
 P | P | Pipe | ACTION_CMD_P |
 Q | Q | Quit | ACTION_QUIT |
 R | R | Rename | ACTION_CMD_R |
@@ -131,6 +135,11 @@ U | U | Untag | ACTION_UNTAG |
 Y | Y | Pathcopy | ACTION_CMD_Y |
 / | / | Jump | ACTION_LIST_JUMP |
 ` | ` | Dotfiles | ACTION_TOGGLE_HIDDEN |
+
+# Optional modal aliases use the same row syntax. Stock comparison keys remain available.
+# [COMPARE]
+# B | B | Next change | ACTION_COMPARE_NEXT_CHANGE |
+# F11 | F11 | Help | ACTION_HELP |
 
 # Example custom shell-command row:
 # [FILE]

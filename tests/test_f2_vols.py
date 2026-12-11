@@ -89,8 +89,9 @@ def _span_containing(tui, needle, span_limit=120):
     raise AssertionError(f"Could not find styled span containing {needle!r}.\n{get_screen_text(tui)}")
 
 
-def _has_exact_span_text(tui, target, span_limit=120):
-    for row, line in enumerate(tui.get_screen_dump()):
+def _has_exact_span_text(tui, target, span_limit=120, snapshot=None):
+    rows = tui.get_screen_dump() if snapshot is None else snapshot
+    for row, line in enumerate(rows):
         if target not in line:
             continue
         for _, _, _, text in _row_style_spans(tui, row, span_limit=span_limit):
@@ -536,9 +537,12 @@ def test_f2_picker_up_at_top_stops_without_wrapping(tmp_path):
         tui.send_keystroke(Keys.ENTER, wait=0.2)
         tui.send_keystroke(Keys.COPY, wait=0.2)
         tui.send_keystroke(Keys.ENTER, wait=0.2)
-        tui.send_keystroke(Keys.F2, wait=0.5)
-
         root_path = str(root)
+        assert tui.send_and_wait_for_condition(
+            Keys.F2,
+            lambda rows: _has_exact_span_text(tui, root_path, snapshot=rows),
+            timeout=0.5,
+        ), get_screen_text(tui)
         assert _left_exact_span_row(tui, root_path) >= 0, get_screen_text(tui)
         tui.send_keystroke(Keys.HOME, wait=0.1)
         assert _left_exact_span_row(tui, root_path) >= 0, get_screen_text(tui)
@@ -598,13 +602,13 @@ def test_volume_menu_selection_only_covers_current_item(tmp_path):
     try:
         tui.send_keystroke("K", wait=0.6)
 
-        _, _, _, _, text = _span_containing(tui, f"[*] {root}")
+        _, _, _, _, text = _span_containing(tui, "[*] ")
         assert text.startswith("[*] "), (
             "Volume-menu selection should start at the current item instead of "
             "including the whole row padding.\n"
             f"selected span: {text!r}\n{get_screen_text(tui)}"
         )
-        assert text == text.rstrip(), (
+        assert text == text.rstrip() and text.endswith(root.name), (
             "Volume-menu selection should stop at the selected item instead of "
             "extending across the rest of the row.\n"
             f"selected span: {text!r}\n{get_screen_text(tui)}"
@@ -712,6 +716,7 @@ def test_f9_applications_menu_launches_entries_and_returns_without_pause(tmp_pat
     config_dir = root / ".config" / "ytnova"
     root.mkdir()
     config_dir.mkdir(parents=True)
+    (root / ".ytnova").write_text("[GLOBAL]\nCONFIRMQUIT=0\n", encoding="utf-8")
     (root / "seed.txt").write_text("seed", encoding="utf-8")
     (config_dir / "applications.conf").write_text(
         "# label | prompt | command\n"
@@ -746,5 +751,10 @@ def test_f9_applications_menu_launches_entries_and_returns_without_pause(tmp_pat
             timeout=2.0,
             poll_interval=0.05,
         ), get_screen_text(tui)
+        tui.send_keystroke(Keys.QUIT)
+        assert tui.wait_for_exit()
+        tui.child.close()
+        assert tui.child.exitstatus == 0
+        assert tui.child.signalstatus is None
     finally:
         tui.quit()

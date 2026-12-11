@@ -5,6 +5,7 @@
  *
  ***************************************************************************/
 
+#include "ytnova_fileinfo_summary.h"
 #include "sort.h"
 #include "watcher.h"
 #include "ytnova_appstate_focus.h"
@@ -15,6 +16,7 @@
 #include "ytnova_fs.h"
 #include "ytnova_panel_anchor.h"
 #include "ytnova_ui.h"
+#include "ytnova_preview.h"
 #include "interactions_panel_paths.h"
 #include "terminal_input.h"
 #include <ctype.h>
@@ -23,6 +25,7 @@
 #include <fcntl.h>
 #include <grp.h>
 #include <libgen.h>
+#include <limits.h>
 #include <pwd.h>
 #include <stdlib.h>
 #include <string.h>
@@ -53,17 +56,6 @@ static const UICommandStripCommand sort_by_commands[] = {
      "sort.commands"},
     {UI_COMMAND_LAYOUT_MNEMONIC, NP_("sort.commands", "Size"), "S", NULL,
      "sort.commands"}};
-static const UICommandStripCommand sort_commands_ascending[] = {
-    {UI_COMMAND_LAYOUT_MNEMONIC, NP_("sort.commands", "Owner"), "W", NULL,
-     "sort.commands"},
-    {UI_COMMAND_LAYOUT_MNEMONIC, NP_("sort.commands", "Order [ascending]"),
-     "O", NULL, "sort.commands"}};
-static const UICommandStripCommand sort_commands_descending[] = {
-    {UI_COMMAND_LAYOUT_MNEMONIC, NP_("sort.commands", "Owner"), "W", NULL,
-     "sort.commands"},
-    {UI_COMMAND_LAYOUT_MNEMONIC, NP_("sort.commands", "Order [descending]"),
-     "O", NULL, "sort.commands"}};
-
 static void CopyBoundedString(char *dst, size_t dst_size, const char *src) {
   int written;
 
@@ -115,7 +107,6 @@ int GetDestinationDirectoryParameter(ViewContext *ctx, char *to_dir) {
     return 0;
   }
 
-  ClearHelp(ctx);
   return -1;
 }
 
@@ -235,7 +226,22 @@ static int ShowPromptHelpCallback(ViewContext *ctx, void *help_data) {
   return 0;
 }
 
-static void DrawSortPrompt(ViewContext *ctx, WINDOW *win, BOOL ascending) {
+static void DrawSortPrompt(ViewContext *ctx, BOOL ascending,
+                           BOOL case_sensitive) {
+  WINDOW *win = ctx && ctx->ctx_menu_window ? ctx->ctx_menu_window : stdscr;
+  const UICommandStripCommand commands[] = {
+      {UI_COMMAND_LAYOUT_MNEMONIC, NP_("sort.commands", "Owner"), "W", NULL,
+       "sort.commands"},
+      {UI_COMMAND_LAYOUT_MNEMONIC,
+       ascending ? NP_("sort.commands", "Order [ascending]")
+                 : NP_("sort.commands", "Order [descending]"),
+       "O", NULL, "sort.commands"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX,
+       case_sensitive ? NP_("sort.commands", "case [sensitive]")
+                      : NP_("sort.commands", "case [insensitive]"),
+       "I", NULL, "sort.commands"},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("sort.commands", "help"), "F1", NULL,
+       "sort.commands"}};
   int y0;
 
   if (!ctx || !win)
@@ -264,15 +270,16 @@ static void DrawSortPrompt(ViewContext *ctx, WINDOW *win, BOOL ascending) {
   Print(win, y0 + 1, 0, "COMMANDS", UI_ROLE_STATIC_TEXT);
   UI_RenderAdaptiveCommandStrip(
       win, y0 + 1, StrVisualLength("COMMANDS") + 2,
-      ascending ? sort_commands_ascending : sort_commands_descending, 2,
+      commands, sizeof(commands) / sizeof(commands[0]),
       UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
   wnoutrefresh(win);
   doupdate();
 }
 
-int UI_ConflictResolverWrapper(ViewContext *ctx, const char *src_path,
-                               const char *dst_path, int *mode_flags) {
-  return UI_AskConflict(ctx, src_path, dst_path, mode_flags);
+int UI_ConflictResolverWrapper(ViewContext *ctx,
+                               const TransferConflictRequest *request,
+                               int *mode_flags) {
+  return UI_AskConflict(ctx, request, mode_flags);
 }
 
 int UI_ChoiceResolver(ViewContext *ctx, const char *prompt,
@@ -291,6 +298,8 @@ int UI_CoreQuitSaveHistory(ViewContext *ctx, const char *path_for_history) {
 void UI_CoreQuitCloseWatcher(ViewContext *ctx) { Watcher_Close(ctx); }
 
 void UI_CoreQuitCleanupVolumeTree(ViewContext *ctx) {
+  Preview_Cleanup(ctx);
+  FileInfoSummaryCleanup(ctx);
   Volume_FreeAll(ctx);
   FreeDirEntryList(ctx);
 }
@@ -333,12 +342,11 @@ int GetMoveParameter(ViewContext *ctx, const char *from_file, char *to_file,
     if (GetDestinationDirectoryParameter(ctx, to_dir) == 0)
       return 0;
   }
-  ClearHelp(ctx);
   return (-1);
 }
 
 int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
-                     char *to_file, char *to_dir) {
+                     BOOL recursive, char *to_file, char *to_dir) {
   char prompt_header[PATH_LENGTH + 50];
   UIPromptOptions options;
 
@@ -349,13 +357,9 @@ int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
     CopyBoundedString(to_file, PATH_LENGTH + 1, from_file);
   }
 
-  if (path_copy) {
-    (void)snprintf(prompt_header, sizeof(prompt_header), "PATHCOPY: %s AS:",
-                   from_file);
-  } else {
-    (void)snprintf(prompt_header, sizeof(prompt_header), "COPY: %s AS:",
-                   from_file);
-  }
+  (void)snprintf(prompt_header, sizeof(prompt_header), "%s: %s%s AS:",
+                 path_copy ? "PATHCOPY" : "COPY", from_file,
+                 recursive ? " (includes subdirectories)" : "");
 
   ClearHelp(ctx);
 
@@ -367,8 +371,73 @@ int GetCopyParameter(ViewContext *ctx, const char *from_file, BOOL path_copy,
     if (GetDestinationDirectoryParameter(ctx, to_dir) == 0)
       return 0;
   }
-  ClearHelp(ctx);
   return (-1);
+}
+
+static BOOL ArchiveDirectoryMayHaveSubdirectories(const char *path) {
+  DIR *directory = opendir(path);
+  BOOL found = FALSE;
+
+  if (!directory)
+    return TRUE;
+  while (1) {
+    struct stat info;
+    errno = 0;
+    struct dirent *child = readdir(directory);
+    if (!child) {
+      found = errno != 0;
+      break;
+    }
+    if (!strcmp(child->d_name, ".") || !strcmp(child->d_name, ".."))
+      continue;
+    if (fstatat(dirfd(directory), child->d_name, &info, AT_SYMLINK_NOFOLLOW) != 0 ||
+        S_ISDIR(info.st_mode)) {
+      found = TRUE;
+      break;
+    }
+  }
+  closedir(directory);
+  return found;
+}
+
+static BOOL ArchivePeerDirectory(ViewContext *ctx, const struct stat *source,
+                                 char *path) {
+  YtreeNovaPanel *peer = UI_GetInactivePanel(ctx);
+  struct stat info;
+
+  return peer && peer->vol && peer->vol->vol_stats.log_mode != ARCHIVE_MODE &&
+         UI_GetPanelSelectedDirPath(ctx, peer, path) == 0 &&
+         strcmp(path, FILE_SEPARATOR_STRING) != 0 && lstat(path, &info) == 0 &&
+         S_ISDIR(info.st_mode) &&
+         (info.st_dev != source->st_dev || info.st_ino != source->st_ino);
+}
+
+static int ChooseArchiveDirectoryScope(ViewContext *ctx,
+                                        const struct stat *source_info,
+                                        char **paths, size_t *count,
+                                        BOOL *recursive) {
+  char peer_path[PATH_LENGTH + 1];
+  BOOL can_include_peer = strcmp(paths[0], FILE_SEPARATOR_STRING) != 0 &&
+                          ArchivePeerDirectory(ctx, source_info, peer_path);
+  int choice;
+
+  if (!can_include_peer && !ArchiveDirectoryMayHaveSubdirectories(paths[0]))
+    return 0;
+
+  choice = can_include_peer
+      ? InputChoiceLiteral(ctx, _("Recursive? (Y/n), (B)oth split directories"),
+                           "YNB\033")
+      : InputChoiceLiteral(ctx, "Recursive? (Y/n)", "YN\033");
+  if (choice != 'Y' && choice != 'N' && choice != 'B')
+    return 1;
+  *recursive = choice != 'N';
+  if (choice == 'B') {
+    paths[1] = xstrdup(peer_path);
+    if (!paths[1])
+      return -1;
+    *count = 2;
+  }
+  return 0;
 }
 
 int UI_GatherArchivePayload(ViewContext *ctx, DirEntry *selected_dir,
@@ -421,9 +490,7 @@ int UI_GatherArchivePayload(ViewContext *ctx, DirEntry *selected_dir,
   if (selected_count == 0) {
     char source_path[PATH_LENGTH + 1];
     struct stat source_st;
-    int recursive_choice;
-
-    selected_paths = (char **)xcalloc(1, sizeof(*selected_paths));
+    selected_paths = (char **)xcalloc(2, sizeof(*selected_paths));
     if (!selected_paths)
       return -1;
 
@@ -451,13 +518,12 @@ int UI_GatherArchivePayload(ViewContext *ctx, DirEntry *selected_dir,
       goto cleanup;
     }
     if (S_ISDIR(source_st.st_mode)) {
-      recursive_choice = InputChoiceLiteral(ctx, "Recursive? (Y/n)", "YN\033");
-      if (recursive_choice == ESC) {
-        rc = 1;
+      rc = ChooseArchiveDirectoryScope(ctx, &source_st, selected_paths,
+                                       &selected_count, &recursive_directories);
+      if (rc != 0) {
+        RefreshView(ctx, selected_dir);
         goto cleanup;
       }
-      if (recursive_choice == 'N')
-        recursive_directories = FALSE;
     }
   }
 
@@ -581,13 +647,92 @@ static const char *UnsupportedArchiveLabel(const char *dest_path) {
   return dot;
 }
 
+static BOOL ArchiveNameIsSuffixOnly(const char *name) {
+  return !strcasecmp(name, ".tar") || !strcasecmp(name, ".tar.gz") ||
+         !strcasecmp(name, ".tgz") || !strcasecmp(name, ".tar.bz2") ||
+         !strcasecmp(name, ".tbz2") || !strcasecmp(name, ".tar.xz") ||
+         !strcasecmp(name, ".txz") || !strcasecmp(name, ".zip");
+}
+
+static const char *ArchiveSourceDirectoryName(const PathList *source) {
+  struct stat source_info;
+  const char *source_name;
+
+  if (!source || source->next || lstat(source->path, &source_info) != 0 ||
+      !S_ISDIR(source_info.st_mode))
+    return NULL;
+  source_name = strrchr(source->path, FILE_SEPARATOR_CHAR);
+  source_name = source_name ? source_name + 1 : source->path;
+  return *source_name ? source_name : NULL;
+}
+
+static int SuggestArchiveName(ViewContext *ctx, char *destination,
+                              size_t capacity, const char *source_name,
+                              const char *suffix) {
+  enum { ARCHIVE_NAME_ATTEMPTS = 1000 };
+  char parent[PATH_LENGTH + 1], path[PATH_LENGTH + 1];
+  char candidate[PATH_LENGTH + 1];
+  size_t budget = capacity - 1;
+  size_t source_length = strlen(source_name), suffix_length = strlen(suffix);
+  long name_max;
+
+  if (UI_GetPanelSelectedDirPath(ctx, ctx->active, parent) != 0 &&
+      !getcwd(parent, sizeof(parent)))
+    return -1;
+  name_max = pathconf(parent, _PC_NAME_MAX);
+  if (name_max > 0 && (size_t)name_max < budget)
+    budget = (size_t)name_max;
+  if (strlen(parent) >= PATH_LENGTH)
+    return -1;
+  budget = MINIMUM(budget, PATH_LENGTH - strlen(parent) - 1);
+
+  for (unsigned int index = 0; index < ARCHIVE_NAME_ATTEMPTS; ++index) {
+    char number[sizeof(".999")];
+    size_t prefix_length;
+    struct stat entry;
+
+    number[0] = '\0';
+    if (index)
+      (void)snprintf(number, sizeof(number), ".%u", index);
+    if (budget <= suffix_length + strlen(number))
+      return -1;
+    prefix_length = MINIMUM(source_length, budget - suffix_length - strlen(number));
+    while (prefix_length > 0 &&
+           ((unsigned char)source_name[prefix_length] & 0xc0U) == 0x80U)
+      --prefix_length;
+    if (!prefix_length)
+      return -1;
+    (void)snprintf(candidate, sizeof(candidate), "%.*s%s%s",
+                   (int)prefix_length, source_name, number, suffix);
+    if (Path_Join(path, sizeof(path), parent, candidate) != 0)
+      return -1;
+    if (lstat(path, &entry) == 0)
+      continue;
+    if (errno != ENOENT)
+      return -1;
+    CopyBoundedString(destination, capacity, candidate);
+    return 0;
+  }
+  return -1;
+}
+
 int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload) {
   char destination_input[PATH_LENGTH + 1];
   char destination_path[PATH_LENGTH + 1];
+  const char *source_name;
   const char *filename = NULL;
   int input_result;
   PromptHelpTopic help_topic = PROMPT_HELP_CREATE_ARCHIVE;
+  const UIPromptOptions options = {
+      .help_callback = ShowPromptHelpCallback,
+      .help_data = &help_topic,
+      .browse_file_parent = TRUE,
+      .replace_prefill_on_type = TRUE,
+  };
   struct stat dest_stat;
+#ifdef HAVE_LIBARCHIVE
+  const struct stat *replace = NULL;
+#endif
   int prompt_written;
   char overwrite_prompt[PATH_LENGTH + 64];
 
@@ -596,14 +741,23 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
   if (!payload->original_source_list)
     return -1;
 
+  source_name = ArchiveSourceDirectoryName(payload->original_source_list);
   destination_input[0] = '\0';
-  input_result = UI_ReadStringWithHelp(
-      ctx, ctx->active,
-      "Create archive: (suffix .tar .tar.gz/.tgz .tar.bz2/.tbz2 .tar.xz/.txz .zip) ",
-      destination_input, PATH_LENGTH, HST_FILE, NULL, 0,
-      ShowPromptHelpCallback, &help_topic);
+  if (source_name)
+    (void)SuggestArchiveName(ctx, destination_input, PATH_LENGTH, source_name,
+                             ".tar");
+  input_result = UI_ReadStringWithPromptOptions(
+      ctx, ctx->active, "Create archive: name with suffix", destination_input,
+      PATH_LENGTH, HST_FILE, &options);
   if (input_result != CR || destination_input[0] == '\0')
     return 1;
+
+  if (source_name && ArchiveNameIsSuffixOnly(destination_input) &&
+      SuggestArchiveName(ctx, destination_input, sizeof(destination_input),
+                         source_name, destination_input) != 0) {
+    UI_ShowStatusLineError(ctx, "Cannot suggest an available archive name");
+    return -1;
+  }
 
   if (ResolveArchiveDestinationPath(ctx, destination_input, destination_path,
                                     sizeof(destination_path)) != 0) {
@@ -616,22 +770,25 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
     filename++;
   else
     filename = destination_path;
-  if (filename[0] == '\0' ||
-      !strcasecmp(filename, ".tar") || !strcasecmp(filename, ".tar.gz") ||
-      !strcasecmp(filename, ".tgz") || !strcasecmp(filename, ".tar.bz2") ||
-      !strcasecmp(filename, ".tbz2") || !strcasecmp(filename, ".tar.xz") ||
-      !strcasecmp(filename, ".txz") || !strcasecmp(filename, ".zip")) {
+  if (filename[0] == '\0' || ArchiveNameIsSuffixOnly(filename)) {
     UI_ShowStatusLineError(ctx, "Archive name required before suffix");
     return -1;
   }
 
   if (lstat(destination_path, &dest_stat) == 0) {
+    if (!S_ISREG(dest_stat.st_mode)) {
+      UI_ShowStatusLineError(ctx, "Archive destination is not a regular file");
+      return -1;
+    }
     prompt_written = snprintf(overwrite_prompt, sizeof(overwrite_prompt),
                               "Overwrite %s? (y/n)", filename);
     if (prompt_written < 0 || (size_t)prompt_written >= sizeof(overwrite_prompt))
       return -1;
     if (InputChoiceLiteral(ctx, overwrite_prompt, "YN\033") != 'Y')
       return 1;
+#ifdef HAVE_LIBARCHIVE
+    replace = &dest_stat;
+#endif
   } else if (errno != ENOENT) {
     UI_ShowStatusLineError(ctx, "Cannot access destination path");
     return -1;
@@ -673,8 +830,8 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
 
   Progress_Start(ctx, "ARCHIVE CREATE", payload->original_source_list->path,
                  destination_path, 0, 0);
-  rc = Archive_CreateFromPathsWithProgress(
-      destination_path, source_paths, archive_paths, source_count,
+  rc = Archive_CreateChecked(
+      destination_path, replace, source_paths, archive_paths, source_count,
       UI_ArchiveCallback, ctx);
   Progress_Finish(ctx);
   free((void *)source_paths);
@@ -684,6 +841,8 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
   if (rc == UNSUPPORTED_FORMAT_ERROR) {
     UI_ShowStatusLineError(ctx, "Unsupported archive format: %s",
                            UnsupportedArchiveLabel(destination_path));
+  } else if (rc == ARCHIVE_DESTINATION_CHANGED) {
+    UI_ShowStatusLineError(ctx, "Archive destination changed. Choose the name again.");
   } else {
     UI_ShowStatusLineError(ctx, "Failed to create archive");
   }
@@ -1007,21 +1166,29 @@ int UI_ReadFilter(ViewContext *ctx) {
 
 void UI_HandleSort(ViewContext *ctx, DirEntry *dir_entry, Statistic *s,
                    int start_x) {
-  int c;
   int sort_kind = 0;
   int order = SORT_ASC;
-  WINDOW *sort_win =
-      (ctx && ctx->ctx_menu_window) ? ctx->ctx_menu_window : stdscr;
+  BOOL case_sensitive;
 
   if (!ctx || !ctx->active || !s)
     return;
 
-  DrawSortPrompt(ctx, sort_win, TRUE);
+  case_sensitive = s->kind_of_sort >= SORT_CASE;
+  DrawSortPrompt(ctx, TRUE, case_sensitive);
 
   do {
-    c = Getch(ctx);
-    if (c == -1 || c == ESC)
+    int c = Getch(ctx);
+    if (c < 0 || c == ESC)
       return;
+    if (c == KEY_F(1)) {
+      (void)UI_ShowGeneratedContextHelp(
+          ctx, s->log_mode == ARCHIVE_MODE ? "main.archive-file" : "main.file",
+          NULL, 0);
+      DrawSortPrompt(ctx, order == SORT_ASC, case_sensitive);
+      continue;
+    }
+    if (c > UCHAR_MAX)
+      continue;
     c = toupper(c);
     if (c == 'Q')
       return;
@@ -1052,17 +1219,17 @@ void UI_HandleSort(ViewContext *ctx, DirEntry *dir_entry, Statistic *s,
       sort_kind = SORT_BY_SIZE;
       break;
     case 'O':
-      if (order == SORT_ASC) {
-        order = SORT_DSC;
-      } else {
-        order = SORT_ASC;
-      }
-      DrawSortPrompt(ctx, sort_win, (order == SORT_ASC));
+      order = order == SORT_ASC ? SORT_DSC : SORT_ASC;
+      DrawSortPrompt(ctx, order == SORT_ASC, case_sensitive);
+      break;
+    case 'I':
+      case_sensitive = !case_sensitive;
+      DrawSortPrompt(ctx, order == SORT_ASC, case_sensitive);
       break;
     }
-  } while (!strchr("ACEGMNWS", c));
+  } while (!sort_kind);
 
-  SetKindOfSort(sort_kind + order, s);
+  SetKindOfSort(sort_kind + order + (case_sensitive ? SORT_CASE : 0), s);
 
   (void)AppStateCommitDirEntryFileViewport(dir_entry, 0, 0);
 

@@ -19,9 +19,13 @@
 #define TERMINAL_INPUT_SEQUENCE_TIMEOUT_MS 25
 #define TERMINAL_INPUT_SEQUENCE_CAPACITY 32
 #define TERMINAL_INPUT_CSI_U_MIN_LENGTH 5U
+#define TERMINAL_INPUT_SHIFT_F8_OFFSET 20
 
 static const char kitty_probe_request[] = "\033[>1u\033[?u\033[c";
 static const char kitty_pop_request[] = "\033[<u";
+#ifdef NCURSES_VERSION
+static const char shift_f8_sequence[] = "\033[19;2~";
+#endif
 
 static int TerminalInputWriteAll(const char *data, size_t length) {
   size_t written = 0;
@@ -275,6 +279,12 @@ int TerminalInputStart(ViewContext *ctx) {
   if (ctx->terminal_input_session_active)
     return 0;
 
+#ifdef NCURSES_VERSION
+  if (ctx->curses_screen != NULL && key_defined(shift_f8_sequence) == 0 &&
+      define_key(shift_f8_sequence, KEY_F(TERMINAL_INPUT_SHIFT_F8_OFFSET)) == ERR)
+    return -1;
+#endif
+
   ctx->terminal_input_active = FALSE;
   if (TerminalInputProbe(ctx, &probe_attempted)) {
     ctx->terminal_input_capability = TERMINAL_INPUT_KITTY;
@@ -340,7 +350,7 @@ static int TerminalInputControlKey(unsigned int codepoint,
   return ERR;
 }
 
-static int TerminalInputDecodeKittySequence(ViewContext *ctx, WINDOW *win) {
+static int TerminalInputDecodeEscape(const ViewContext *ctx, WINDOW *win) {
   unsigned char sequence[TERMINAL_INPUT_SEQUENCE_CAPACITY];
   size_t length = 0;
   unsigned int codepoint;
@@ -350,22 +360,40 @@ static int TerminalInputDecodeKittySequence(ViewContext *ctx, WINDOW *win) {
   int old_delay = -1;
   int result = ERR;
 
-  (void)ctx;
+  int next_key = ERR;
+
 #ifdef NCURSES_VERSION
   old_delay = wgetdelay(win);
 #endif
   wtimeout(win, TERMINAL_INPUT_SEQUENCE_TIMEOUT_MS);
   while (length < sizeof(sequence)) {
     int ch = wgetch(win);
-    if (ch == ERR || ch > UCHAR_MAX)
+    if (ch == ERR || ch > UCHAR_MAX) {
+      next_key = ch;
       break;
+    }
     sequence[length++] = (unsigned char)ch;
-    if (ch == 'u')
+    if (sequence[0] != '[' ||
+        (length > 1U && ch >= '@' && ch <= '~'))
       break;
   }
   wtimeout(win, old_delay);
 
-  if (length < TERMINAL_INPUT_CSI_U_MIN_LENGTH || sequence[0] != '[' ||
+  /* A completed device reply can arrive after the probe timed out. It is
+     terminal traffic, so it must not generate an Escape or a command. */
+  if (length >= TERMINAL_INPUT_PRIVATE_CSI_MIN_LENGTH && sequence[0] == '[' &&
+      sequence[1] == '?') {
+    const size_t end = length - 1U;
+    if (sequence[end] == 'u' &&
+        TerminalInputParseUnsigned(sequence, 2U, end, &codepoint))
+      return ERR;
+    if (sequence[end] == 'c' &&
+        TerminalInputValidParameterBytes(sequence, 2U, end))
+      return ERR;
+  }
+
+  if (!ctx->terminal_input_active ||
+      length < TERMINAL_INPUT_CSI_U_MIN_LENGTH || sequence[0] != '[' ||
       sequence[length - 1U] != 'u')
     goto preserve;
   for (index = 1U; index + 1U < length; ++index) {
@@ -385,6 +413,8 @@ static int TerminalInputDecodeKittySequence(ViewContext *ctx, WINDOW *win) {
     return result;
 
 preserve:
+  if (next_key != ERR)
+    (void)ungetch(next_key);
   for (index = length; index > 0U; --index)
     (void)ungetch((int)sequence[index - 1U]);
   return ESC;
@@ -409,8 +439,9 @@ int TerminalInputReadKey(ViewContext *ctx, WINDOW *win) {
   }
 
   ch = wgetch(win);
-  if (ctx != NULL && ctx->terminal_input_active && ch == ESC)
-    return TerminalInputDecodeKittySequence(ctx, win);
+  if (ctx != NULL && (ctx->terminal_input_session_active ||
+                      ctx->terminal_input_active) && ch == ESC)
+    return TerminalInputDecodeEscape(ctx, win);
   return ch;
 }
 

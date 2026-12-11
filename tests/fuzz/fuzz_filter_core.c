@@ -1,10 +1,18 @@
 #include "fuzz_common.h"
 
 #include "ytnova_fs.h"
+#include "ytnova_git_ignore.h"
 
+#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+static BOOL ignored_by_git;
+
+BOOL GitIgnoreFileExcluded(const FileEntry *file) {
+  return file && ignored_by_git;
+}
 
 BOOL AppStateCommitDirEntryMatchingPayload(DirEntry *dir_entry,
                                            unsigned int matching_files,
@@ -40,6 +48,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   FuzzCursor cursor;
   char file_name[PATH_LENGTH + 1];
   char file_spec[FILE_SPEC_LENGTH + 1];
+  char git_spec[FILE_SPEC_LENGTH + sizeof("git:")];
   long long signed_size;
   unsigned long long size_magnitude;
   FileEntry *file_entry;
@@ -49,6 +58,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   FuzzCursor_Init(&cursor, data, size);
   FuzzCursor_ReadAsciiString(&cursor, file_name, sizeof(file_name), PATH_LENGTH);
   FuzzCursor_ReadAsciiString(&cursor, file_spec, sizeof(file_spec), FILE_SPEC_LENGTH);
+  ignored_by_git = FuzzCursor_NextBool(&cursor);
   if (file_name[0] == '\0')
     (void)snprintf(file_name, sizeof(file_name), "fuzz.tmp");
 
@@ -67,12 +77,20 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_magnitude = (unsigned long long)signed_size;
   file_entry->stat_struct.st_size = (off_t)(size_magnitude % 65536ULL);
 
-  (void)FsMatchFilter(file_entry, &statistic);
+  BOOL matches = FsMatchFilter(file_entry, &statistic);
+  if (strncmp(file_spec, "git:", sizeof("git:") - 1) != 0) {
+    (void)snprintf(git_spec, sizeof(git_spec), "git:%s", file_spec);
+    assert(FsMatchFilespec(file_entry, git_spec) == (matches && !ignored_by_git));
+  }
 
   dir_entry = AllocDirEntry();
   if (dir_entry) {
     dir_entry->file = file_entry;
     FsApplyFilter(dir_entry, &statistic);
+    assert(file_entry->matching == matches);
+    assert(dir_entry->matching_files == (matches ? 1U : 0U));
+    assert(dir_entry->matching_bytes ==
+           (matches ? file_entry->stat_struct.st_size : 0));
     free(dir_entry);
   }
 

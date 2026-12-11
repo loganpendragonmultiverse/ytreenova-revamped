@@ -142,7 +142,7 @@ static int DisplayMatches(ViewContext *ctx) {
   return 0;
 }
 
-char *GetMatches(ViewContext *ctx, char *base) {
+char *GetMatches(ViewContext *ctx, char *base, BOOL ignore_case) {
   int ch;
   int start_x;
   int show_dialog;
@@ -152,7 +152,7 @@ char *GetMatches(ViewContext *ctx, char *base) {
   int next_begin;
   int next_cursor;
 
-  RetVal = PrepareCompletionMatches(ctx, base, &show_dialog);
+  RetVal = PrepareCompletionMatches(ctx, base, ignore_case, &show_dialog);
   if (!show_dialog)
     return RetVal;
 

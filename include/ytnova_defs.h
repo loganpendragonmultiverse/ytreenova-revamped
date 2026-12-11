@@ -70,7 +70,6 @@ typedef enum {
 /* --- Macros & Constants --- */
 
 #if !defined(WIN32) && !defined(__DJGPP__)
-#include <sys/statfs.h>
 #include <sys/statvfs.h>
 
 #define STATFS(a, b, c, d) statvfs(a, b)
@@ -350,6 +349,11 @@ typedef enum ConfigSurface ConfigSurface;
 #define UI_HELP_KEYBIND_BASE_PAIR (UI_KEYBIND_BASE_PAIR + (NUM_UI_COLOR_PAIRS - 1))
 #define F_COLOR_PAIR_BASE (UI_HELP_KEYBIND_BASE_PAIR + (NUM_UI_COLOR_PAIRS - 1))
 
+typedef enum {
+  LOG_SCAN_PROFILE,
+  LOG_SCAN_ROOT_ONLY
+} LogScanMethod;
+
 enum HistoryType {
   HST_GENERAL = 0,
   HST_LOG,
@@ -361,7 +365,9 @@ enum HistoryType {
   HST_PATH,
   HST_ID,
   HST_CHANGE_MODUS,
-  HST_PRINT_FRAME
+  HST_PRINT_FRAME,
+  HST_SYNC_DESTINATION,
+  HST_COMPARE_OPTIONS
 };
 
 typedef enum {
@@ -378,7 +384,7 @@ typedef enum {
   ACTION_END,
   ACTION_TREE_EXPAND,
   ACTION_TREE_COLLAPSE,
-  ACTION_TREE_EXPAND_ALL,
+  ACTION_TREE_EXPAND_LEVEL,
   ACTION_ENTER,
   ACTION_ESCAPE,
   ACTION_LOG,
@@ -417,6 +423,7 @@ typedef enum {
   ACTION_TOGGLE_HIDDEN,
   ACTION_TOGGLE_COMPACT,
   ACTION_CMD_MKFILE,
+  ACTION_CMD_MKLINK,
   ACTION_CMD_TAGGED_A,
   ACTION_CMD_TAGGED_C,
   ACTION_CMD_TAGGED_D,
@@ -434,7 +441,7 @@ typedef enum {
   ACTION_TO_DIR,
   ACTION_TOGGLE_TAGGED_MODE,
   ACTION_TOGGLE_STATS,
-  ACTION_ASTERISK,
+  ACTION_TREE_EXPAND_RECURSIVE,
   ACTION_INVERT,
   ACTION_SPLIT_SCREEN,
   ACTION_SWITCH_PANEL,
@@ -445,6 +452,10 @@ typedef enum {
   ACTION_PREVIEW_END,
   ACTION_PREVIEW_PAGE_UP,
   ACTION_PREVIEW_PAGE_DOWN,
+  ACTION_PREVIEW_SPLIT,
+  ACTION_PREVIEW_FOCUS,
+  ACTION_PREVIEW_ORIENTATION,
+  ACTION_PREVIEW_CLOSE_LAST,
   ACTION_COMPARE_FILE,
   ACTION_COMPARE_DIR,
   ACTION_COMPARE_TREE,
@@ -460,6 +471,7 @@ typedef enum {
   ACTION_FILEINFO_8,
   ACTION_FILEINFO_9,
   ACTION_FILEINFO_0,
+  ACTION_SWAP_PANELS,
   ACTION_USER_CMD
 } YtreeNovaAction;
 
@@ -510,7 +522,8 @@ typedef struct {
 typedef enum {
   PRINT_FORMAT_RAW = 0,
   PRINT_FORMAT_FRAMED,
-  PRINT_FORMAT_PAGEBREAK
+  PRINT_FORMAT_PAGEBREAK,
+  PRINT_FORMAT_CATALOG
 } PrintFormat;
 
 typedef enum {
@@ -708,6 +721,7 @@ typedef struct {
   unsigned long indent;
   DirEntry *dir_entry;
   unsigned short level;
+  BOOL has_later_sibling;
 } DirEntryList;
 
 typedef struct {
@@ -782,6 +796,7 @@ typedef union {
   struct {
     char *new_name;
     BOOL confirm;
+    void *batch_state;
   } rename;
   struct {
     DirEntry *dest_dir_entry;
@@ -850,17 +865,41 @@ typedef struct {
 } ArchivePayload;
 
 typedef struct {
+  char target[PATH_LENGTH + 1];
+  char archive[PATH_LENGTH + 1];
+  char member[PATH_LENGTH + 1];
+  char cache[PATH_LENGTH + 1];
+  struct stat archive_stat;
+  char helper[PATH_LENGTH + 1];
+  char helper_cache[PATH_LENGTH + 1];
+  struct stat helper_stat;
+  long line_offset;
+  long rendered_offset; /* Derived viewport clamp; paint never advances generation. */
+  int column_offset;
+  int mode;
+  int saved_fixed_width;
+  ViewFocus return_focus;
+  int return_start_file;
+  int return_cursor;
+  char return_target[PATH_LENGTH + 1];
+} PanelPreviewState;
+
+typedef struct {
 #ifdef YTNOVA_TUI
+  WINDOW *pan_preview_window;
   WINDOW *pan_dir_window;
   WINDOW *pan_small_file_window;
   WINDOW *pan_big_file_window;
   WINDOW *pan_file_window;
 #else
+  void *pan_preview_window;
   void *pan_dir_window;
   void *pan_small_file_window;
   void *pan_big_file_window;
   void *pan_file_window;
 #endif
+  PanelPreviewState preview;
+  int preview_x, preview_y, preview_w, preview_h;
   struct Volume *vol;
   FileEntryList *file_entry_list;
   size_t file_entry_list_capacity;
@@ -891,6 +930,8 @@ typedef struct {
   unsigned int max_visual_filename_len;
   unsigned int max_visual_linkname_len;
   unsigned int max_visual_userview_len;
+  BOOL summary_cache_unavailable;
+  struct FileInfoSummaryCache *summary_cache; /* Derived, owned by the pane. */
   PanelGitStatusEntry *git_status_entries;
   unsigned int git_status_entry_count;
   FileEntry *git_status_first_file;
@@ -1001,7 +1042,7 @@ typedef struct {
               const char *history_file);
   void (*set_profile_value)(const ViewContext *ctx, char *name,
                             const char *value);
-  int (*log_disk)(ViewContext *ctx, YtreeNovaPanel *panel, char *path);
+  int (*log_disk)(ViewContext *ctx, YtreeNovaPanel *panel, const char *path);
   int (*set_filter)(const char *filter_spec, Statistic *s);
   void (*recalculate_sys_stats)(ViewContext *ctx, Statistic *s);
   int (*handle_dir_window)(ViewContext *ctx, const DirEntry *start_dir_entry);
@@ -1017,7 +1058,17 @@ typedef struct {
   char action_id[COMMAND_PRESENTATION_ACTION_ID_LENGTH];
   char shown[COMMAND_PRESENTATION_SHOWN_LENGTH];
   char label[COMMAND_PRESENTATION_LABEL_LENGTH];
+  int binding_key;
 } CommandPresentationOverride;
+
+typedef enum {
+  COMPARE_BINDING_NEXT,
+  COMPARE_BINDING_PREVIOUS,
+  COMPARE_BINDING_LAYOUT,
+  COMPARE_BINDING_HELP,
+  COMPARE_BINDING_QUIT,
+  COMPARE_BINDING_COUNT
+} CompareBindingAction;
 
 typedef struct {
   int (*get_disk_parameter)(char *path, char *volume_name,
@@ -1069,6 +1120,8 @@ extern int ConfigPaths_ResolveLoadedOrBootstrapPath(const ViewContext *ctx,
                                                     size_t path_size,
                                                     BOOL allow_cwd_fallback);
 typedef int (*AtomicFileWriteCallback)(FILE *fp, void *user_data);
+extern int AtomicFileWriteNew(const char *path, AtomicFileWriteCallback writer,
+                                void *user_data);
 extern int AtomicFileWrite(const char *path, AtomicFileWriteCallback writer,
                            void *user_data);
 
@@ -1115,6 +1168,9 @@ typedef struct _ViewContext {
   int dir_mode;
   BOOL show_stats;
   BOOL preview_mode;
+  int preview_list_percent;
+  BOOL preview_split_last;
+  BOOL preview_side_by_side;
   BOOL clock_print_time;
   int fixed_col_width;
   int refresh_mode;
@@ -1172,6 +1228,7 @@ typedef struct _ViewContext {
   CommandPresentationOverride
       archive_file_command_presentations[COMMAND_PRESENTATION_OVERRIDES_MAX];
   size_t archive_file_command_presentation_count;
+  CommandPresentationOverride compare_command_bindings[COMPARE_BINDING_COUNT];
   char *confirm_quit;
   void *file_color_rules_head;
 
@@ -1224,7 +1281,6 @@ typedef struct _ViewContext {
   void (*hook_clock_handler)(ViewContext *ctx, int sig);
   void (*hook_draw_animation_step)(ViewContext *ctx, WINDOW *win);
   void (*hook_display_disk_statistic)(ViewContext *ctx, const Statistic *s);
-  void (*hook_display_avail_bytes)(ViewContext *ctx, const Statistic *s);
   void (*hook_display_menu)(ViewContext *ctx);
   void (*hook_build_dir_entry_list)(ViewContext *ctx, struct Volume *vol,
                                     int *index_ptr);
@@ -1237,9 +1293,8 @@ typedef struct _ViewContext {
   void (*hook_switch_to_small_file_window)(ViewContext *ctx);
   void (*hook_clear_help)(ViewContext *ctx);
   int (*hook_mv_add_str)(int y, int x, char *str);
-  int (*hook_read_string)(ViewContext *ctx, YtreeNovaPanel *panel,
-                          const char *prompt, char *buffer, int max_len,
-                          int history_type);
+  int (*hook_read_log_path)(ViewContext *ctx, YtreeNovaPanel *panel,
+                            char *buffer, int max_len, LogScanMethod *method);
   void (*hook_recreate_windows)(ViewContext *ctx);
   void (*hook_hit_return_to_continue)(void);
   void (*hook_recalculate_sys_stats)(ViewContext *ctx, Statistic *s);

@@ -17,6 +17,8 @@
 #include "ytnova_appstate_window.h"
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
+#include "ytnova_preview.h"
+#include "ytnova_relog.h"
 #include "ytnova_panel_anchor.h"
 #include "ytnova_split_transition.h"
 #include "ytnova_ui.h"
@@ -187,9 +189,8 @@ void HandlePlus(ViewContext *ctx, DirEntry *dir_entry, DirEntry *de_ptr,
     DisplayTree(ctx, p->vol, p->pan_dir_window, p->disp_begin_pos,
                 p->disp_begin_pos + p->cursor_pos, TRUE);
     DisplayFileWindow(ctx, p, dir_entry);
-    DisplayDiskStatistic(ctx, s);
     UpdateStatsPanel(ctx, dir_entry, s);
-    DisplayAvailBytes(ctx, s);
+
     *need_dsp_help = TRUE;
     return;
   }
@@ -227,9 +228,8 @@ void HandlePlus(ViewContext *ctx, DirEntry *dir_entry, DirEntry *de_ptr,
     DisplayTree(ctx, p->vol, p->pan_dir_window, p->disp_begin_pos,
                 p->disp_begin_pos + p->cursor_pos, TRUE);
     DisplayFileWindow(ctx, p, dir_entry);
-    DisplayDiskStatistic(ctx, s);
     UpdateStatsPanel(ctx, dir_entry, s); /* Show dir stats AND attributes */
-    DisplayAvailBytes(ctx, s);
+
     *need_dsp_help = TRUE;
   }
 }
@@ -259,9 +259,8 @@ void HandleReadSubTree(ViewContext *ctx, DirEntry *dir_entry,
   DisplayTree(ctx, p->vol, p->pan_dir_window, p->disp_begin_pos,
               p->disp_begin_pos + p->cursor_pos, TRUE);
   RecalculateSysStats(ctx, s); /* Tree reads invalidate aggregate statistics. */
-  DisplayDiskStatistic(ctx, s);
   UpdateStatsPanel(ctx, dir_entry, s);
-  DisplayAvailBytes(ctx, s);
+
   *need_dsp_help = TRUE;
 }
 
@@ -357,6 +356,22 @@ DirEntry *DirOps_FindDirEntryByPath(const ViewContext *ctx,
   return FindDirByPath(ctx->active->vol, dir_path);
 }
 
+const char *DirOps_TransferFailure(const char *source, const char *destination,
+                                   DirTransferOperation operation,
+                                   int command_status) {
+  struct stat st;
+  BOOL move_dir = operation == DIR_TRANSFER_MOVE;
+
+  if (command_status != 0)
+    return move_dir ? "Directory move failed" : "Directory copy failed";
+  if (lstat(destination, &st) != 0 || !S_ISDIR(st.st_mode))
+    return move_dir ? "Move did not create the destination directory"
+                    : "Copy did not create the destination directory";
+  if (move_dir && (lstat(source, &st) == 0 || errno != ENOENT))
+    return "Move could not verify that the source was removed";
+  return NULL;
+}
+
 DirEntry *DirOps_ResolveCopyMoveRefreshAnchor(ViewContext *ctx,
                                               const char *src_path,
                                               const char *dest_dir_path,
@@ -415,7 +430,7 @@ static BOOL EnsureDirVisible(ViewContext *ctx, YtreeNovaPanel *panel, DirEntry *
     return FALSE;
 
   for (ancestor = target->up_tree; ancestor; ancestor = ancestor->up_tree) {
-    if (ancestor->not_scanned && ancestor->sub_tree) {
+    if (ancestor->not_scanned && !ancestor->unlogged_flag && ancestor->sub_tree) {
       if (!AppStateCommitDirEntryLoggedState(ancestor, FALSE,
                                              ancestor->unlogged_flag))
         return FALSE;
@@ -515,23 +530,43 @@ static void CapturePanelTaggedSnapshot(const YtreeNovaPanel *panel,
   }
 }
 
-static void CaptureCollapsedTreeState(DirEntry *dir, PathList **collapsed) {
-  DirEntry *sub;
-
-  if (!dir || !collapsed)
+static void CaptureCollapsedTreeState(DirEntry *dir, PathList **collapsed,
+                                      PathList **unlogged) {
+  if (!dir)
     return;
 
-  if (dir->sub_tree && dir->not_scanned) {
+  if (dir->unlogged_flag || (dir->sub_tree && dir->not_scanned)) {
     char path[PATH_LENGTH + 1];
     GetPath(dir, path);
     path[PATH_LENGTH] = '\0';
-    AddPathSnapshot(collapsed, path);
+    AddPathSnapshot(dir->unlogged_flag ? unlogged : collapsed, path);
     return;
   }
 
-  for (sub = dir->sub_tree; sub; sub = sub->next) {
-    CaptureCollapsedTreeState(sub, collapsed);
+  for (DirEntry *child = dir->sub_tree; child; child = child->next)
+    CaptureCollapsedTreeState(child, collapsed, unlogged);
+}
+
+static BOOL RestoreUnloggedDirectories(ViewContext *ctx, Statistic *stats,
+                                       const PathList *unlogged) {
+  for (; unlogged; unlogged = unlogged->next) {
+    DirEntry *dir = FindDirByPathInSubTree(stats->tree, unlogged->path);
+    if (!dir || dir->unlogged_flag)
+      continue;
+
+    for (DirEntry *child = dir->sub_tree; child; child = child->next) {
+      if (!Fs_UnreadTreeQuiet(ctx, child, stats))
+        return FALSE;
+    }
+    while (dir->file) {
+      if (RemoveFile(ctx, dir->file, stats) != 0)
+        return FALSE;
+    }
+    if (!AppStateCommitDirEntryLoggedState(dir, TRUE, TRUE))
+      return FALSE;
   }
+
+  return TRUE;
 }
 
 static void RestoreTaggedSnapshot(ViewContext *ctx, struct Volume *vol,
@@ -626,9 +661,8 @@ BOOL DirOps_SelectVisibleDirAndRefresh(ViewContext *ctx, YtreeNovaPanel *panel,
   DisplayTree(ctx, panel->vol, dir_win, panel->disp_begin_pos,
               panel->disp_begin_pos + panel->cursor_pos, TRUE);
   DisplayFileWindow(ctx, panel, selected);
-  DisplayDiskStatistic(ctx, s);
   UpdateStatsPanel(ctx, selected, s);
-  DisplayAvailBytes(ctx, s);
+
   GetPath(selected, path);
   DisplayHeaderPath(ctx, path);
   return TRUE;
@@ -777,6 +811,32 @@ static void CaptureInactiveFallback(ViewContext *ctx, YtreeNovaPanel *p,
     *inactive_fallback_out = inactive_fallback;
 }
 
+BOOL ReleaseExpandedDirectoryFiles(ViewContext *ctx, YtreeNovaPanel *panel,
+                                   DirEntry *entry) {
+  if (!entry || !entry->file || entry->not_scanned || !entry->sub_tree)
+    return FALSE;
+
+  FileEntry *file = entry->file;
+  if (!AppStateCommitVolumeGeneration(panel->vol) ||
+      !AppStateResetDirEntryPayloadCache(entry))
+    return FALSE;
+
+  InvalidateVolumePanels(ctx, panel->vol);
+  while (file) {
+    FileEntry *next = file->next;
+    if (ctx->left && ctx->left->vol == panel->vol)
+      PanelTags_RecordFileState(ctx->left, file, FALSE);
+    if (ctx->right && ctx->right->vol == panel->vol)
+      PanelTags_RecordFileState(ctx->right, file, FALSE);
+    free(file);
+    file = next;
+  }
+
+  RecalculateSysStats(ctx, &panel->vol->vol_stats);
+  RefreshView(ctx, entry);
+  return TRUE;
+}
+
 void HandleCollapseSubTree(ViewContext *ctx, DirEntry *dir_entry,
                            BOOL *need_dsp_help, YtreeNovaPanel *p) {
   Statistic *s = &p->vol->vol_stats;
@@ -805,7 +865,6 @@ void HandleCollapseSubTree(ViewContext *ctx, DirEntry *dir_entry,
   if (!AppStateCommitDirEntryLoggedState(dir_entry, TRUE, TRUE))
     return;
   BuildDirEntryList(ctx, p->vol, &p->current_dir_entry);
-  BuildDirEntryList(ctx, p->vol, &p->current_dir_entry);
 
   if (inactive && inactive->vol == p->vol) {
     ReanchorPanelToDir(inactive, inactive_fallback);
@@ -815,9 +874,8 @@ void HandleCollapseSubTree(ViewContext *ctx, DirEntry *dir_entry,
   DisplayTree(ctx, p->vol, p->pan_dir_window, p->disp_begin_pos,
               p->disp_begin_pos + p->cursor_pos, TRUE);
   DisplayFileWindow(ctx, p, dir_entry);
-  DisplayAvailBytes(ctx, s);
+
   RecalculateSysStats(ctx, s);
-  DisplayDiskStatistic(ctx, s);
   UpdateStatsPanel(ctx, dir_entry, s);
   *need_dsp_help = TRUE;
 }
@@ -853,7 +911,6 @@ void HandleUnreadSubTree(ViewContext *ctx, DirEntry *dir_entry,
   if (!AppStateCommitDirEntryLoggedState(dir_entry, TRUE, TRUE))
     return;
   BuildDirEntryList(ctx, p->vol, &p->current_dir_entry);
-  BuildDirEntryList(ctx, p->vol, &p->current_dir_entry);
 
   if (inactive && inactive->vol == p->vol) {
     ReanchorPanelToDir(inactive, inactive_fallback);
@@ -863,9 +920,8 @@ void HandleUnreadSubTree(ViewContext *ctx, DirEntry *dir_entry,
   DisplayTree(ctx, p->vol, p->pan_dir_window, p->disp_begin_pos,
               p->disp_begin_pos + p->cursor_pos, TRUE);
   DisplayFileWindow(ctx, p, dir_entry);
-  DisplayAvailBytes(ctx, s);
+
   RecalculateSysStats(ctx, s);
-  DisplayDiskStatistic(ctx, s);
   UpdateStatsPanel(ctx, dir_entry, s);
   *need_dsp_help = TRUE;
   return;
@@ -1138,32 +1194,33 @@ DirEntry *HandleDirRenameDirectory(ViewContext *ctx, DirEntry *dir_entry) {
 void HandleShowAll(ViewContext *ctx, BOOL tagged_only, BOOL all_volumes,
                    DirEntry *dir_entry, BOOL *need_dsp_help, int *ch,
                    YtreeNovaPanel *p) {
-  Statistic *s = &p->vol->vol_stats;
-  long long visible_count = 0;
-  struct Volume *vol_iter;
+  BOOL was_global = dir_entry->global_flag;
+  BOOL was_all_volumes = dir_entry->global_all_volumes;
+  BOOL was_tagged = dir_entry->tagged_flag;
 
-  if (all_volumes) {
-    struct Volume *vol_tmp;
-    HASH_ITER(hh, ctx->volumes_head, vol_iter, vol_tmp) {
-      Statistic *vs = &vol_iter->vol_stats;
-      visible_count +=
-          tagged_only ? vs->disk_tagged_files : vs->disk_matching_files;
-    }
-  } else {
-    visible_count = tagged_only ? s->disk_tagged_files : s->disk_matching_files;
+  if (!dir_entry->log_flag) {
+    if (!AppStateCommitDirEntryGlobalFilter(dir_entry, TRUE, all_volumes) ||
+        !AppStateCommitDirEntryTaggedFilter(dir_entry, tagged_only))
+      return;
+  }
+  BuildFileEntryList(ctx, p);
+  if (p->file_count == 0) {
+    if (!AppStateCommitDirEntryLogFlag(dir_entry, FALSE) ||
+        !AppStateCommitDirEntryGlobalFilter(dir_entry, was_global, was_all_volumes) ||
+        !AppStateCommitDirEntryTaggedFilter(dir_entry, was_tagged))
+      return;
+    BuildFileEntryList(ctx, p);
+    *need_dsp_help = TRUE;
+    return;
   }
 
-  if (visible_count > 0) {
+  {
     int result;
     if (dir_entry->log_flag) {
       if (!AppStateCommitDirEntryLogFlag(dir_entry, FALSE))
         return;
     } else {
       if (!AppStateCommitDirEntryFileShape(dir_entry, TRUE))
-        return;
-      if (!AppStateCommitDirEntryGlobalFilter(dir_entry, TRUE, all_volumes))
-        return;
-      if (!AppStateCommitDirEntryTaggedFilter(dir_entry, tagged_only))
         return;
       if (!AppStateCommitDirEntryFileViewport(dir_entry, 0, 0))
         return;
@@ -1176,8 +1233,7 @@ void HandleShowAll(ViewContext *ctx, BOOL tagged_only, BOOL all_volumes,
      */
     flushinp();
     result = HandleFileWindow(ctx, dir_entry);
-    if (!AppStateCommitPanelFocus(
-            ctx, ctx->active, (result == '\\') ? FOCUS_FILE : FOCUS_TREE))
+    if (!AppStateCommitPanelFocus(ctx, ctx->active, FOCUS_TREE))
       return;
 
     if (result != LOG_ESC) {
@@ -1201,9 +1257,6 @@ void HandleShowAll(ViewContext *ctx, BOOL tagged_only, BOOL all_volumes,
               dir_entry, dir_entry->global_flag, FALSE))
         return;
     }
-  } else {
-    if (!AppStateCommitDirEntryLogFlag(dir_entry, FALSE))
-      return;
   }
   *need_dsp_help = TRUE;
   return;
@@ -1213,7 +1266,6 @@ void HandleSwitchWindow(ViewContext *ctx, DirEntry *dir_entry,
                         BOOL *need_dsp_help, int *ch, YtreeNovaPanel *p) {
   /* Critical Safety: Check for volume changes upon return from File Window */
   const struct Volume *start_vol = p->vol;
-  const Statistic *s = &p->vol->vol_stats;
   char current_dir_path[PATH_LENGTH + 1];
   BOOL restore_saved_file_window = FALSE;
 
@@ -1336,7 +1388,7 @@ void HandleSwitchWindow(ViewContext *ctx, DirEntry *dir_entry,
 
       *ch = 'L';
     }
-    DisplayAvailBytes(ctx, s);
+
     *need_dsp_help = TRUE;
   } else {
     if (!AppStateCommitDirEntryLogFlag(dir_entry, FALSE))
@@ -1366,22 +1418,9 @@ DirEntry *ResolveActiveDirEntry(ViewContext *ctx, const Statistic *s) {
 
 void RefreshVolumeSwitchViews(ViewContext *ctx, DirEntry *dir_entry,
                               const Statistic *s) {
-  char path[PATH_LENGTH];
-
-  DisplayMenu(ctx);
-  DisplayTree(ctx, ctx->active->vol, ctx->ctx_dir_window,
-              ctx->active->disp_begin_pos,
-              ctx->active->disp_begin_pos + ctx->active->cursor_pos, TRUE);
-  DisplayFileWindow(ctx, ctx->active, dir_entry);
-  RefreshWindow(ctx->ctx_file_window);
-  DisplayDiskStatistic(ctx, s);
-  UpdateStatsPanel(ctx, dir_entry, s);
-  DisplayAvailBytes(ctx, s);
-  GetPath(dir_entry, path);
-  DisplayHeaderPath(ctx, path);
+  if (s && dir_entry)
+    RefreshView(ctx, dir_entry);
 }
-
-
 
 void DirOps_ReloadPanelFileAnchorIfMissing(ViewContext *ctx, YtreeNovaPanel *panel,
                                            DirEntry *dir_entry) {
@@ -1404,7 +1443,9 @@ void DirOps_ReloadPanelFileAnchorIfMissing(ViewContext *ctx, YtreeNovaPanel *pan
 
   if (dir_entry->file != NULL || dir_entry->total_files > 0)
     return;
-  if (!dir_entry->not_scanned && !dir_entry->unlogged_flag)
+  /* Restoring a file anchor may load a lazy placeholder, but an explicit
+   * unlog is shared by both panes until the user logs the directory again. */
+  if (!dir_entry->not_scanned || dir_entry->unlogged_flag)
     return;
 
   stats = &panel->vol->vol_stats;
@@ -1599,9 +1640,18 @@ HandleDirWindowPanelAction(ViewContext *ctx, YtreeNovaAction action,
   }
 
   switch (action) {
+  case ACTION_CMD_MKLINK:
+    if (UI_CreateLink(ctx, *dir_entry_ptr, NULL))
+      RefreshView(ctx, *dir_entry_ptr);
+    *need_dsp_help_ptr = TRUE;
+    return DIR_WINDOW_DISPATCH_HANDLED;
   case ACTION_VIEW_PREVIEW: {
     const YtreeNovaPanel *saved_panel = ctx->active;
 
+    if (!Preview_PreparePanels(ctx, *dir_entry_ptr)) {
+      UI_Message(ctx, "Both panes need a file for dual preview.");
+      return DIR_WINDOW_DISPATCH_HANDLED;
+    }
     if (!AppStateCommitPreviewReturn(ctx, ctx->active,
                                      AppStateResolveActivePanelFocus(ctx)))
       return DIR_WINDOW_DISPATCH_RETURN_ESC;
@@ -1889,8 +1939,6 @@ HandleDirWindowLogAction(ViewContext *ctx, DirEntry **dir_entry_ptr,
                          Statistic **s_ptr, const struct Volume *start_vol,
                          BOOL *need_dsp_help_ptr, char *new_log_path,
                          size_t new_log_path_size) {
-  int ret;
-
   if (!ctx || !ctx->active || !ctx->active->vol || !dir_entry_ptr ||
       !*dir_entry_ptr || !s_ptr || !*s_ptr || !need_dsp_help_ptr ||
       !new_log_path || new_log_path_size == 0) {
@@ -1905,15 +1953,8 @@ HandleDirWindowLogAction(ViewContext *ctx, DirEntry **dir_entry_ptr,
     (void)GetPath(*dir_entry_ptr, new_log_path);
   }
 
-  if (GetNewLogPath(ctx, ctx->active, new_log_path) != 0) {
-    return DIR_WINDOW_DISPATCH_HANDLED;
-  }
-
-  DisplayMenu(ctx);
-  doupdate();
-
-  ret = LogDisk(ctx, ctx->active, new_log_path);
-  if (ret != 0) {
+  LogPathOutcome outcome = LogDiskFromPrompt(ctx, ctx->active, new_log_path);
+  if (outcome == LOG_PATH_CANCELLED || outcome == LOG_PATH_FAILED) {
     *need_dsp_help_ptr = TRUE;
     return DIR_WINDOW_DISPATCH_HANDLED;
   }
@@ -1944,20 +1985,7 @@ HandleDirWindowLogAction(ViewContext *ctx, DirEntry **dir_entry_ptr,
     *dir_entry_ptr = (*s_ptr)->tree;
   }
 
-  DisplayMenu(ctx);
-  DisplayTree(ctx, ctx->active->vol, ctx->ctx_dir_window,
-              ctx->active->disp_begin_pos,
-              ctx->active->disp_begin_pos + ctx->active->cursor_pos, TRUE);
-  DisplayFileWindow(ctx, ctx->active, *dir_entry_ptr);
-  RefreshWindow(ctx->ctx_file_window);
-  DisplayDiskStatistic(ctx, *s_ptr);
-  DisplayDirStatistic(ctx, *dir_entry_ptr, NULL, *s_ptr);
-  DisplayAvailBytes(ctx, *s_ptr);
-  {
-    char path[PATH_LENGTH];
-    GetPath(*dir_entry_ptr, path);
-    DisplayHeaderPath(ctx, path);
-  }
+  RefreshView(ctx, *dir_entry_ptr);
 
   *need_dsp_help_ptr = TRUE;
   return DIR_WINDOW_DISPATCH_HANDLED;
@@ -2067,16 +2095,44 @@ void ToggleDotFiles(ViewContext *ctx, YtreeNovaPanel *p) {
   InitClock(ctx); /* Resume clock and restore signal handling */
 }
 
+static YtreeNovaPanel *CaptureRefreshPeer(const ViewContext *ctx,
+                                         const YtreeNovaPanel *panel,
+                                         PanelViewportSnapshot *viewport) {
+  YtreeNovaPanel *peer = panel == ctx->left ? ctx->right : ctx->left;
+  if (!ctx->is_split_screen || !peer || peer->vol != panel->vol)
+    return NULL;
+  CapturePanelViewportSnapshot(peer, peer->vol, viewport);
+  return peer;
+}
+
+static void RestoreRefreshPeer(ViewContext *ctx, YtreeNovaPanel *peer,
+                               const PanelViewportSnapshot *viewport) {
+  if (!peer)
+    return;
+  (void)RestorePanelViewportSnapshot(peer->vol, peer, viewport, viewport->top_dir_path);
+  if (peer->saved_focus == FOCUS_FILE) {
+    /* Reload before rendering stages either pane to avoid flushing a partial frame. */
+    EnsurePanelAnchorVisible(ctx, peer->vol, peer, "INACTIVE");
+    DirEntry *anchor = ResolvePanelAnchorTarget(peer, peer->vol,
+                                              peer->file_selection_dir_path);
+    DirOps_ReloadPanelFileAnchorIfMissing(ctx, peer, anchor);
+  }
+  if (ctx->preview_mode)
+    Preview_RefreshPeerTarget(ctx, peer);
+}
+
 /*
  * RefreshTreeSafe
  * Performs a non-destructive refresh of the directory tree.
  * Saves expansion state and tags, rescans from disk, restores state, and
- * refreshes the UI. Can be called from both Directory Window and File Window.
+ * preserves the tree and selection for the caller's next frame.
  */
 DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) {
-  const Statistic *s;
+  Statistic *s;
   int saved_disp_begin;
   PanelViewportSnapshot viewport;
+  PanelViewportSnapshot peer_viewport;
+  YtreeNovaPanel *peer;
 
   if (!p || !p->vol)
     return entry;
@@ -2088,6 +2144,7 @@ DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) 
   s = &p->vol->vol_stats;
   saved_disp_begin = p->disp_begin_pos;
   CapturePanelViewportSnapshot(p, p->vol, &viewport);
+  peer = CaptureRefreshPeer(ctx, p, &peer_viewport);
 
   /* RescanDir destroys/recreates FileEntry nodes. Any panel cache on this
    * volume would otherwise keep dangling pointers until that panel becomes
@@ -2108,6 +2165,7 @@ DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) 
   if (s->log_mode != ARCHIVE_MODE) {
     PathList *expanded = NULL;
     PathList *collapsed = NULL;
+    PathList *unlogged = NULL;
     PathList *tagged = NULL;
     PathList *collapsed_curr;
     char saved_path[PATH_LENGTH + 1];
@@ -2121,7 +2179,7 @@ DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) 
     /* 1. Save State */
     GetPath(entry, saved_path);
     SaveTreeState(s->tree, &expanded, &tagged);
-    CaptureCollapsedTreeState(s->tree, &collapsed);
+    CaptureCollapsedTreeState(s->tree, &collapsed, &unlogged);
 
     /* 2. Destructive Rescan */
     {
@@ -2153,13 +2211,16 @@ DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) 
           FindDirByPathInSubTree(s->tree, collapsed_curr->path);
       if (!collapsed_dir)
         continue;
-      if (!AppStateCommitDirEntryLoggedState(collapsed_dir, TRUE, TRUE))
-        return entry;
+      (void)AppStateCommitDirEntryLoggedState(collapsed_dir, TRUE, FALSE);
     }
-    PanelTags_Restore(ctx, p);
+    BOOL restored_unlogged = RestoreUnloggedDirectories(ctx, s, unlogged);
     FreePathList(expanded);
     FreePathList(collapsed);
+    FreePathList(unlogged);
     FreePathList(tagged);
+    if (!restored_unlogged)
+      return entry;
+    PanelTags_Restore(ctx, p);
 
     /* 4. Restore Selection */
     BuildDirEntryList(ctx, p->vol, &p->current_dir_entry);
@@ -2252,14 +2313,10 @@ DirEntry *RefreshTreeSafe(ViewContext *ctx, YtreeNovaPanel *p, DirEntry *entry) 
     }
   }
 
+  RestoreRefreshPeer(ctx, peer, &peer_viewport);
+
   /* Force update of free bytes info during refresh */
   (void)GetAvailBytes(&s->disk_space, s);
-
-  DisplayTree(ctx, p->vol, p->pan_dir_window, p->disp_begin_pos,
-              p->disp_begin_pos + p->cursor_pos, TRUE);
-  DisplayFileWindow(ctx, p, entry);
-  DisplayDiskStatistic(ctx, s);
-  UpdateStatsPanel(ctx, entry, s);
 
   return entry;
 }
@@ -2333,8 +2390,7 @@ int RefreshDirWindow(ViewContext *ctx, YtreeNovaPanel *p) {
       return -1;
     DisplayTree(ctx, p->vol, win, p->disp_begin_pos,
                 p->disp_begin_pos + p->cursor_pos, TRUE);
-    DisplayAvailBytes(ctx, s);
-    DisplayDiskStatistic(ctx, s);
+
     UpdateStatsPanel(ctx, de_ptr, s);
     DisplayFileWindow(ctx, p, de_ptr);
     {
@@ -2383,7 +2439,6 @@ int RefreshDirWindow(ViewContext *ctx, YtreeNovaPanel *p) {
     DisplayTree(ctx, p->vol, win, p->disp_begin_pos,
                 p->disp_begin_pos + p->cursor_pos, TRUE);
 
-    DisplayAvailBytes(ctx, s);
     DisplayDiskStatistic(ctx, s);
     de_ptr =
         p->vol->dir_entry_list[p->disp_begin_pos + p->cursor_pos].dir_entry;

@@ -37,6 +37,7 @@ Those belong under `docs/ai/` when they are reusable internal guidance, or under
 - [CONTRIBUTING.md](CONTRIBUTING.md) — contributor setup and contribution rules.
 - [FAQ.md](FAQ.md) — short answers to recurring user/contributor questions.
 - [MAINTENANCE.md](MAINTENANCE.md) — active recurring engineering obligations and their triggers.
+- [PACKAGING.md](PACKAGING.md) — build/staging assets, install ownership and package-readiness boundaries.
 - [PR_GATE.md](PR_GATE.md) — pull-request merge/readiness gate reference.
 - `README.md` — documentation ownership map for this directory.
 - [ROADMAP.md](ROADMAP.md) — unfinished finite planned improvements.

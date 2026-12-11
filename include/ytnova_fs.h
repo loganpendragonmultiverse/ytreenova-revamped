@@ -10,6 +10,8 @@
 #include "ytnova_defs.h"
 
 #define UNSUPPORTED_FORMAT_ERROR -2
+#define ARCHIVE_DESTINATION_CHANGED -3
+#define ARCHIVE_MEMBER_EXISTS -4
 
 #define ARCHIVE_CAP_BROWSE (1U << 0)
 #define ARCHIVE_CAP_COPY_OUT (1U << 1)
@@ -29,6 +31,9 @@ extern struct Volume *Volume_GetByPath(ViewContext *ctx, const char *path);
 extern struct Volume *Volume_Load(ViewContext *ctx, const char *path,
                                   struct Volume *reuse_vol,
                                   ScanProgressCallback cb, void *cb_user_data);
+extern struct Volume *Volume_LoadWithMethod(
+    ViewContext *ctx, const char *path, struct Volume *reuse_vol,
+    ScanProgressCallback cb, void *cb_user_data, LogScanMethod method);
 extern void SetKindOfSort(int kind_of_sort, Statistic *s);
 
 /* path_utils.c */
@@ -79,16 +84,41 @@ extern unsigned int Archive_ProbeCapabilities(const char *archive_path);
 extern int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
                                int out_fd, ArchiveProgressCallback cb,
                                void *user_data);
+extern int ExtractArchiveRegularFile(const char *archive_path,
+                                      const char *entry_path, int out_fd,
+                                      ArchiveProgressCallback cb,
+                                      void *user_data);
 extern int ExtractArchiveNode(const char *archive_path, const char *entry_path,
                               const char *dest_path, ArchiveProgressCallback cb,
                               void *user_data);
+extern int ArchiveUpsertFileEntry(ViewContext *ctx, DirEntry *tree,
+                                  const char *path, const struct stat *info,
+                                  Statistic *stats);
 extern int InsertArchiveFileEntry(ViewContext *ctx, DirEntry *tree, char *path,
                                   const struct stat *stat, Statistic *s);
 extern int TryInsertArchiveDirEntry(ViewContext *ctx, DirEntry *tree, const char *dir,
                                     const struct stat *stat, Statistic *s);
 extern void MinimizeArchiveTree(DirEntry **tree_ptr, Statistic *s);
 
+typedef enum {
+  ARCHIVE_REPLACE_FILE,
+  ARCHIVE_REPLACE_DIRECTORY,
+  ARCHIVE_ADD_NEW_FILE
+} ArchiveAddMode;
+
 #ifdef HAVE_LIBARCHIVE
+typedef enum {
+  ARCHIVE_ENTRY_CANCELLED = -2,
+  ARCHIVE_ENTRY_ERROR = -1,
+  ARCHIVE_ENTRY_ABSENT = 0,
+  ARCHIVE_ENTRY_PRESENT = 1
+} ArchiveEntryStatus;
+extern ArchiveEntryStatus Archive_ProbeEntry(
+    const char *archive_path, const char *member_path, struct stat *metadata,
+    ArchiveProgressCallback cb, void *user_data);
+typedef void (*ArchiveMemberVisitor)(const char *path, void *data);
+extern int Archive_VisitMembers(const char *archive_path, ArchiveMemberVisitor visit,
+                                void *data, ArchiveProgressCallback cb, void *user_data);
 extern int Archive_Rewrite(char *archive_path, RewriteCallback rw_cb,
                            void *rw_data, ArchiveProgressCallback cb,
                            void *user_data);
@@ -100,12 +130,16 @@ extern int Archive_CreateFromPathsWithProgress(
     const char *dest_path, const char *const *source_paths,
     const char *const *archive_paths, size_t source_count,
     ArchiveProgressCallback cb, void *user_data);
+/* A null replace snapshot requires the final name to be absent. */
+extern int Archive_CreateChecked(
+    const char *dest_path, const struct stat *replace,
+    const char *const *source_paths, const char *const *archive_paths,
+    size_t source_count, ArchiveProgressCallback cb, void *user_data);
 extern int Archive_DeleteEntry(char *archive_path, char *file_path,
                                ArchiveProgressCallback cb, void *user_data);
 extern int Archive_AddFile(char *archive_path, const char *src_path,
-                           const char *dest_name,
-                           BOOL is_dir, ArchiveProgressCallback cb,
-                           void *user_data);
+                           const char *dest_name, ArchiveAddMode mode,
+                           ArchiveProgressCallback cb, void *user_data);
 extern int Archive_RenameEntry(char *archive_path, char *old_path,
                                const char *new_name, ArchiveProgressCallback cb,
                                void *user_data);
@@ -135,6 +169,8 @@ extern int ReadTree(ViewContext *ctx, DirEntry *dir_entry, char *path,
                     int depth, Statistic *s, ScanProgressCallback cb,
                     void *cb_data);
 extern void UnReadTree(ViewContext *ctx, DirEntry *dir_entry, Statistic *s);
+extern BOOL Fs_UnreadTreeQuiet(ViewContext *ctx, DirEntry *dir_entry,
+                               Statistic *s);
 extern int RescanDir(ViewContext *ctx, DirEntry *dir_entry, int depth,
                      Statistic *s, ScanProgressCallback cb, void *cb_data);
 
@@ -158,7 +194,7 @@ void ApplyFilespecToTree(DirEntry *dir_entry, const char *filespec);
 extern void FreePathList(PathList *list);
 
 /* filter_core.c */
-extern BOOL FsMatchFilter(FileEntry *fe, const Statistic *s);
+extern BOOL FsMatchFilter(const FileEntry *fe, const Statistic *s);
 extern BOOL FsMatchFilespec(const FileEntry *fe, const char *filespec);
 extern void FsApplyFilespec(DirEntry *dir_entry, const char *filespec);
 extern void FsApplyFilter(DirEntry *dir_entry, const Statistic *s);

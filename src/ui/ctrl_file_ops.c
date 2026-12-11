@@ -6,6 +6,7 @@
  ***************************************************************************/
 
 #define NO_YTNOVA_MACROS
+#include "ytnova_fileinfo_summary.h"
 #include "ytnova_appstate_actions.h"
 #include "ytnova_appstate_render.h"
 #include "ytnova_appstate_focus.h"
@@ -17,10 +18,13 @@
 #include "ytnova_appstate_volume.h"
 #include "ytnova_appstate_window.h"
 #include "ytnova_cmd.h"
+#include "ytnova_batch_rename.h"
 #include "ytnova_fs.h"
 #include "ytnova_runtime_launch.h"
 #include "ytnova_panel_anchor.h"
 #include "ytnova_ui.h"
+#include "ytnova_preview.h"
+#include "ytnova_relog.h"
 #include "terminal_input.h"
 #include <assert.h>
 #include <ctype.h>
@@ -32,7 +36,7 @@ static void ResetPreviewAfterNavigation(
     void (*update_preview)(ViewContext *, const DirEntry *)) {
   if (!ctx->preview_mode)
     return;
-  *preview_line_offset_ptr = 0;
+  Preview_SetOffset(ctx, 0);
   if (update_preview)
     update_preview(ctx, dir_entry);
 }
@@ -271,7 +275,7 @@ BOOL handle_file_window_preview_action(
     ViewContext *ctx, YtreeNovaAction action, DirEntry **dir_entry_ptr,
     YtreeNovaAction *loop_action_ptr, Statistic **stats_ptr,
     struct Volume **start_vol_ptr, BOOL *need_dsp_help_ptr,
-    long *preview_line_offset_ptr, int *saved_fixed_width_ptr,
+    const long *preview_line_offset_ptr, int *saved_fixed_width_ptr,
     void (*update_preview)(ViewContext *, const DirEntry *)) {
   DirEntry *dir_entry;
 
@@ -280,69 +284,9 @@ BOOL handle_file_window_preview_action(
 
   dir_entry = *dir_entry_ptr;
   switch (action) {
-  case ACTION_VIEW_PREVIEW:
-    if (!ctx->preview_mode) {
-      if (!AppStateCommitPreviewReturn(ctx, ctx->active,
-                                       AppStateResolveActivePanelFocus(ctx)))
-        return FALSE;
-    }
-
-    if (!AppStateCommitPreviewMode(ctx, !ctx->preview_mode))
-      return FALSE;
-    if (ctx->preview_mode) {
-      int fixed_col_width;
-
-      *saved_fixed_width_ptr = ctx->fixed_col_width;
-      ReCreateWindows(ctx);
-      fixed_col_width = ctx->layout.big_file_win_width - 2;
-      if (fixed_col_width < 1)
-        fixed_col_width = 1;
-      if (!AppStateCommitFixedColumnWidth(ctx, fixed_col_width))
-        return FALSE;
-      FileNav_RereadWindowSize(ctx, dir_entry);
-    } else {
-      Statistic *stats_local;
-
-      if (!AppStateCommitActivePanel(ctx, ctx->preview_return_panel))
-        return FALSE;
-      if (!AppStateCommitPanelFocus(ctx, ctx->active, ctx->preview_return_focus))
-        return FALSE;
-      stats_local = &ctx->active->vol->vol_stats;
-      if (stats_ptr)
-        *stats_ptr = stats_local;
-      if (start_vol_ptr)
-        *start_vol_ptr = ctx->active->vol;
-
-      dir_entry = ResolveActiveDirEntry(ctx, stats_local);
-
-      if (!AppStateSyncActiveWindowHandles(ctx))
-        return FALSE;
-
-      if (!AppStateCommitFixedColumnWidth(ctx, *saved_fixed_width_ptr))
-        return FALSE;
-      ReCreateWindows(ctx);
-      FileNav_RereadWindowSize(ctx, dir_entry);
-      RefreshView(ctx, dir_entry);
-    }
-
-    RefreshView(ctx, dir_entry);
-    if (ctx->preview_mode && update_preview)
-      update_preview(ctx, dir_entry);
-
-    if (!ctx->preview_mode && loop_action_ptr) {
-      if (ctx->preview_return_focus == FOCUS_TREE)
-        *loop_action_ptr = ACTION_ESCAPE;
-      else
-        *loop_action_ptr = ACTION_NONE;
-    }
-
-    *need_dsp_help_ptr = TRUE;
-    *dir_entry_ptr = dir_entry;
-    return TRUE;
-
   case ACTION_PREVIEW_SCROLL_DOWN:
     if (ctx->preview_mode) {
-      (*preview_line_offset_ptr)++;
+      Preview_SetOffset(ctx, ctx->active->preview.rendered_offset + 1);
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -350,8 +294,8 @@ BOOL handle_file_window_preview_action(
 
   case ACTION_PREVIEW_SCROLL_UP:
     if (ctx->preview_mode) {
-      if (*preview_line_offset_ptr > 0)
-        (*preview_line_offset_ptr)--;
+      if (ctx->active->preview.rendered_offset > 0)
+        Preview_SetOffset(ctx, ctx->active->preview.rendered_offset - 1);
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -359,7 +303,7 @@ BOOL handle_file_window_preview_action(
 
   case ACTION_PREVIEW_HOME:
     if (ctx->preview_mode) {
-      *preview_line_offset_ptr = 0;
+      Preview_SetOffset(ctx, 0);
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -367,7 +311,7 @@ BOOL handle_file_window_preview_action(
 
   case ACTION_PREVIEW_END:
     if (ctx->preview_mode) {
-      *preview_line_offset_ptr = 2000000000L;
+      Preview_SetOffset(ctx, 2000000000L);
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -375,9 +319,7 @@ BOOL handle_file_window_preview_action(
 
   case ACTION_PREVIEW_PAGE_UP:
     if (ctx->preview_mode) {
-      *preview_line_offset_ptr -= (getmaxy(ctx->ctx_preview_window) - 1);
-      if (*preview_line_offset_ptr < 0)
-        *preview_line_offset_ptr = 0;
+      Preview_SetOffset(ctx, ctx->active->preview.rendered_offset - (getmaxy(ctx->ctx_preview_window) - 1));
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -385,7 +327,7 @@ BOOL handle_file_window_preview_action(
 
   case ACTION_PREVIEW_PAGE_DOWN:
     if (ctx->preview_mode) {
-      *preview_line_offset_ptr += (getmaxy(ctx->ctx_preview_window) - 1);
+      Preview_SetOffset(ctx, ctx->active->preview.rendered_offset + (getmaxy(ctx->ctx_preview_window) - 1));
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -405,6 +347,11 @@ BOOL handle_file_window_navigation_action(
   int start_file;
 
   if (!ctx || !dir_entry || !start_x_ptr)
+    return FALSE;
+
+  if ((action == ACTION_HOME || action == ACTION_END) &&
+      (AppStateValidatedKeyAction(action) != action ||
+       !AppStateValidatedDispatchSurface("surface.file-selection-seek")))
     return FALSE;
 
   switch (action) {
@@ -461,12 +408,13 @@ BOOL handle_file_window_navigation_action(
             (int)ctx->active->file_count, FileNav_GetMaxDispFiles(ctx));
     if (!AppStateCommitDirEntryFileViewport(dir_entry, start_file, cursor_pos))
       return FALSE;
+    (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
+                                          dir_entry->cursor_pos);
+    CapturePanelSelectionAnchor(ctx, ctx->active, dir_entry);
     UI_RenderFilePanel(ctx, dir_entry, *start_x_ptr);
     FileNav_UpdateHeaderPath(ctx, dir_entry);
     ResetPreviewAfterNavigation(ctx, dir_entry, preview_line_offset_ptr,
                                 update_preview);
-    (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
-                                          dir_entry->cursor_pos);
     return TRUE;
 
   case ACTION_HOME:
@@ -475,12 +423,13 @@ BOOL handle_file_window_navigation_action(
     Nav_Home(&cursor_pos, &start_file);
     if (!AppStateCommitDirEntryFileViewport(dir_entry, start_file, cursor_pos))
       return FALSE;
+    (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
+                                          dir_entry->cursor_pos);
+    CapturePanelSelectionAnchor(ctx, ctx->active, dir_entry);
     UI_RenderFilePanel(ctx, dir_entry, *start_x_ptr);
     FileNav_UpdateHeaderPath(ctx, dir_entry);
     ResetPreviewAfterNavigation(ctx, dir_entry, preview_line_offset_ptr,
                                 update_preview);
-    (void)AppStateCommitPanelFileViewport(ctx->active, dir_entry->start_file,
-                                          dir_entry->cursor_pos);
     return TRUE;
 
   case ACTION_LIST_JUMP:
@@ -566,7 +515,14 @@ static int PromptCopyMoveDestination(ViewContext *ctx,
       }
       target_vol = Volume_GetByPath(ctx, candidate_path);
     }
-    if (target_vol != NULL && target_vol->vol_stats.log_mode == ARCHIVE_MODE) {
+    TransferArchiveDestination archive_target;
+    int archive_destination = TransferResolveArchiveDestination(
+        candidate_path, target_vol ? &target_vol->vol_stats : NULL, &archive_target);
+    if (archive_destination < 0) {
+      MESSAGE(ctx, "Cannot inspect archive destination");
+      return -1;
+    }
+    if (archive_destination == TRANSFER_DESTINATION_ARCHIVE) {
       int copied_len = snprintf(to_path, PATH_LENGTH + 1, "%s", candidate_path);
       if (copied_len < 0 || copied_len >= PATH_LENGTH + 1) {
         MESSAGE(ctx, "Invalid destination path*\"%s\"*path too long", to_dir);
@@ -643,7 +599,7 @@ static void HandleSingleFileCopyAction(ViewContext *ctx, YtreeNovaAction action,
     return;
 
   de_ptr = fe_ptr->dir_entry;
-  if (GetCopyParameter(ctx, fe_ptr->name, path_copy, to_file, to_dir) != 0)
+  if (GetCopyParameter(ctx, fe_ptr->name, path_copy, FALSE, to_file, to_dir) != 0)
     return;
   if (PromptCopyMoveDestination(ctx, de_ptr, to_dir, use_realpath, tree,
                                 to_path, &dest_dir_entry) != 0) {
@@ -913,6 +869,27 @@ typedef struct {
   BOOL *handled_ptr;
 } FileWindowPanelDispatchState;
 
+static BOOL TryLogSelectedDiskArchive(ViewContext *ctx, const DirEntry *dir_entry) {
+  char path[PATH_LENGTH + 1];
+  struct stat input;
+  FileEntry *file;
+
+  if (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE)
+    return FALSE;
+
+  file = ctx->active
+             ->file_entry_list[dir_entry->start_file + dir_entry->cursor_pos]
+             .file;
+  if (!file || !S_ISREG(file->stat_struct.st_mode) ||
+      !GetFileNamePath(file, path) || stat(path, &input) != 0 ||
+      !S_ISREG(input.st_mode) || input.st_size == 0 ||
+      !(Archive_ProbeCapabilities(path) & ARCHIVE_CAP_BROWSE))
+    return FALSE;
+
+  (void)LogDisk(ctx, ctx->active, path);
+  return TRUE;
+}
+
 static BOOL HandleFileWindowPanelDispatchAction(
     ViewContext *ctx, YtreeNovaAction action,
     FileWindowPanelDispatchState *state) {
@@ -938,6 +915,14 @@ static BOOL HandleFileWindowPanelDispatchAction(
   *handled_ptr = TRUE;
   dir_entry = *dir_entry_ptr;
   switch (action) {
+  case ACTION_CMD_MKLINK:
+    if (UI_CreateLink(ctx, dir_entry, GetActivePanelSelectedFile(ctx, dir_entry))) {
+      RebuildActiveFileListAfterMutation(ctx, dir_entry);
+      UI_RefreshSyncPanels(ctx, dir_entry);
+      maybe_change_x_step = TRUE;
+    }
+    need_dsp_help = TRUE;
+    break;
   case ACTION_CMD_MKFILE:
     if (ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE) {
       char file_name[PATH_LENGTH * 2 + 1];
@@ -970,15 +955,11 @@ static BOOL HandleFileWindowPanelDispatchAction(
       if (!AppStateCommitDirEntryFileViewport(dir_entry, 0, 0))
         return FALSE;
       BuildFileEntryList(ctx, ctx->active);
-      DisplayFilter(ctx, s);
       DisplayFiles(ctx, ctx->active, dir_entry, dir_entry->start_file,
                    dir_entry->start_file + dir_entry->cursor_pos, start_x,
                    ctx->ctx_file_window);
 
-      if (dir_entry->global_flag)
-        DisplayDiskStatistic(ctx, s);
-      else
-        DisplayDirStatistic(ctx, dir_entry, NULL, s);
+      UpdateStatsPanel(ctx, dir_entry, s);
 
       if (ctx->active->file_count == 0)
         unput_char = ESC;
@@ -1004,18 +985,17 @@ static BOOL HandleFileWindowPanelDispatchAction(
       need_dsp_help = TRUE;
     } else if (ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE) {
       (void)GetFileNamePath(fe_ptr, new_log_path);
-      if (!GetNewLogPath(ctx, ctx->active, new_log_path)) {
-        if (!AppStateCommitDirEntryLogFlag(dir_entry, TRUE))
-          return FALSE;
-        if (LogDisk(ctx, ctx->active, new_log_path) == 0) {
-          dir_entry = GetPanelDirEntry(ctx->active);
-          if (!dir_entry) {
-            loop_action = ACTION_ESCAPE;
-            break;
-          }
+      LogPathOutcome outcome = LogDiskFromPrompt(ctx, ctx->active, new_log_path);
+      if (outcome == LOG_PATH_RELOGGED || outcome == LOG_PATH_CHANGED) {
+        dir_entry = GetPanelDirEntry(ctx->active);
+        if (!dir_entry) {
+          loop_action = ACTION_ESCAPE;
+          break;
         }
-        unput_char = ESC;
       }
+      if (outcome == LOG_PATH_CHANGED || outcome == LOG_PATH_FAILED ||
+          (outcome == LOG_PATH_RELOGGED && ctx->active->saved_focus != FOCUS_FILE))
+        unput_char = ESC;
       need_dsp_help = TRUE;
     }
     break;
@@ -1023,6 +1003,13 @@ static BOOL HandleFileWindowPanelDispatchAction(
   case ACTION_ENTER:
     if (ctx->preview_mode) {
       loop_action = ACTION_NONE;
+      break;
+    }
+    if (TryLogSelectedDiskArchive(ctx, dir_entry)) {
+      dir_entry = GetPanelDirEntry(ctx->active);
+      unput_char = ESC;
+      loop_action = dir_entry ? ACTION_NONE : ACTION_ESCAPE;
+      need_dsp_help = TRUE;
       break;
     }
     if (dir_entry->big_window)
@@ -1058,6 +1045,7 @@ static BOOL HandleFileWindowPanelDispatchAction(
     break;
 
   case ACTION_REFRESH:
+    FileInfoSummaryInvalidate(ctx->active);
     dir_entry = RefreshFileView(ctx, dir_entry);
     need_dsp_help = TRUE;
     break;
@@ -1108,7 +1096,7 @@ BOOL handle_file_window_misc_dispatch_action(
     YtreeNovaAction *loop_action_ptr, int *unput_char_ptr,
     const int *start_x_ptr,
     BOOL *need_dsp_help_ptr, BOOL *maybe_change_x_step_ptr, Statistic *s,
-    long *preview_line_offset_ptr,
+    const long *preview_line_offset_ptr,
     void (*update_preview)(ViewContext *, const DirEntry *)) {
   DirEntry *dir_entry = NULL;
   FileEntry *fe_ptr = NULL;
@@ -1165,7 +1153,7 @@ BOOL handle_file_window_misc_dispatch_action(
     DisplayFileWindow(ctx, ctx->active, dir_entry);
     RefreshWindow(ctx->ctx_file_window);
     if (ctx->preview_mode) {
-      *preview_line_offset_ptr = 0;
+      Preview_SetOffset(ctx, 0);
       if (update_preview)
         update_preview(ctx, dir_entry);
     }
@@ -1230,19 +1218,15 @@ BOOL handle_file_window_misc_dispatch_action(
                  ctx->ctx_file_window);
   } break;
 
-  case ACTION_CMD_V:
+  case ACTION_CMD_V: {
+    char full_path[PATH_LENGTH + 1];
     fe_ptr =
         ctx->active
             ->file_entry_list[dir_entry->start_file + dir_entry->cursor_pos]
             .file;
-    if (ctx->view_mode == ARCHIVE_MODE) {
-      (void)View(ctx, dir_entry, fe_ptr->name);
-    } else {
-      char full_path[PATH_LENGTH + 1];
-      GetFileNamePath(fe_ptr, full_path);
-      (void)View(ctx, dir_entry, full_path);
-    }
-    break;
+    GetFileNamePath(fe_ptr, full_path);
+    (void)View(ctx, dir_entry, full_path);
+  } break;
 
   case ACTION_CMD_H:
     fe_ptr =
@@ -1310,7 +1294,7 @@ static BOOL HandleTaggedCopyAction(ViewContext *ctx, int action,
       (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE);
   DirEntry *tree = use_realpath ? NULL : ((s) ? s->tree : NULL);
 
-  if (GetCopyParameter(ctx, NULL, path_copy, to_file, to_dir) != 0)
+  if (GetCopyParameter(ctx, NULL, path_copy, FALSE, to_file, to_dir) != 0)
     return FALSE;
   if (PromptCopyMoveDestination(ctx, dir_entry, to_dir, use_realpath, tree,
                                 to_path, &dest_dir_entry) != 0) {
@@ -1343,13 +1327,14 @@ static BOOL HandleTaggedMoveAction(ViewContext *ctx, DirEntry *dir_entry,
   char to_dir[PATH_LENGTH * 2 + 1] = {0};
   char to_file[PATH_LENGTH + 1] = {0};
   char to_path[PATH_LENGTH + 1] = {0};
+  BOOL use_realpath = (ctx->view_mode == ARCHIVE_MODE);
 
   if (!s || !maybe_change_x_step_ptr)
     return FALSE;
 
   if (GetMoveParameter(ctx, NULL, to_file, to_dir) != 0)
     return FALSE;
-  if (PromptCopyMoveDestination(ctx, dir_entry, to_dir, FALSE, s->tree,
+  if (PromptCopyMoveDestination(ctx, dir_entry, to_dir, use_realpath, s->tree,
                                 to_path, &dest_dir_entry) != 0) {
     return FALSE;
   }
@@ -1405,9 +1390,16 @@ static BOOL HandleTaggedMutationDispatchAction(
     return TRUE;
 
   case ACTION_CMD_TAGGED_M:
-    if ((ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE) &&
+    if ((ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE ||
+         ctx->view_mode == ARCHIVE_MODE) &&
         FileTags_IsMatchingTaggedFiles(ctx)) {
       *need_dsp_help_ptr = TRUE;
+      if (ctx->view_mode == ARCHIVE_MODE &&
+          !(s->archive_capabilities & ARCHIVE_CAP_MOVE)) {
+        UI_ShowStatusLineError(ctx, "This archive does not support %s",
+                               "moving entries");
+        return TRUE;
+      }
       return HandleTaggedMoveAction(ctx, dir_entry, s,
                                     maybe_change_x_step_ptr);
     }
@@ -1430,6 +1422,10 @@ static BOOL HandleTaggedMutationDispatchAction(
         FileTags_IsMatchingTaggedFiles(ctx)) {
       *need_dsp_help_ptr = TRUE;
 
+      if (ctx->view_mode != ARCHIVE_MODE) {
+        *maybe_change_x_step_ptr = UI_BatchRenameTagged(ctx, dir_entry);
+        return TRUE;
+      }
       if (GetRenameParameter(ctx, NULL, new_name))
         return FALSE;
 
@@ -1451,9 +1447,10 @@ static BOOL HandleTaggedMutationDispatchAction(
 }
 
 static BOOL HandleTaggedCommandDispatchAction(
-    ViewContext *ctx, int action, DirEntry *dir_entry, int start_x,
+    ViewContext *ctx, int action, DirEntry **dir_entry_ptr, int start_x,
     const Statistic *s, BOOL *need_dsp_help_ptr, BOOL *handled_ptr) {
   WalkingPackage walking_package = {0};
+  DirEntry *dir_entry = *dir_entry_ptr;
 
   if (!handled_ptr || !need_dsp_help_ptr)
     return FALSE;
@@ -1463,7 +1460,7 @@ static BOOL HandleTaggedCommandDispatchAction(
   case ACTION_CMD_TAGGED_P:
     if (!FileTags_IsMatchingTaggedFiles(ctx)) {
     } else if (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE) {
-      UI_Message(ctx, "^P is not available in archive mode");
+      UI_Message(ctx, "Ctrl+P is not available in archive mode");
     } else {
       char filepath[PATH_LENGTH + 1] = {0};
       *need_dsp_help_ptr = TRUE;
@@ -1519,8 +1516,6 @@ static BOOL HandleTaggedCommandDispatchAction(
 
   case ACTION_CMD_TAGGED_PRINT:
     if (!FileTags_IsMatchingTaggedFiles(ctx)) {
-    } else if (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE) {
-      UI_Message(ctx, "^P is not available in archive mode");
     } else {
       *need_dsp_help_ptr = TRUE;
       UI_HandlePrint(ctx, dir_entry, TRUE);
@@ -1535,7 +1530,7 @@ static BOOL HandleTaggedCommandDispatchAction(
       MESSAGE(ctx, "No tagged files");
     } else if (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE &&
                ctx->view_mode != ARCHIVE_MODE) {
-      MESSAGE(ctx, "^S is not available in archive mode");
+      MESSAGE(ctx, "Ctrl+S is not available in archive mode");
     } else {
       char *command_line;
       char search_pattern[256];
@@ -1586,11 +1581,7 @@ static BOOL HandleTaggedCommandDispatchAction(
 
       /* Refresh Display */
       UI_RenderFilePanel(ctx, dir_entry, start_x);
-      DisplayDiskStatistic(ctx, s);
-      if (dir_entry->global_flag)
-        DisplayDiskStatistic(ctx, s);
-      else
-        DisplayDirStatistic(ctx, dir_entry, NULL, s);
+      UpdateStatsPanel(ctx, dir_entry, s);
 
       free(command_line);
       free(silent_cmd);
@@ -1601,7 +1592,7 @@ static BOOL HandleTaggedCommandDispatchAction(
     if (!FileTags_IsMatchingTaggedFiles(ctx)) {
     } else if (ctx->view_mode != DISK_MODE && ctx->view_mode != USER_MODE &&
                ctx->view_mode != ARCHIVE_MODE) {
-      UI_Message(ctx, "^X is not available in archive mode");
+      UI_Message(ctx, "Ctrl+X is not available in archive mode");
     } else {
       char *command_line;
 
@@ -1625,13 +1616,9 @@ static BOOL HandleTaggedCommandDispatchAction(
         (void)reset_prog_mode();
         (void)TerminalInputResume(ctx);
         InitClock(ctx);
-        touchwin(stdscr);
-        wnoutrefresh(stdscr);
-        doupdate();
 
         dir_entry = RefreshFileView(ctx, dir_entry);
-
-        /* Insert: Explicit Global Refresh */
+        *dir_entry_ptr = dir_entry;
         RefreshView(ctx, dir_entry);
       }
       free(command_line);
@@ -1645,9 +1632,11 @@ static BOOL HandleTaggedCommandDispatchAction(
 }
 
 static BOOL HandleTaggedFileOpDispatchAction(
-    ViewContext *ctx, int action, DirEntry *dir_entry, int start_x,
+    ViewContext *ctx, int action, DirEntry **dir_entry_ptr, int start_x,
     Statistic *s, BOOL *need_dsp_help_ptr, BOOL *maybe_change_x_step_ptr,
     BOOL *handled_ptr) {
+  DirEntry *dir_entry = *dir_entry_ptr;
+
   if (HandleTaggedMutationDispatchAction(ctx, action, dir_entry, s,
                                          need_dsp_help_ptr,
                                          maybe_change_x_step_ptr,
@@ -1658,11 +1647,12 @@ static BOOL HandleTaggedFileOpDispatchAction(
     return TRUE;
   }
 
-  if (!HandleTaggedCommandDispatchAction(ctx, action, dir_entry, start_x, s,
+  if (!HandleTaggedCommandDispatchAction(ctx, action, dir_entry_ptr, start_x, s,
                                          need_dsp_help_ptr, handled_ptr)) {
     return FALSE;
   }
 
+  dir_entry = *dir_entry_ptr;
   if (!AppStateCommitDirEntryFileViewport(
           dir_entry, dir_entry->start_file, dir_entry->cursor_pos))
     return FALSE;
@@ -1793,8 +1783,7 @@ static void UpdateTaggedActionStatistics(ViewContext *ctx,
                                          const DirEntry *dir_entry, int start_x,
                                          const Statistic *s) {
   UI_RenderFilePanel(ctx, dir_entry, start_x);
-  DisplayDiskStatistic(ctx, s);
-  DisplayDirStatistic(ctx, dir_entry, NULL, s);
+  UpdateStatsPanel(ctx, dir_entry, s);
 }
 
 static void SetFileTaggedState(YtreeNovaPanel *panel, FileEntry *fe_ptr,
@@ -1923,13 +1912,14 @@ static BOOL HandleTaggedSelectionDispatchAction(
   }
 }
 
-BOOL handle_tag_file_action(ViewContext *ctx, int action, DirEntry *dir_entry,
+BOOL handle_tag_file_action(ViewContext *ctx, int action, DirEntry **dir_entry_ptr,
                             int *unput_char_ptr, BOOL *need_dsp_help_ptr,
                             int start_x, Statistic *s,
                             BOOL *maybe_change_x_step_ptr) {
   BOOL handled = FALSE;
+  DirEntry *dir_entry = *dir_entry_ptr;
 
-  if (HandleTaggedFileOpDispatchAction(ctx, action, dir_entry, start_x, s,
+  if (HandleTaggedFileOpDispatchAction(ctx, action, dir_entry_ptr, start_x, s,
                                        need_dsp_help_ptr,
                                        maybe_change_x_step_ptr, &handled)) {
     return TRUE;

@@ -297,6 +297,146 @@
       "render_invalidation": "cleared_after_successful_projection",
       "boundary_status": "covered_by_transition_record",
       "notes_follow_up": "Audit render paths so temporary projections cannot become restore authority."
+    },
+    {
+      "id": "transition.keybinding.swap-panels",
+      "category": "keybinding",
+      "source_state": "AppState.layout=split with ordinary or preview panes",
+      "event": "canonical_key:shift_f8",
+      "guard": "Split view has two panes whose identities remain stable across position changes.",
+      "allowed_result": "Exchange the panel positions while preserving both panel identities and the active panel.",
+      "blocked_result": "Keep current positions and pane state outside split view.",
+      "target_state": "AppState.layout projects the same panel identities in opposite positions.",
+      "owner": "ViewContext.layout_region",
+      "declared_write_set": [
+        "ctx.layout",
+        "ctx.window_handles"
+      ],
+      "generation_effect": "Panel and volume generations do not change when swapping the panel positions.",
+      "side_effects": [
+        "Ncurses window recreation in main loop only."
+      ],
+      "render_invalidation": "full_screen_projection",
+      "boundary_status": "covered_by_transition_record",
+      "notes_follow_up": "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities."
+    },
+    {
+      "id": "transition.keybinding.preview-state",
+      "category": "keybinding",
+      "source_state": "Preview and split layers may each be on or off.",
+      "event": "canonical_key:f7_f8_tab_escape_orientation_preview_scroll",
+      "guard": "The requested layer transition has valid pane identities and resolvable preview selections.",
+      "allowed_result": "Commit preview layers and only the targeted pane inspection state before projection.",
+      "blocked_result": "Retain prior layers, pane identities, selections and viewports.",
+      "target_state": "Pane-owned previews and composition order settle before window recreation.",
+      "owner": "ViewContext preview composition and YtreeNovaPanel inspection owner",
+      "declared_write_set": [
+        "ctx.active",
+        "ctx.modal_state",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.preview_state",
+        "panel.focus_shape",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "generation_effect": "Advance only targeted panel generation for inspection target, mode or viewport changes.",
+      "side_effects": [
+        "Bounded archive-member extraction and pane-owned cache cleanup."
+      ],
+      "render_invalidation": "layout,preview,footer",
+      "boundary_status": "covered_by_transition_record",
+      "notes_follow_up": "Preview rendering consumes committed pane identities and never selects files."
+    },
+    {
+      "id": "transition.refresh-rebuild.explicit-log",
+      "category": "refresh_rebuild",
+      "source_state": "AppState.panel[active].log_request=pre_prompt_intent",
+      "event": "explicit_log_request_or_active_same_path_reload",
+      "guard": "The request owner and captured volume identity remain valid; loaded topology is settled before rebind.",
+      "allowed_result": "Cancel restores the original pane keys without advancing volume_generation; same-path reload restores targeted panes by fresh stable identities; other paths retain generic log behavior.",
+      "blocked_result": "Reject invalid request owners before loading. Failed loads remain distinct from prompt cancellation and retain the generic loader recovery path.",
+      "target_state": "The accepted log outcome is explicit and targeted panes are restored or deterministically fallen back without stale snapshot reuse.",
+      "owner": "Volume(shared topology) and YtreeNovaPanel(targeted request owners)",
+      "declared_write_set": [
+        "volume.dir_tree",
+        "volume.logged_state",
+        "volume.volume_generation",
+        "volume.payload_cache",
+        "ctx.volumes_head",
+        "ctx.command_state",
+        "ctx.view_mode",
+        "ctx.dir_mode",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.volume_key",
+        "panel.restore_snapshot",
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_display_state",
+        "panel.file_viewport_origin",
+        "panel.focus_shape",
+        "panel.tree_selection_key",
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.preview_state"
+      ],
+      "generation_effect": "Successful same-path reload advances volume_generation before fresh panel rebind. Prompt cancellation leaves volume_generation unchanged; persistent stale-generation guards remain strict.",
+      "side_effects": [
+        "Accepted log requests may scan filesystem/archive metadata; cancelling the path prompt performs no scan or filesystem mutation."
+      ],
+      "render_invalidation": "layout,tree_view,file_view,stats,footer",
+      "boundary_status": "covered_by_transition_record",
+      "notes_follow_up": "Capture both bound panes before prompting; cancel restores original keys without a topology-generation advance; same-path success rebinds fresh identities; other accepted paths use generic volume loading."
+    },
+    {
+      "id": "transition.keybinding.selection-seek",
+      "category": "keybinding",
+      "source_state": "AppState.panel[active].focus_shape=tree_or_file",
+      "event": "canonical_key:list_jump_home_end",
+      "guard": "Home, End, or list jump resolves a visible target in the active panel list.",
+      "allowed_result": "Commit the active tree viewport or the active file viewport and selected file identity before drawing the selection seek result.",
+      "blocked_result": "Keep the current selection for an unmatched prefix; Escape restores the original jump selection.",
+      "target_state": "Selected-file commands resolve the identity displayed by file selection seek; tree navigation preserves frozen file intent.",
+      "owner": "YtreeNovaPanel(active)",
+      "declared_write_set": [
+        "panel.tree_selection_key",
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.focus_shape",
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_viewport_origin"
+      ],
+      "generation_effect": "Advance panel_generation for explicit active-panel selection and viewport commits; leave the inactive panel and volume generation unchanged.",
+      "side_effects": [
+        "Read the current visible list without modifying filesystem contents."
+      ],
+      "render_invalidation": "tree_view,file_view,footer",
+      "boundary_status": "covered_by_transition_record",
+      "notes_follow_up": "File selection seek is settled by its input owner before paint; tree summary painting preserves frozen file authority."
+    },
+    {
+      "id": "transition.command-completion.fileinfo-summary",
+      "category": "command_completion",
+      "source_state": "A pane owns derived metadata resources or a visible summary needs preparation.",
+      "event": "idle:metadata_prepare",
+      "guard": "Release targets only owned cache resources. Provider preparation requires idle input, matching pane mode and generations, and current source stat fingerprints.",
+      "allowed_result": "Release owned metadata resources, publish bounded valid summaries, or retain basic fallback for failed providers.",
+      "blocked_result": "Discard obsolete results and retain selection, focus, topology and all canonical generations.",
+      "target_state": "Visible summaries use immutable cached metadata and render without launching providers.",
+      "owner": "FileInfo summary event owner",
+      "declared_write_set": [
+        "panel.fileinfo_summary_cache"
+      ],
+      "generation_effect": "No canonical panel or volume generation changes; captured generations only reject stale publication.",
+      "side_effects": [
+        "Bounded read-only metadata helper execution outside paint; pane-owned cache allocation and cleanup."
+      ],
+      "render_invalidation": "file_view_when_detail_changed",
+      "boundary_status": "covered_by_transition_record",
+      "notes_follow_up": "Helper completion is derived metadata; queued input and refresh remain owned by the existing input scheduler."
     }
   ]
 }

@@ -178,7 +178,8 @@ Prompt-spezifische Syntax und Bereichsregeln gehören zum jeweiligen Befehlsthem
 #### Gemeinsame Helfer
 
 * **Up**: Prompt-Historie öffnen oder durchlaufen, wenn die Oberfläche eine Historie führt.
-* **F2**: Browser oder Picker öffnen, wenn der aktuelle Prompt ihn unterstützt.
+* **Tab**: In Execute und Pipe ein einfaches Pfadargument an der Cursorposition vervollständigen. Bei Bedarf wird das Ergebnis in Anführungszeichen gesetzt. Bei eingegebenen Anführungszeichen, Backslash-Escapes oder Shell-Operatoren bleibt die Befehlszeile unverändert.
+* **F2**: Browser oder Picker öffnen, wenn der aktuelle Prompt ihn unterstützt. In `Log Path:` wechselt `F2` zwischen der eingestellten Tiefe und Nur Wurzel. `F3` öffnet die Verzeichnisauswahl. `Tab` vervollständigt den aktuellen Pfadbestandteil unabhängig von Groß- und Kleinschreibung.
 * **F1**: Syntax- oder Bereichsregeln für genau diesen Prompt anzeigen.
 
 ## topic:copy-move-targets
@@ -193,7 +194,10 @@ contexts: none
 Copy, Move und Pathcopy benutzen zwei explizite Prompts.
 Zuerst wählst du Ersatznamen oder Wildcard-Muster, danach das Zielverzeichnis.
 Die Trennung bleibt absichtlich bestehen, weil Name/Muster und Ziel zwei verschiedene Entscheidungen sind.
+Mit `COMPARE_REMEMBER_OPTIONS=1` bleiben die zuletzt bestätigten Vergleichsoptionen für Verzeichnisse erhalten. Die Zielabfrage bleibt bei jedem Vergleich erhalten.
+
 Überschreibkonflikte zeigen Größen- und Zeitinformationen, damit du neuer/älter oder größer/kleiner beurteilen kannst.
+Wenn beim Kopieren einer regulären Datei aus einem Archiv ein Namenskonflikt auftritt, wähle mit `G` einen anderen Namen. Wird er vor Abschluss der Kopie belegt, wähle einen neuen Namen.
 
 #### Zielarten
 
@@ -207,6 +211,7 @@ Tagged Copy/Move benutzt dieselbe Zielsprache wie Einzelelemente.
 Pathcopy nutzt denselben Zwei-Prompt-Fluss, bewahrt aber den Pfad relativ zur aktuellen Volume-Wurzel.
 Split kann das Verzeichnis des inaktiven Panels als Standardziel vorbelegen; du darfst diesen Wert trotzdem vor dem Start ändern.
 Nach Namens- und Zielprompt dürfen nur echte Sicherheitsabfragen folgen, etwa Überschreibkonflikte oder das Erzeugen eines fehlenden Zielverzeichnisses.
+Bei Konflikten regulärer Dateien schlägt `G` einen änderbaren Alternativnamen wie `name.1.ext` vor. Die vorhandene Datei bleibt erhalten. Esc kehrt zum Konflikt zurück. Für Dateisystemziele sind Hardlinks erforderlich. Bei beschreibbaren Archivzielen wird der neue Name im selben Archivverzeichnis geprüft, bevor das aktualisierte Archiv veröffentlicht wird.
 
 ## topic:vi-keys
 
@@ -250,7 +255,7 @@ Profilwerte, Befehlslabels, Themes und Reload leben hier zusammen.
 #### Relevante Dateien
 
 `ytnova.conf` besitzt Profileinstellungen.
-`commands.conf` besitzt Benutzerbefehle, Labels und Bindungen.
+`commands.conf` besitzt Benutzerbefehle, Labels und Bindungen. Unter `[FILE]` belegt `F11 | F11 | Compare | ACTION_COMPARE_FILE |` die Taste F11 mit Compare.
 `themes.conf` besitzt Theme-Auswahl und Theme-Rollenüberschreibungen.
 
 ## topic:theming
@@ -290,6 +295,7 @@ Er besitzt Verzeichnisnavigation, Baumaufbau und verzeichnisbezogene Befehle.
 #### Verzeichnisnavigation
 
 * **Enter / Right / Left**: `Enter` öffnet das Dateifenster und beendet nötiges Logging. `Right` erweitert zuerst und steigt dann ab. `Left` klappt den aktuellen Knoten zu oder geht zum Elternknoten.
+* **Rückstrich**: Direkt zum übergeordneten Verzeichnis des Dateisystembaums springen. Im Profil kehrt `TREE_SORT=descending` die Reihenfolge gleichrangiger Verzeichnisse im Baum und in der Verzeichnisauswahl um. Mit `PATH_BREADCRUMBS=1` zeigt die Kopfzeile die Verzeichnisse eines Pfades einzeln an, auch bei zwei sichtbaren Pfaden.
 * **Logging-Steuerung**: `+` loggt oder zeigt eine Ebene mehr, `*` erweitert rekursiv, `-` klappt zu und ein zweites `-` auf einem zugeklappten geloggten Knoten setzt ihn wieder auf ungeloggt.
 * **Baumzuständigkeit**: Directory Mode besitzt die Form des geloggten Baums. File-Listen, Showall und Global projizieren nur Dateien aus diesem bereits geloggten Baum.
 
@@ -297,8 +303,10 @@ Er besitzt Verzeichnisnavigation, Baumaufbau und verzeichnisbezogene Befehle.
 
 * **Darstellung und Bereich**: `1..9 view` ändert die Paneldarstellung. `0` ist auf Dateisystemen ohne Funktion; `F6` blendet die Statistik ein oder aus. `Filter`, `Showall`, `Global` und `Jump` ändern den projizierten oder sichtbaren Teil.
 * **Dateisystemänderungen**: `Attributes`, `Rename`, `Delete`, `Makedir`, `New File` und `Log` ändern Metadaten oder fügen geloggte Wurzeln hinzu.
+* **Link erstellen**: `N` legt einen symbolischen oder harten Link an. Als Ziel ist das ausgewählte Verzeichnis oder die ausgewählte Datei vorgegeben. Vor dem Bearbeiten wählt `s` oder `h` den Typ; `F3` wechselt ihn jederzeit während der Zieleingabe. `Ctrl+U` leert das vorgegebene Ziel. Nach Enter einen neuen Namen eingeben. In File, Showall und Global wird der Link im Verzeichnis der markierten Datei erstellt. Relative Ziele werden von dort aufgelöst. Vorhandene Einträge bleiben erhalten. Kleines `n` erstellt weiterhin eine leere Datei.
 * **Arbeitsmengensteuerung**: `Tag`, `Untag` und `Invert Tags` definieren die Menge für spätere Sammelbefehle.
 * **Transfer und Export**: `Copy`, `MoveDir`, `Output`, `Pipe` und `Archive` arbeiten auf dem gewählten Zweig oder dem getaggten Satz.
+* **Sync und Pathcopy**. `Y` zeigt eine Vorschau für eine einseitige Aktualisierung eines vorhandenen lokalen Zielverzeichnisses mit rsync. Enter übernimmt, Esc bricht ab. Die Verzeichnisse müssen verschieden sein und dürfen nicht ineinanderliegen. Up ruft frühere Ziele auf, P heftet ein Ziel in der Liste an. Zusätzliche Zieldateien bleiben erhalten. `Ctrl+Y` kopiert das Verzeichnis mit seinem Pfad relativ zur Volume-Wurzel.
 * **Oberflächenwechsel**: `Compare`, `Execute`, `Volume`, `Dotfiles` und `Quit` reichen in andere Abläufe oder Sitzungszustände über.
 
 ## topic:file
@@ -316,16 +324,17 @@ Er besitzt Dateinavigation, dateibezogene Befehle, Tag-Aktionen und Export-Einst
 #### Dateinavigation
 
 * **Darstellung**: `1..9 view` bleibt im File Mode und schaltet Name, Attributes, Owner und Times sowie Compact, Größeneinheiten, Mini Preview, File Detail und das Git-Band um. `0` ist auf Dateisystemen ohne Funktion; `F6` blendet die Statistik ein oder aus.
-* **Enter**: Zwischen eingebettetem Dateifenster und Vollbild-Dateimodus wechseln, ohne dieselbe Liste zu verlassen.
-* **Spalten**: `Left` und `Right` bewegen zwischen sichtbaren Dateispalten; in Einspaltenlayouts blättern sie durch dieselbe Liste.
+* **Enter**: Das ausgewählte Archiv aus der Dateiliste einlesen. Bei gewöhnlichen Dateien zwischen eingebettetem Dateifenster und Vollbild-Dateimodus wechseln.
+* **Spalten**: `Left` und `Right` bewegen zwischen sichtbaren Dateispalten; in Einspaltenlayouts blättern sie durch dieselbe Liste. In kompakten Dateilisten verkleinert [ die Spalten, ] verbreitert sie, und { oder } stellt die automatische Breite wieder her.
 
 #### Befehlsfamilien
 
 * **Inspektion**: `View`, `Hex` und `Edit` öffnen die aktuelle Datei im Pager, Hex-Viewer oder Editor.
 * **Transfer**: `Copy`, `Move` und `Pathcopy` arbeiten auf der gewählten Datei; `Copy tagged` und `Move tagged` benutzen dieselben Zielregeln für den markierten Satz.
+* **Markierte Dateien umbenennen**. `Ctrl+R` zeigt unter Linux und auf unterstützten FreeBSD-Systemen eine Vorschau für reguläre Dateien, wenn das Dateisystem atomares Umbenennen ohne Ersetzen unterstützt. Außer Platzhaltern sind `@number:item-#.*`, `@lower:*` und `@upper:*` verfügbar. `@replace:alt:neu` ersetzt Text. `@keep:regex` behält den ersten nichtleeren Treffer eines erweiterten POSIX-Ausdrucks und `@remove:regex` entfernt ihn. Y übernimmt, N überspringt, A übernimmt den Rest, Esc beendet.
 * **Arbeitsmengensteuerung**: `Tag`, `Untag`, `Tag all`, `Untag all` und `Invert Tags` bauen oder leeren den Satz für spätere Sammelbefehle.
-* **Listensteuerung**: `Filter`, `Sort`, `Jump` und `Dotfiles` ändern die Projektion der sichtbaren Liste. Der Filterprompt besitzt weiter den Tagged-only-Schalter auf `Tab`.
-* **Metadaten und Erzeugung**: `Attributes`, `Rename`, `Delete` und `New File` ändern Dateistatus. `Log` öffnet `Log Path:` mit dem gewählten Pfad und akzeptiert nur Verzeichnisse und erkannte Archivdateien.
+* **Listensteuerung**: `Filter`, `Sort`, `Jump` und `Dotfiles` ändern die Projektion der sichtbaren Liste. Der Filterprompt besitzt weiter den Tagged-only-Schalter auf `Tab`. Im Sortiermenü schaltet `I` die Beachtung der Groß- und Kleinschreibung um, `O` wechselt die Sortierrichtung. `SORT_CASE_SENSITIVE=1` aktiviert die Beachtung der Groß- und Kleinschreibung für neu eingelesene Volumes.
+* **Metadaten und Erzeugung**: `Attributes`, `Rename`, `Delete` `New File` und `Create Link` ändern Dateistatus. `Log` öffnet `Log Path:` mit dem gewählten Pfad und akzeptiert nur Verzeichnisse und erkannte Archivdateien.
 * **Export und Shell-Handoff**: `Output`, `Pipe`, `Execute` und `Archive` exportieren die aktuelle Datei oder den markierten Satz. `Execute` expandiert `{}` für eine Datei; `C-x` wiederholt den Befehl pro markierter Datei.
 * **Oberflächenwechsel**: `Compare`, `Search tagged`, `Volume` und `Quit` verzweigen in andere Arbeitsabläufe.
 
@@ -399,6 +408,7 @@ Mehrere Terme werden mit Kommas gestapelt.
 #### Syntax
 
 * **Glob-Selektoren**: `*` zeigt alles. `*.c` passt auf ein Muster. `*.c,*.h` stapelt mehrere Einschlussmuster.
+* **Git-Regeln**: Mit `git:` oder `git:*.c` blendest du ignorierte, unversionierte Dateien aus. Das funktioniert mit Git in eingelesenen Arbeitsbäumen. `F5` lädt geänderte Regeln neu.
 * **Ausschlüsse**: Mit `-` vor einem Term, etwa `-*.o`, werden Treffer nach den Einschlüssen wieder abgezogen.
 * **Erweiterte Selektoren**: Attributtests wie `:r` oder `:x`, Datumstests wie `>2023-01-01` und Größentests wie `>1M` lassen sich mit Globs mischen.
 * **Kombinationen**: `*.c,-*.tmp`, `*.c,*.h,>1M`, `:r,*.sh` und `*.log,>2024-01-01,-debug*` sind gültige zusammengesetzte Filter.
@@ -436,6 +446,8 @@ Zum Schluss bestimmst du, welche Ergebnisklasse auf der Quellseite getaggt werde
 * `FILEDIFF` darf `%1` und `%2` verwenden; fehlen diese Platzhalter, hängt ytnova Quell- und Zielpfad an den Hilfsbefehl an.
 * Externer Verzeichnis- oder Baumvergleich startet `DIRDIFF` oder `TREEDIFF`, statt Laufzeitergebnisse zu taggen.
 * Es gibt keinen separaten Modus nur für getaggte Dateivergleiche.
+
+Der Abschnitt `[COMPARE]` in `commands.conf` belegt zusätzliche Tasten für nächste und vorherige Änderung, Layout, Hilfe und Beenden. Zum Beispiel legt `B | B | Next change | ACTION_COMPARE_NEXT_CHANGE |` die Taste B fest. Footer und F1 zeigen die Belegung.
 
 ## topic:compare-target
 
@@ -604,20 +616,20 @@ contexts: none
 
 #### Überblick
 
-Output exportiert eine oder mehrere Dateien zu einem Ziel, als Raw, Framed oder Page break.
+Output exportiert Dateiinhalte oder einen Katalog von Namen in eine Datei oder an einen Druckerbefehl.
 Die zugehörigen Output-Themen beschreiben Format-, Trennzeichen- und Zielprompts.
 
 #### Output-Modell
 
 `Output` ist ein Batch-Export und kein Viewer.
-Er schreibt die aktuelle Datei oder den markierten Satz als `Raw`, `Framed` oder `Page break` oder sendet denselben Strom an einen Druckerbefehl.
+Im Format `Catalog` gibt die Verzeichnisansicht sortierte Pfade relativ zum aktuellen Verzeichnis aus. Die Ausgabe umfasst bereits erfasste Inhalte auf dem Datenträger oder im Archiv. Ein abschließender `/` markiert ein Verzeichnis. Kataloge für einzelne oder markierte Dateien geben deren Namen aus.
 
 #### Ablauf
 
 Wähle zuerst die Zielklasse: Dateipfad oder Hardcopy.
-Bei Dateizielen schaltet `F3` vor der endgültigen Zielangabe zwischen `Raw`, `Framed` und `Page break` um.
+Bei Dateizielen schaltet `F3` zwischen `Raw`, `Framed`, `Page break` und `Catalog` um.
 Für `Framed` und `Page break` fragt ytnova zuerst das Trennzeichen ab und kehrt dann zum Zielprompt zurück.
-Hardcopy fragt nur nach dem Druckerbefehl, weil dort immer roher Ausgabestrom gesendet wird.
+Bei Hardcopy schaltet `F3` vor der Eingabe des Druckbefehls zwischen `Raw` und `Catalog` um.
 
 ## topic:output-format
 
@@ -629,7 +641,7 @@ contexts: none
 #### Überblick
 
 Output Format bestimmt, wie jede exportierte Datei im Batch eingerahmt wird.
-Raw, Framed und Page break dienen verschiedenen Nachbearbeitern oder Lesern.
+Catalog schreibt einen Namen pro Zeile in Bytereihenfolge.
 
 #### Formatwahl
 
@@ -647,12 +659,12 @@ contexts: prompt.output-destination
 
 Output Destination wählt zuerst Dateiausgabe oder Hardcopy und sammelt dann den endgültigen Zielwert.
 Für Dateiausgabe ist `CWD` das aktuelle Arbeitsverzeichnis für nackte Dateinamen.
-`F3` schaltet nur im Dateiziel-Prompt zwischen `Raw`, `Framed` und `Page break` um.
+`F3` wechselt am Pfad- oder Druckerbefehl-Prompt das Format.
 
 #### Zielwahl
 
 Dateiausgabe schreibt exportierten Text in einen Pfad.
-Hardcopy sendet rohen Exporttext an einen Shell-Druckerbefehl wie `lpr`, `lp` oder `cat > /dev/lp1`.
+Hardcopy sendet die gewählte Ausgabe an einen Shell-Druckerbefehl wie `lpr`, `lp` oder `cat > /dev/lp1`.
 
 ## topic:output-separator
 
@@ -688,7 +700,7 @@ Es behält Einzel-Volume-Bereich und entfernt nur die Verzeichnisgrenzen.
 * **Bereich**: Showall flacht genau ein geloggtes Volume zu einer Dateiliste ab und überschreitet keine andere Volume-Wurzel.
 * **Rückweg**: `Esc` kehrt zum Ausgangsverzeichnis zurück; `\` springt zum Besitzerverzeichnis der gewählten Datei innerhalb desselben Volumes.
 * **Listensteuerung**: `Sort`, `Filter`, `Jump` und `Dotfiles` arbeiten auf dem aggregierten Showall-Ergebnis. Der Filterprompt behält den Tagged-only-Schalter auf `Tab`.
-* **Befehlsfamilie**: Showall benutzt die File-Mode-Befehlsoberfläche mit `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Pipe`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump` und `Dotfiles`; nur der Bereich ist flach und einzelvolumig.
+* **Befehlsfamilie**: Showall benutzt die File-Mode-Befehlsoberfläche mit `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Create Link`, `Pipe`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump` und `Dotfiles`; nur der Bereich ist flach und einzelvolumig.
 
 ## topic:global
 
@@ -719,7 +731,7 @@ contexts: overlay.f7-dir,overlay.f7-file
 #### Überblick
 
 F7 Preview legt Vorschau-Steuerung über den darunterliegenden Dateiauswahlkontext.
-Die Vorschau besitzt das Scrollen, während die darunterliegende Auswahl weiter die Zieldatei besitzt.
+Die Vorschau besitzt das Scrollen, während die darunterliegende Auswahl weiter die Zieldatei besitzt. In der einteiligen Vorschau macht [ die Dateiliste schmaler, ] macht sie breiter und 0 stellt die Standardbreite wieder her.
 
 #### Vorschau-Navigation
 
@@ -729,9 +741,11 @@ Die Vorschau besitzt das Scrollen, während die darunterliegende Auswahl weiter 
 
 #### Vorschau-Befehlsfamilien
 
-* **File-Mode-Wiederverwendung**: Preview behält die dateifokussierte Befehlsfamilie mit `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Invert Tags`, `Compare`, `Move`, `New File`, `Rename`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump` und `Dotfiles`.
+* **File-Mode-Wiederverwendung**: Preview behält die dateifokussierte Befehlsfamilie mit `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Invert Tags`, `Compare`, `Move`, `New File`, `Create Link`, `Rename`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump` und `Dotfiles`.
 * **Tagged- und Sammelverhalten**: `C-k` kopiert weiter den markierten Satz, `C-s` startet weiter Search Tagged, ohne die Vorschau zu verlassen.
 * **Applications-Handoff**: `F9` öffnet das Applications-Menü aus der Vorschau heraus.
+
+Mit `PREVIEW_HELPER` kannst du den absoluten Pfad eines vertrauenswürdigen Programms für die Textvorschau regulärer Dateien angeben. Es erhält den ausgewählten Pfad als einzelnes Argument. Die Grenzen sind 650 ms und 64 KiB. Bei einem Fehler übernimmt die eingebaute Vorschau. Jedes Panel hat seinen eigenen Zwischenspeicher. F5 aktualisiert ihn.
 
 ## topic:f8
 
@@ -770,7 +784,7 @@ Die Split-Directory-Seite verbindet die gemeinsamen Split-Regeln mit der aktiven
 
 #### Split-Directory-Befehle
 
-Das aktive Split-Directory-Panel benutzt dieselben Befehlsfamilien wie Directory Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Filter`, `Global`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Makedir`, `New File`, `Pipe`, `Rename`, `Showall`, `Tag`, `Untag`, `MoveDir`, `Output`, `Execute`, `Archive`, `Jump` und `Dotfiles`.
+Das aktive Split-Directory-Panel benutzt dieselben Befehlsfamilien wie Directory Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Filter`, `Global`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Makedir`, `New File`, `Create Link`, `Pipe`, `Rename`, `Showall`, `Tag`, `Untag`, `MoveDir`, `Output`, `Execute`, `Archive`, `Sync`, `Pathcopy`, `Jump` und `Dotfiles`.
 Der Unterschied zum Ein-Panel-Directory-Mode liegt nur in der Zielvorbelegung auf das inaktive Panel; `Filter` besitzt weiterhin den Tagged-only-Schalter auf `Tab`.
 
 ## topic:f8-file
@@ -792,7 +806,7 @@ Die Split-File-Seite verbindet die gemeinsamen Split-Regeln mit der aktiven File
 
 #### Split-File-Befehle
 
-Das aktive Split-File-Panel benutzt dieselben Befehlsfamilien wie File Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Pipe`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump` und `Dotfiles`.
+Das aktive Split-File-Panel benutzt dieselben Befehlsfamilien wie File Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Create Link`, `Pipe`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump` und `Dotfiles`.
 Der Unterschied zum Ein-Panel-File-Mode liegt nur in der Zielvorbelegung auf das inaktive Panel; `Filter` besitzt weiterhin den Tagged-only-Schalter auf `Tab`.
 
 ## topic:history-dialog
@@ -859,6 +873,8 @@ Mit `E` bearbeitest du den Katalog hinter den Presets, mit `Esc` brichst du ab.
 * **Prompt text**: `{input}` setzt den zusätzlichen Text ein, den du für das Preset eingegeben hast.
 * **Starter presets**: Der gebündelte Katalog beginnt mit `xdg-open`-Startern und enthält kommentierte Beispiele für Werkzeuge wie `mpv` oder lokale Hilfsskripte.
 * **Cancel menu**: `Esc` schließt den Chooser ohne Auswahl.
+
+Mit B läuft das Preset mit wörtlichen Argumenten als überwachter Hintergrundbefehl. Es kann jeweils ein überwachter Befehl laufen. F9 zeigt das Ergebnis an. Die Grenzen sind 30 Sekunden und 64 KiB Ausgabe. Enter verwendet den konfigurierten Starter.
 
 ## topic:f2-picker
 

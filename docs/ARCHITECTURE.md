@@ -213,6 +213,8 @@ Generation metadata is part of transition correctness:
 
 Rendering is projection only. Render/reflow paths may compute temporary row positions and clipped viewports from settled `AppState`, but those temporary values are discarded after drawing. A renderer must not choose a new tree/file selection, overwrite a saved viewport, or synthesize focus shape from visible rows. If projection cannot be computed safely, rendering must degrade or skip while leaving authoritative state intact.
 
+Frame refresh stages the background, statistics, path, panes, footer, and dialogs in that order before committing the composed frame. A dialog close can restore the already drawn windows without rebuilding a panel's selection or cache. The statistics renderer owns the filter, volume, selection, and attributes sections as one projection. Transfer rescans return the settled selection to the controller for the frame refresh.
+
 Compatibility shims are retired from the current AppState contract. Any legacy mirror or alternate authority path is a defect that must be removed rather than documented as an accepted AppState boundary.
 
 ### 4.3 Inter-Panel Operations (The Directional Rule)
@@ -233,7 +235,7 @@ Compatibility shims are retired from the current AppState contract. Any legacy m
 ### 5.2 Protocol B: Archive and Volume Lifecycle
 *   **Lifecycle Management:** The active panel handles Logging new volumes, Cycling through logged volumes, and Releasing (unlogging) volumes.
 *   **Volume Menu Selection Rule:** Selecting an already-active loaded volume preserves its current in-memory expansion/collapse/tag/log state (no implicit relog).
-*   **Explicit Relog Rule:** Logging an already logged volume/path performs a fresh reload of that volume state and reanchors selection at the volume root.
+*   **Explicit Relog Rule:** Logging an already logged volume/path performs a fresh reload while preserving each bound pane’s selected directory/file, viewport, focus, filters and tags by stable identity. Rebind against fresh generations; apply a deterministic visible fallback only when an identity no longer exists.
 *   **Independent Rooting:** Changing the root or volume in the active panel has no impact on the inactive panel.
 
 ### 5.3 Protocol C: F7 Autoview

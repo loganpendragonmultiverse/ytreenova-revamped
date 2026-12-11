@@ -847,7 +847,7 @@ void EnsurePanelAnchorVisible(ViewContext *ctx, const struct Volume *vol,
     return;
 
   for (ancestor = target->up_tree; ancestor; ancestor = ancestor->up_tree) {
-    if (ancestor->not_scanned && ancestor->sub_tree) {
+    if (ancestor->not_scanned && !ancestor->unlogged_flag && ancestor->sub_tree) {
       if (!AppStateCommitDirEntryLoggedState(ancestor, FALSE,
                                              ancestor->unlogged_flag))
         return;

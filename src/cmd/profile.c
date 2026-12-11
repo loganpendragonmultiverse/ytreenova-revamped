@@ -60,6 +60,7 @@ static Profile profile[] = {
     {"AUTO_REFRESH", DEFAULT_AUTO_REFRESH, NULL, NULL},
     {"BUNZIP", DEFAULT_BUNZIP, NULL, NULL},
     {"CAT", DEFAULT_CAT, NULL, NULL},
+    {"COMPARE_REMEMBER_OPTIONS", "0", NULL, NULL},
     {"CONFIRMQUIT", DEFAULT_CONFIRMQUIT, NULL, NULL},
     {"DIR1", DEFAULT_DIR1, NULL, NULL},
     {"DIR2", DEFAULT_DIR2, NULL, NULL},
@@ -69,7 +70,9 @@ static Profile profile[] = {
     {"FILE2", DEFAULT_FILE2, NULL, NULL},
     {"FILEDIFF", DEFAULT_FILEDIFF, NULL, NULL},
     {"FILE_SIZE_UNITS", DEFAULT_FILE_SIZE_UNITS, NULL, NULL},
+    {"FORCE_INTERNAL_VIEWER", "0", NULL, NULL},
     {"GNUUNZIP", DEFAULT_GNUUNZIP, NULL, NULL},
+    {"HELPER_THEME", "0", NULL, NULL},
     {"HEXDUMP", DEFAULT_HEXDUMP, NULL, NULL},
     {"HEXEDITOFFSET", DEFAULT_HEXEDITOFFSET, NULL, NULL},
     {"HIDEDOTFILES", DEFAULT_HIDEDOTFILES, NULL, NULL},
@@ -81,13 +84,18 @@ static Profile profile[] = {
     {"MELD", DEFAULT_MELD, NULL, NULL},
     {"NUMBERSEP", DEFAULT_NUMBERSEP, NULL, NULL},
     {"PAGER", DEFAULT_PAGER, "PAGER", NULL},
-    {"SEPARATE_DIR_FILE_VIEWS", DEFAULT_SEPARATE_DIR_FILE_VIEWS, NULL, NULL},
+    {"PATH_BREADCRUMBS", "0", NULL, NULL},
+    {"PREVIEW_HELPER", "", NULL, NULL},
     {"SEARCHCOMMAND", DEFAULT_SEARCHCOMMAND, NULL, NULL},
+    {"SEPARATE_DIR_FILE_VIEWS", DEFAULT_SEPARATE_DIR_FILE_VIEWS, NULL, NULL},
     {"SMALLWINDOWSKIP", DEFAULT_SMALLWINDOWSKIP, NULL, NULL},
+    {"SORT_CASE_SENSITIVE", "0", NULL, NULL},
+    {"SPLIT_HEADER_PATHS", "active", NULL, NULL},
     {"TAGGEDVIEWER", DEFAULT_TAGGEDVIEWER, NULL, NULL},
     {"THEME", "quiet-blue", NULL, NULL},
     {"TREEDEPTH", DEFAULT_TREEDEPTH, NULL, NULL},
     {"TREEDIFF", DEFAULT_TREEDIFF, NULL, NULL},
+    {"TREE_SORT", "ascending", NULL, NULL},
     {"UNCOMPRESS", DEFAULT_UNCOMPRESS, NULL, NULL},
     {"USERVIEW", "", NULL, NULL},
     {"VI_KEYS", DEFAULT_VI_KEYS, NULL, NULL},
@@ -162,6 +170,7 @@ struct _profile_runtime_snapshot {
   CommandPresentationOverride
       archive_file_command_presentations[COMMAND_PRESENTATION_OVERRIDES_MAX];
   size_t archive_file_command_presentation_count;
+  CommandPresentationOverride compare_command_bindings[COMPARE_BINDING_COUNT];
 };
 
 static const char *CurrentCommandContextName(BOOL is_dir, int view_mode) {
@@ -250,6 +259,7 @@ void FreeProfileRuntimeData(ViewContext *ctx) {
     ctx->archive_dir_command_presentation_count = 0;
     ctx->file_command_presentation_count = 0;
     ctx->archive_file_command_presentation_count = 0;
+    memset(ctx->compare_command_bindings, 0, sizeof(ctx->compare_command_bindings));
   }
 }
 
@@ -476,6 +486,8 @@ ProfileRuntimeSnapshot *ProfileRuntimeSnapshot_Create(ViewContext *ctx) {
            sizeof(snapshot->archive_file_command_presentations));
     snapshot->archive_file_command_presentation_count =
         ctx->archive_file_command_presentation_count;
+    memcpy(snapshot->compare_command_bindings, ctx->compare_command_bindings,
+           sizeof(snapshot->compare_command_bindings));
   }
 
   return snapshot;
@@ -529,6 +541,8 @@ void ProfileRuntimeSnapshot_Restore(ViewContext *ctx,
            sizeof(ctx->archive_file_command_presentations));
     ctx->archive_file_command_presentation_count =
         snapshot->archive_file_command_presentation_count;
+    memcpy(ctx->compare_command_bindings, snapshot->compare_command_bindings,
+           sizeof(ctx->compare_command_bindings));
   }
   BindProfileRuntimeData(ctx);
 }
@@ -586,6 +600,7 @@ void Profile_ClearCommandRuntime(ViewContext *ctx) {
   ctx->archive_dir_command_presentation_count = 0;
   ctx->file_command_presentation_count = 0;
   ctx->archive_file_command_presentation_count = 0;
+  memset(ctx->compare_command_bindings, 0, sizeof(ctx->compare_command_bindings));
 }
 
 void ProfileRuntimeSnapshot_Free(ProfileRuntimeSnapshot *snapshot) {
@@ -673,11 +688,23 @@ static BOOL ValidateProfileGlobalValue(const char *name, const char *value,
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
   if (!strcmp(name, "CONFIRMQUIT"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
+  if (!strcmp(name, "FORCE_INTERNAL_VIEWER")) {
+    if (strcmp(value, "0") && strcmp(value, "1")) {
+      (void)snprintf(detail, detail_size, "%s must be 0 or 1", name);
+      return FALSE;
+    }
+    return TRUE;
+  }
   if (!strcmp(name, "HIDEDOTFILES"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
   if (!strcmp(name, "HIGHLIGHT_FULL_LINE"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
   if (!strcmp(name, "LISTJUMPSEARCH"))
+    return ValidateProfileBooleanValue(name, value, detail, detail_size);
+  if (!strcmp(name, "HELPER_THEME") ||
+      !strcmp(name, "COMPARE_REMEMBER_OPTIONS") ||
+      !strcmp(name, "PATH_BREADCRUMBS") ||
+      !strcmp(name, "SORT_CASE_SENSITIVE"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
   if (!strcmp(name, "SEPARATE_DIR_FILE_VIEWS"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
@@ -685,6 +712,15 @@ static BOOL ValidateProfileGlobalValue(const char *name, const char *value,
     return TRUE;
   if (!strcmp(name, "VI_KEYS"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
+
+  if (!strcmp(name, "SPLIT_HEADER_PATHS")) {
+    if (strcmp(value, "active") && strcmp(value, "both")) {
+      (void)snprintf(detail, detail_size,
+                     "SPLIT_HEADER_PATHS must be active or both");
+      return FALSE;
+    }
+    return TRUE;
+  }
 
   if (!strcmp(name, "AUTO_REFRESH")) {
     if (!ParseProfileLongValue(value, &parsed_value) || parsed_value < 0 ||
@@ -701,6 +737,15 @@ static BOOL ValidateProfileGlobalValue(const char *name, const char *value,
     if (!ParseProfileLongValue(value, &parsed_value) || parsed_value < 0) {
       (void)snprintf(detail, detail_size,
                      "TREEDEPTH must be a non-negative integer");
+      return FALSE;
+    }
+    return TRUE;
+  }
+
+  if (!strcmp(name, "TREE_SORT")) {
+    if (strcmp(value, "ascending") && strcmp(value, "descending")) {
+      (void)snprintf(detail, detail_size,
+                     "TREE_SORT must be ascending or descending");
       return FALSE;
     }
     return TRUE;
@@ -1500,6 +1545,15 @@ char *GetUserDirAction(const ViewContext *ctx, int chkey, int *pchremap) {
       ctx, CurrentCommandContextName(TRUE, ctx->view_mode), chkey, pchremap);
 }
 
+BOOL ProfileHasCommandBinding(const ViewContext *ctx, const char *context,
+                               int binding_key, int default_key) {
+  int mapped;
+  if (GetUserActionForContext(ctx, context, binding_key, &mapped))
+    return FALSE;
+  return mapped == CommandActionMappedKey(context, default_key) ||
+         mapped == default_key;
+}
+
 int ResolveCommandBindingKeyForContext(const ViewContext *ctx,
                                        const char *context, int default_key) {
   int resolved = default_key;
@@ -1508,6 +1562,7 @@ int ResolveCommandBindingKeyForContext(const ViewContext *ctx,
   if (ctx == NULL || context == NULL || default_key < 0)
     return default_key;
 
+  int mapped_key = CommandActionMappedKey(context, default_key);
   {
     const Dirmenu *dir_head = SelectConstDirmenuHead(ctx, context);
     const Filemenu *file_head = SelectConstFilemenuHead(ctx, context);
@@ -1516,9 +1571,11 @@ int ResolveCommandBindingKeyForContext(const ViewContext *ctx,
       const Dirmenu *node;
 
       for (node = dir_head->next; node != NULL; node = node->next) {
-        if (node->chkey == default_key && node->chremap != default_key)
+        if (node->chkey == default_key && node->chremap != default_key &&
+            node->chremap != mapped_key)
           default_is_active = FALSE;
-        if (node->cmd == NULL && node->chremap == default_key &&
+        if (node->cmd == NULL &&
+            (node->chremap == default_key || node->chremap == mapped_key) &&
             node->chkey != default_key && resolved == default_key)
           resolved = node->chkey;
       }
@@ -1526,9 +1583,11 @@ int ResolveCommandBindingKeyForContext(const ViewContext *ctx,
       const Filemenu *node;
 
       for (node = file_head->next; node != NULL; node = node->next) {
-        if (node->chkey == default_key && node->chremap != default_key)
+        if (node->chkey == default_key && node->chremap != default_key &&
+            node->chremap != mapped_key)
           default_is_active = FALSE;
-        if (node->cmd == NULL && node->chremap == default_key &&
+        if (node->cmd == NULL &&
+            (node->chremap == default_key || node->chremap == mapped_key) &&
             node->chkey != default_key && resolved == default_key)
           resolved = node->chkey;
       }

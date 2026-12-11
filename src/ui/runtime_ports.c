@@ -135,7 +135,6 @@ static void CoreInit_BindRuntimeHooks(ViewContext *ctx) {
   ctx->hook_clock_handler = ClockHandler;
   ctx->hook_draw_animation_step = DrawAnimationStep;
   ctx->hook_display_disk_statistic = DisplayDiskStatistic;
-  ctx->hook_display_avail_bytes = DisplayAvailBytes;
   ctx->hook_display_menu = DisplayMenu;
   ctx->hook_build_dir_entry_list = BuildDirEntryList;
   ctx->hook_display_tree = DisplayTree;
@@ -146,7 +145,7 @@ static void CoreInit_BindRuntimeHooks(ViewContext *ctx) {
   ctx->hook_switch_to_small_file_window = SwitchToSmallFileWindow;
   ctx->hook_clear_help = ClearHelp;
   ctx->hook_mv_add_str = MvAddStr;
-  ctx->hook_read_string = UI_ReadString;
+  ctx->hook_read_log_path = UI_ReadLogPath;
   ctx->hook_recreate_windows = ReCreateWindows;
   ctx->hook_hit_return_to_continue = HitReturnToContinue;
   ctx->hook_recalculate_sys_stats = RecalculateSysStats;
@@ -170,7 +169,7 @@ void RuntimePort_MainSetProfileValue(const ViewContext *ctx, char *name,
   SetProfileValue(ctx, name, value);
 }
 
-int RuntimePort_MainLogDisk(ViewContext *ctx, YtreeNovaPanel *panel, char *path) {
+int RuntimePort_MainLogDisk(ViewContext *ctx, YtreeNovaPanel *panel, const char *path) {
   return LogDisk(ctx, panel, path);
 }
 

@@ -10,6 +10,7 @@
 #include "ytnova_appstate_actions.h"
 #include "ytnova_appstate_focus.h"
 #include "ytnova_appstate_layout.h"
+#include "ytnova_appstate_window.h"
 #include "ytnova_appstate_panel.h"
 #include "ytnova_appstate_session.h"
 #include "ytnova_appstate_visibility.h"
@@ -25,7 +26,8 @@ static BOOL SplitTransitionActionBoundaryIsValid(YtreeNovaAction action) {
   const AppStateActionTransitionMetadata *action_metadata;
   const AppStateTransitionMetadata *transition_metadata;
 
-  if (action != ACTION_SPLIT_SCREEN && action != ACTION_SWITCH_PANEL)
+  if (action != ACTION_SPLIT_SCREEN && action != ACTION_SWITCH_PANEL &&
+      action != ACTION_SWAP_PANELS)
     return FALSE;
 
   action_metadata = AppStateActionTransitionLookup(action);
@@ -253,6 +255,35 @@ static BOOL ResetSplitStatsVisibility(ViewContext *ctx) {
          AppStateCommitPanelStatsVisibility(ctx->right, FALSE);
 }
 
+static BOOL KeepActiveVolumeOnSplitClose(ViewContext *ctx,
+                                         BOOL *preserve_left_file_state) {
+  BOOL promote_right = ctx->is_split_screen && ctx->left && ctx->right &&
+                       ctx->active == ctx->right &&
+                       ctx->left->vol != ctx->right->vol;
+  if (preserve_left_file_state)
+    *preserve_left_file_state =
+        !promote_right && ctx->left && ctx->left->file_selection_dir_path[0] &&
+        ctx->left->file_selection_name[0];
+
+  /* Preserve the active pane as a whole when the saved anchors belong to
+   * different logged volumes. State donation is only valid within a volume. */
+  return !promote_right || AppStateCommitSwapPanelPositions(ctx);
+}
+
+BOOL SplitTransition_SwapPanels(ViewContext *ctx, DirEntry *dir_entry) {
+  if (!ctx || !dir_entry ||
+      !AppStateValidatedDispatchSurface("surface.split-panel-position-swap") ||
+      AppStateValidatedKeyAction(ACTION_SWAP_PANELS) != ACTION_SWAP_PANELS ||
+      !SplitTransitionActionBoundaryIsValid(ACTION_SWAP_PANELS))
+    return FALSE;
+  if (!AppStateCommitSwapPanelPositions(ctx))
+    return FALSE;
+
+  ReCreateWindows(ctx);
+  RefreshView(ctx, dir_entry);
+  return TRUE;
+}
+
 BOOL SplitTransition_HandleFileWindowAction(ViewContext *ctx, YtreeNovaAction action,
                                             DirEntry *dir_entry,
                                             YtreeNovaPanel *owner_panel,
@@ -277,7 +308,6 @@ BOOL SplitTransition_HandleFileWindowAction(ViewContext *ctx, YtreeNovaAction ac
                                           dir_entry->global_flag ||
                                           dir_entry->tagged_flag))
       return FALSE;
-
     if (!ctx->is_split_screen) {
       if (!AppStateCommitPanelFileAnchor(owner_panel, dir_entry))
         return FALSE;
@@ -286,9 +316,10 @@ BOOL SplitTransition_HandleFileWindowAction(ViewContext *ctx, YtreeNovaAction ac
         return FALSE;
     }
     CapturePanelSelectionAnchor(ctx, owner_panel, dir_entry);
-
     {
       BOOL closing_split = ctx->is_split_screen;
+      if (!KeepActiveVolumeOnSplitClose(ctx, NULL))
+        return FALSE;
       ViewFocus preserved_focus = AppStateResolveActivePanelFocus(ctx);
       BOOL donate_active_state =
           closing_split && ctx->active == ctx->right && ctx->left &&
@@ -497,10 +528,10 @@ BOOL SplitTransition_HandleDirWindowAction(ViewContext *ctx, YtreeNovaAction act
     {
       YtreeNovaPanel *closing_active = ctx->active;
       BOOL closing_split = ctx->is_split_screen;
+      BOOL preserve_left_file_state;
+      if (!KeepActiveVolumeOnSplitClose(ctx, &preserve_left_file_state))
+        return FALSE;
       BOOL donate_active_state = FALSE;
-      BOOL preserve_left_file_state =
-          ctx->left && ctx->left->file_selection_dir_path[0] != '\0' &&
-          ctx->left->file_selection_name[0] != '\0';
       int source_cursor_pos = ctx->right ? ctx->right->cursor_pos : 0;
       int source_disp_begin_pos = ctx->right ? ctx->right->disp_begin_pos : 0;
       int source_current_dir_entry =
@@ -787,4 +818,48 @@ BOOL SplitTransition_HandleDirWindowAction(ViewContext *ctx, YtreeNovaAction act
   default:
     return FALSE;
   }
+}
+
+BOOL SplitTransition_PreviewSplit(ViewContext *ctx, BOOL enabled,
+                                   DirEntry **directory) {
+  if (!ctx || !ctx->preview_mode || !directory || !*directory ||
+      !AppStateValidatedTransition("transition.keybinding.preview-state"))
+    return FALSE;
+  CapturePanelSelectionAnchor(ctx, ctx->active, *directory);
+  if (enabled) {
+    YtreeNovaPanel *other = ctx->active == ctx->left ? ctx->right : ctx->left;
+    if (!other->vol) {
+      if (!DonatePanelState(ctx, other, ctx->active))
+        return FALSE;
+    }
+  } else if (ctx->active == ctx->right) {
+    if (!AppStateCommitSwapPanelPositions(ctx))
+      return FALSE;
+  }
+  return AppStateCommitSplitScreenLayout(ctx, enabled);
+}
+
+BOOL SplitTransition_PreviewFocus(ViewContext *ctx, DirEntry **directory) {
+  YtreeNovaPanel *other;
+  DirEntry *target;
+  if (!ctx || !ctx->preview_mode || !ctx->is_split_screen || !directory || !*directory ||
+      !AppStateValidatedTransition("transition.keybinding.preview-state"))
+    return FALSE;
+  CapturePanelSelectionAnchor(ctx, ctx->active, *directory);
+  other = ctx->active == ctx->left ? ctx->right : ctx->left;
+  target = GetPanelDirEntry(other);
+  if (!target)
+    return FALSE;
+  if (other->saved_focus != FOCUS_FILE) {
+    CapturePanelSelectionAnchor(ctx, other, target);
+    if (!AppStateCommitPanelFileAnchor(other, target) ||
+        !AppStateCommitPanelFileViewport(other, target->start_file, target->cursor_pos))
+      return FALSE;
+  }
+  if (!AppStateCommitActivePanel(ctx, other) ||
+      !AppStateCommitPanelFocus(ctx, other, FOCUS_FILE) ||
+      !RebindActiveFilePanelSelection(other, directory) ||
+      !AppStateSyncActiveWindowHandles(ctx))
+    return FALSE;
+  return TRUE;
 }

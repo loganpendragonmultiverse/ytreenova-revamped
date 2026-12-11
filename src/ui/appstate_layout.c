@@ -21,6 +21,23 @@ BOOL AppStateCommitSplitScreenLayout(ViewContext *ctx, BOOL is_split_screen) {
   return TRUE;
 }
 
+BOOL AppStateCommitSwapPanelPositions(ViewContext *ctx) {
+  YtreeNovaPanel *left;
+
+  if (!AppStateValidatedTransition("transition.keybinding.swap-panels") ||
+      !AppStateValidatedGenerationDomain("reflow.layout.projection") ||
+      !AppStateValidatedOwnerField("ctx.layout") || !ctx || !ctx->is_split_screen ||
+      !ctx->left || !ctx->right ||
+      (ctx->active != ctx->left && ctx->active != ctx->right))
+    return FALSE;
+
+  /* Panel identity owns its position-independent state, including focus. */
+  left = ctx->left;
+  ctx->left = ctx->right;
+  ctx->right = left;
+  return TRUE;
+}
+
 BOOL AppStateCommitTerminalGeometryCache(ViewContext *ctx, int terminal_lines,
                                          int terminal_cols) {
   if (!AppStateValidatedGenerationDomain("reflow.layout.projection"))
@@ -74,6 +91,15 @@ BOOL AppStateCommitPanelWindowGeometry(
   return TRUE;
 }
 
+BOOL AppStateCommitPreviewListPercent(ViewContext *ctx, int percent) {
+  if (!AppStateValidatedGenerationDomain("reflow.layout.projection") ||
+      !AppStateValidatedOwnerField("ctx.layout") || !ctx ||
+      percent < PREVIEW_LIST_MIN_PERCENT || percent > PREVIEW_LIST_MAX_PERCENT)
+    return FALSE;
+  ctx->preview_list_percent = percent;
+  return TRUE;
+}
+
 BOOL AppStateCommitFixedColumnWidth(ViewContext *ctx, int fixed_col_width) {
   if (!AppStateValidatedGenerationDomain("reflow.layout.projection"))
     return FALSE;
@@ -112,5 +138,17 @@ BOOL AppStateCommitFullLineHighlight(ViewContext *ctx,
     return FALSE;
 
   ctx->highlight_full_line = highlight_full_line ? TRUE : FALSE;
+  return TRUE;
+}
+
+BOOL AppStateCommitPanelPreviewGeometry(YtreeNovaPanel *panel, int column, int row,
+                                          int width, int height) {
+  if (!panel || !AppStateValidatedGenerationDomain("reflow.layout.projection") ||
+      !AppStateValidatedOwnerField("ctx.layout"))
+    return FALSE;
+  panel->preview_x = column;
+  panel->preview_y = row;
+  panel->preview_w = width;
+  panel->preview_h = height;
   return TRUE;
 }

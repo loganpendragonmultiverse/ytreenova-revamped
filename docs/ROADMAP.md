@@ -1,5 +1,7 @@
 # **YtreeNova Roadmap**
 
+See [the Revamped release waves](RELEASE_SCOPE.md#remaining-work-after-40) for current scheduling and completion checks.
+
 ---
 
 Ordering policy (for all editors, including AI editors):
@@ -545,7 +547,7 @@ Ordering policy (for all editors, including AI editors):
 *   **Goal:** Add a ytnova-native batch rename flow for tagged files with numbering support, casing changes (`Tab`), substring replacement, and pattern-based keep/remove operations.
 *   **Rationale:** Essential power-user feature for managing large file sets without forcing one-by-one rename loops.
 *   **Preview/Apply Contract:** Batch rename is preview-first. Show `old -> new` results before mutation and support per-item apply controls: `y` (apply current), `n` (skip current), `a` (apply all remaining), `Esc` (cancel remaining).
-*   - [ ] **Status:** Not Started.
+*   **Status:** Partial in 3.5.0. Tagged regular files on Linux support previews, numbering and ASCII case conversion. Portable support and the remaining pattern operations are planned for 3.9.0.
 
 ### **Task 30: Unify Copy Semantics and Add Directory Sync (`Y`)**
 *   **Goal:** Define one clear `Copy` contract (with optional ancestor-path preservation) and add a guided directory-sync flow from dir footer `Y`, backed by `rsync` where practical.
@@ -567,7 +569,7 @@ Ordering policy (for all editors, including AI editors):
     *   Deletion of destination-only files is opt-in and clearly confirmed.
     *   Unlogged-directory default-exclusion behavior is explicit and documented.
     *   The synchronize path prefers `rsync` for plain filesystem paths and does not require ytnova to own a new recursive sync engine.
-*   - [ ] **Status:** Not Started.
+*   **Status:** Partial in 3.5.0. One-way rsync previews retain destination-only files. Preview reliability is in 3.7.0, copy options and presets in 3.9.0, and optional deletion and recovery in 4.0.0.
 
 ### **Task 31: Define Extension Surface Contract (`F9` Apps + `F7` Preview Plugins)**
 *   **Goal:** Define one explicit extension contract for external-tool integrations so command apps (`F9`) and preview plugins (`F7`) follow the same safety, UX, and fallback rules.
@@ -643,7 +645,7 @@ Ordering policy (for all editors, including AI editors):
 *   **Canonicalization/validation contract:** Normalize terminal byte aliases during keymap load (`^m`=`Enter`/`CR`, `^j`=`LF`/newline enter path, `^[`=`Esc`) and reject profiles that map alias-equivalent inputs to different commands. A confirmed protocol path may distinguish `^m` from Enter.
 *   **Capability contract:** The active keyboard-input capability selects the tagged-move binding. A protocol path uses `^m`; the silent fallback uses `^n`.
 *   **Behavior stability contract:** Custom overrides are opt-in and must pass collision/unbound-action validation before activation.
-*   - [ ] **Status:** Not Started.
+*   **Status:** Partial in 3.5.0. Contextual command bindings use named actions. Modal mapping and broader help coverage are planned for 4.0.0.
 
 ---
 

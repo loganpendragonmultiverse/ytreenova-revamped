@@ -27,13 +27,20 @@ typedef struct {
   int stats_width;
 } YtreeNovaPanelWindowGeometry;
 
+BOOL AppStateCommitPanelPreviewGeometry(YtreeNovaPanel *panel, int column, int row,
+                                          int width, int height);
 BOOL AppStateCommitSplitScreenLayout(ViewContext *ctx, BOOL is_split_screen);
+BOOL AppStateCommitSwapPanelPositions(ViewContext *ctx);
 BOOL AppStateCommitTerminalGeometryCache(ViewContext *ctx, int terminal_lines,
                                          int terminal_cols);
 BOOL AppStateCommitLayoutGeometry(ViewContext *ctx,
                                   const YtreeNovaLayout *layout);
 BOOL AppStateCommitPanelWindowGeometry(
     YtreeNovaPanel *panel, const YtreeNovaPanelWindowGeometry *geometry);
+enum { PREVIEW_LIST_DEFAULT_PERCENT = 20, PREVIEW_LIST_MIN_PERCENT = 10,
+       PREVIEW_LIST_MAX_PERCENT = 75, PREVIEW_LIST_PERCENT_STEP = 5,
+       PREVIEW_LIST_PERCENT_SCALE = 100 };
+BOOL AppStateCommitPreviewListPercent(ViewContext *ctx, int percent);
 BOOL AppStateCommitFixedColumnWidth(ViewContext *ctx, int fixed_col_width);
 BOOL AppStateCommitSmallWindowBypass(ViewContext *ctx, BOOL bypass_small_window);
 BOOL AppStateCommitFullLineHighlight(ViewContext *ctx, BOOL highlight_full_line);

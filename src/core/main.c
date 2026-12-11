@@ -66,7 +66,7 @@ static const struct {
   {"ACTION_END", ACTION_END},
   {"ACTION_TREE_EXPAND", ACTION_TREE_EXPAND},
   {"ACTION_TREE_COLLAPSE", ACTION_TREE_COLLAPSE},
-  {"ACTION_TREE_EXPAND_ALL", ACTION_TREE_EXPAND_ALL},
+  {"ACTION_TREE_EXPAND_LEVEL", ACTION_TREE_EXPAND_LEVEL},
   {"ACTION_ENTER", ACTION_ENTER},
   {"ACTION_ESCAPE", ACTION_ESCAPE},
   {"ACTION_LOG", ACTION_LOG},
@@ -105,6 +105,7 @@ static const struct {
   {"ACTION_TOGGLE_HIDDEN", ACTION_TOGGLE_HIDDEN},
   {"ACTION_TOGGLE_COMPACT", ACTION_TOGGLE_COMPACT},
   {"ACTION_CMD_MKFILE", ACTION_CMD_MKFILE},
+  {"ACTION_CMD_MKLINK", ACTION_CMD_MKLINK},
   {"ACTION_CMD_TAGGED_A", ACTION_CMD_TAGGED_A},
   {"ACTION_CMD_TAGGED_C", ACTION_CMD_TAGGED_C},
   {"ACTION_CMD_TAGGED_D", ACTION_CMD_TAGGED_D},
@@ -122,7 +123,7 @@ static const struct {
   {"ACTION_TO_DIR", ACTION_TO_DIR},
   {"ACTION_TOGGLE_TAGGED_MODE", ACTION_TOGGLE_TAGGED_MODE},
   {"ACTION_TOGGLE_STATS", ACTION_TOGGLE_STATS},
-  {"ACTION_ASTERISK", ACTION_ASTERISK},
+  {"ACTION_TREE_EXPAND_RECURSIVE", ACTION_TREE_EXPAND_RECURSIVE},
   {"ACTION_INVERT", ACTION_INVERT},
   {"ACTION_SPLIT_SCREEN", ACTION_SPLIT_SCREEN},
   {"ACTION_SWITCH_PANEL", ACTION_SWITCH_PANEL},
@@ -133,6 +134,10 @@ static const struct {
   {"ACTION_PREVIEW_END", ACTION_PREVIEW_END},
   {"ACTION_PREVIEW_PAGE_UP", ACTION_PREVIEW_PAGE_UP},
   {"ACTION_PREVIEW_PAGE_DOWN", ACTION_PREVIEW_PAGE_DOWN},
+  {"ACTION_PREVIEW_SPLIT", ACTION_PREVIEW_SPLIT},
+  {"ACTION_PREVIEW_FOCUS", ACTION_PREVIEW_FOCUS},
+  {"ACTION_PREVIEW_ORIENTATION", ACTION_PREVIEW_ORIENTATION},
+  {"ACTION_PREVIEW_CLOSE_LAST", ACTION_PREVIEW_CLOSE_LAST},
   {"ACTION_COMPARE_FILE", ACTION_COMPARE_FILE},
   {"ACTION_COMPARE_DIR", ACTION_COMPARE_DIR},
   {"ACTION_COMPARE_TREE", ACTION_COMPARE_TREE},
@@ -148,6 +153,7 @@ static const struct {
   {"ACTION_FILEINFO_8", ACTION_FILEINFO_8},
   {"ACTION_FILEINFO_9", ACTION_FILEINFO_9},
   {"ACTION_FILEINFO_0", ACTION_FILEINFO_0},
+  {"ACTION_SWAP_PANELS", ACTION_SWAP_PANELS},
   {"ACTION_USER_CMD", ACTION_USER_CMD},
 };
 
@@ -161,6 +167,7 @@ static const char *const kAppStateRequiredEventClasses[] = {
   "modal_completion",
   "volume_lifecycle",
   "render_reflow",
+  "metadata_preparation",
 };
 
 static const char *const kAppStateRequiredEventIds[] = {
@@ -173,6 +180,7 @@ static const char *const kAppStateRequiredEventIds[] = {
   "event.modal-completion",
   "event.volume-lifecycle",
   "event.render-reflow",
+  "event.fileinfo-summary-preparation",
 };
 
 static const char *const kAppStateRequiredTransitionIds[] = {
@@ -188,6 +196,11 @@ static const char *const kAppStateRequiredTransitionIds[] = {
   "transition.command-completion.user-command",
   "transition.rebuild-rebind-callback.panel-anchor",
   "transition.render-reflow.project-state",
+  "transition.keybinding.swap-panels",
+  "transition.keybinding.preview-state",
+  "transition.refresh-rebuild.explicit-log",
+  "transition.keybinding.selection-seek",
+  "transition.command-completion.fileinfo-summary",
 };
 
 static const char *const kAppStateRequiredOwnerFieldIds[] = {
@@ -217,6 +230,8 @@ static const char *const kAppStateRequiredOwnerFieldIds[] = {
   "volume.logged_state",
   "volume.payload_cache",
   "volume.volume_generation",
+  "panel.preview_state",
+  "panel.fileinfo_summary_cache",
 };
 
 static const char *const kAppStateRequiredGenerationDomainIds[] = {
@@ -234,6 +249,12 @@ static const char *const kAppStateRequiredGenerationDomainIds[] = {
 };
 
 static const char *const kAppStateRequiredDispatchSurfaceIds[] = {
+  "surface.file-selection-seek",
+  "surface.directory-home-seek",
+  "surface.directory-end-seek",
+  "surface.file-list-jump",
+  "surface.directory-list-jump",
+  "surface.split-panel-position-swap",
   "surface.key-decode-input-dispatch",
   "surface.directory-window-action-dispatch",
   "surface.file-window-action-dispatch",
@@ -248,6 +269,10 @@ static const char *const kAppStateRequiredDispatchSurfaceIds[] = {
   "surface.command-completion-dispatch",
   "surface.volume-menu-selection",
   "surface.panel-anchor-rebind",
+  "surface.preview-layer-dispatch",
+  "surface.explicit-log-transaction",
+  "surface.fileinfo-summary-preparation",
+  "surface.fileinfo-summary-invalidation",
 };
 
 static const char *const kAppStateRequiredInvariantIds[] = {
@@ -259,6 +284,7 @@ static const char *const kAppStateRequiredInvariantIds[] = {
   "invariant.shared-state-panel-local-isolation",
   "invariant.stale-snapshot-fail-closed",
   "invariant.blocked-transition-determinism",
+  "invariant.fileinfo-summary-cache",
 };
 
 static const char *const kAppStateRequiredDiffHarnessIds[] = {
@@ -267,9 +293,12 @@ static const char *const kAppStateRequiredDiffHarnessIds[] = {
   "harness.render-projection-read-only-diff",
   "harness.generation-mismatch-check",
   "harness.blocked-transition-no-unrelated-mutation",
+  "harness.preview-pane-state",
+  "harness.fileinfo-summary-cache",
 };
 
 static const char *const kAppStateRequiredTransitionSequenceScenarioIds[] = {
+  "sequence.split-swap-panels",
   "sequence.split-toggle-f8",
   "sequence.tab-panel-switch",
   "sequence.enter-directory-file-transition",
@@ -287,6 +316,8 @@ static const char *const kAppStateRequiredTransitionSequenceScenarioIds[] = {
   "sequence.terminal-resize-reflow",
   "sequence.render-reflow-projection",
   "sequence.volume-menu-select",
+  "sequence.preview-layer-composition",
+  "sequence.fileinfo-summary-preparation",
 };
 
 static int StringListContains(const char *const *values, size_t count,

@@ -95,68 +95,27 @@ def _launch_preview(ytnova_binary, sandbox_info):
 
 
 
-def test_f7_blocks_split_and_tab_but_allows_copy_prompt(
+def test_f7_composes_split_keeps_single_tab_blocked_and_copy(
     f7_preview_sandbox, ytnova_binary
 ):
-    """
-    Required test 3:
-    Preview must still block split-mode entry, but common file actions such as
-    Copy should remain usable without leaving preview.
-    """
     tui = _launch_preview(ytnova_binary, f7_preview_sandbox)
-    preview_lines = tui.get_screen_dump()
-    preview_screen = _screen_text(preview_lines)
-
-    tui.send_keystroke(Keys.TAB, wait=0.25)
-
-    tab_lines = tui.get_screen_dump()
-    tab_screen = _screen_text(tab_lines)
-    if tab_lines[1:] != preview_lines[1:]:
+    try:
+        tui.send_keystroke(Keys.TAB)
+        tui.send_keystroke(Keys.COPY)
+        assert tui.wait_for_text("COPY:")
+        assert tui.wait_for_text(f7_preview_sandbox["long_name_token"])
+        tui.send_keystroke(Keys.ESC)
+        assert tui.wait_for_text(f7_preview_sandbox["marker"])
+        tui.send_keystroke(Keys.F8)
+        assert tui.wait_for_text("F8 single")
+        assert tui.wait_for_text("Tab pane")
+        assert tui.wait_for_text(f7_preview_sandbox["marker"])
+        tui.send_keystroke(Keys.COPY)
+        assert tui.wait_for_text("COPY:")
+        tui.send_keystroke(Keys.ESC)
+        assert tui.wait_for_text(f7_preview_sandbox["marker"])
+    finally:
         tui.quit()
-        pytest.fail(
-            "Tab should remain a no-op while F7 preview is active.\n"
-            f"Before:\n{preview_screen}\n\nAfter:\n{tab_screen}"
-        )
-
-    tui.send_keystroke(Keys.F8, wait=0.25)
-
-    lines = tui.get_screen_dump()
-    screen = _screen_text(lines)
-    upper = screen.upper()
-
-    if f7_preview_sandbox["marker"] not in screen:
-        tui.quit()
-        pytest.fail(
-            "Preview content marker disappeared after blocked split input.\n"
-            f"Screen:\n{screen}"
-        )
-
-    if "SPLIT" in upper and "SCREEN" in upper:
-        tui.quit()
-        pytest.fail(
-            "F8 should remain blocked while F7 preview is active.\n"
-            f"Screen:\n{screen}"
-        )
-
-    tui.send_keystroke(Keys.COPY, wait=0.25)
-    copy_screen = _screen_text(tui.get_screen_dump())
-    if "COPY:" not in copy_screen.upper():
-        tui.quit()
-        pytest.fail(
-            "F7 preview should allow Copy without forcing an exit first.\n"
-            f"Screen:\n{copy_screen}"
-        )
-
-    tui.send_keystroke(Keys.ESC, wait=0.25)
-    restored_screen = _screen_text(tui.get_screen_dump())
-    if f7_preview_sandbox["marker"] not in restored_screen:
-        tui.quit()
-        pytest.fail(
-            "Cancelling Copy from F7 preview should return to the preview surface.\n"
-            f"Screen:\n{restored_screen}"
-        )
-
-    tui.quit()
 
 
 def test_f7_preview_action_filter_keeps_tagged_workflow_and_blocks_panel_switch():

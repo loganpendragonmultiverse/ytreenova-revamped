@@ -20,6 +20,7 @@ BOOL AppStateSyncActiveWindowHandles(ViewContext *ctx) {
   ctx->ctx_small_file_window = ctx->active->pan_small_file_window;
   ctx->ctx_big_file_window = ctx->active->pan_big_file_window;
   ctx->ctx_file_window = ctx->active->pan_file_window;
+  ctx->ctx_preview_window = ctx->preview_mode ? ctx->active->pan_preview_window : NULL;
   return TRUE;
 }
 
@@ -144,5 +145,16 @@ BOOL AppStateSetF2WindowHandle(ViewContext *ctx, WINDOW *window) {
     return FALSE;
 
   ctx->ctx_f2_window = window;
+  return TRUE;
+}
+
+BOOL AppStateSetPanelPreviewWindow(ViewContext *ctx, YtreeNovaPanel *panel, WINDOW *window) {
+  if (!ctx || !panel ||
+      !AppStateValidatedGenerationDomain("reflow.layout.projection") ||
+      !AppStateValidatedOwnerField("ctx.window_handles"))
+    return FALSE;
+  panel->pan_preview_window = window;
+  if (panel == ctx->active)
+    ctx->ctx_preview_window = window;
   return TRUE;
 }

@@ -27,6 +27,7 @@
 
 #define SORT_BY_NAME 1
 #define STATS_PANEL_WIDTH 24
+#define PREVIEW_MIN_LIST_WIDTH 12
 
 #define F2_WINDOW_X(ctx) ((ctx)->layout.dir_win_x)
 #define F2_WINDOW_Y(ctx) ((ctx)->layout.dir_win_y)
@@ -82,7 +83,7 @@ extern int RuntimePort_MainInit(ViewContext *ctx, const char *configuration_file
 extern void RuntimePort_MainSetProfileValue(const ViewContext *ctx, char *name,
                                             const char *value);
 extern int RuntimePort_MainLogDisk(ViewContext *ctx, YtreeNovaPanel *panel,
-                                   char *path);
+                                   const char *path);
 extern int RuntimePort_MainSetFilter(const char *filter_spec, Statistic *s);
 extern void RuntimePort_MainRecalculateSysStats(ViewContext *ctx, Statistic *s);
 extern int RuntimePort_MainHandleDirWindow(ViewContext *ctx,
@@ -184,6 +185,54 @@ BOOL ParseSmallWindowSkipValue(const char *value) {
   return (parsed == 1) ? TRUE : FALSE;
 }
 
+static BOOL LayoutDualPreviewPanel(YtreeNovaPanel *panel,
+                                    int row, int column, int height, int width) {
+  YtreeNovaPanelWindowGeometry geometry = {0};
+  int list_width = width / 5;
+  if (list_width < PREVIEW_MIN_LIST_WIDTH)
+    list_width = PREVIEW_MIN_LIST_WIDTH;
+  if (list_width > width - 6)
+    list_width = width - 6;
+  geometry.dir_x = geometry.small_file_x = geometry.big_file_x = column + 1;
+  geometry.dir_y = geometry.small_file_y = geometry.big_file_y = row + 1;
+  geometry.dir_w = geometry.small_file_w = geometry.big_file_w = list_width;
+  geometry.dir_h = geometry.small_file_h = 1;
+  geometry.big_file_h = height - 2;
+  if (geometry.big_file_h < 1)
+    geometry.big_file_h = 1;
+  return AppStateCommitPanelWindowGeometry(panel, &geometry) &&
+         AppStateCommitPanelPreviewGeometry(panel, column + list_width + 2,
+             row + 1, width - list_width - 3, geometry.big_file_h);
+}
+
+static void LayoutDualPreview(ViewContext *ctx, YtreeNovaLayout *layout) {
+    int total_height = LINES - 4;
+    int first_height = ctx->preview_side_by_side ? total_height : total_height / 2;
+    int first_width = ctx->preview_side_by_side ? (COLS - 1) / 2 : COLS;
+    int second_row = ctx->preview_side_by_side ? 1 : first_height + 1;
+    int second_column = ctx->preview_side_by_side ? first_width + 1 : 0;
+    int second_height = ctx->preview_side_by_side ? total_height : total_height - first_height;
+    int second_width = ctx->preview_side_by_side ? COLS - second_column : COLS;
+    if (!LayoutDualPreviewPanel(ctx->left, 1, 0, first_height, first_width) ||
+        !LayoutDualPreviewPanel(ctx->right, second_row, second_column,
+                                 second_height, second_width))
+      return;
+    layout->stats_width = 0;
+    layout->main_win_width = COLS - 2;
+    layout->dir_win_x = layout->small_file_win_x = layout->big_file_win_x = ctx->active->big_file_x;
+    layout->dir_win_y = layout->small_file_win_y = layout->big_file_win_y = ctx->active->big_file_y;
+    layout->dir_win_width = layout->small_file_win_width = layout->big_file_win_width = ctx->active->big_file_w;
+    layout->dir_win_height = layout->small_file_win_height = 1;
+    layout->big_file_win_height = ctx->active->big_file_h;
+    layout->preview_win_x = ctx->active->preview_x;
+    layout->preview_win_y = ctx->active->preview_y;
+    layout->preview_win_width = ctx->active->preview_w;
+    layout->preview_win_height = ctx->active->preview_h;
+    (void)AppStateCommitLayoutGeometry(ctx, layout);
+    return;
+
+}
+
 void Layout_Recalculate(ViewContext *ctx) {
   YtreeNovaLayout layout;
 
@@ -203,11 +252,18 @@ void Layout_Recalculate(ViewContext *ctx) {
   if (available_height < 1)
     available_height = 1;
 
+  if (ctx->preview_mode && ctx->is_split_screen) {
+    LayoutDualPreview(ctx, &layout);
+    return;
+  }
+
   if (ctx->preview_mode) {
     layout.stats_width = 0;
     layout.dir_win_height = 0;
 
-    int file_list_width = COLS * 0.20;
+    int percent = ctx->preview_list_percent ? ctx->preview_list_percent
+                                            : PREVIEW_LIST_DEFAULT_PERCENT;
+    int file_list_width = COLS * percent / PREVIEW_LIST_PERCENT_SCALE;
     if (file_list_width < 16)
       file_list_width = 16;
     if (file_list_width > COLS - 4)
@@ -238,6 +294,9 @@ void Layout_Recalculate(ViewContext *ctx) {
     if (layout.preview_win_width < 1)
       layout.preview_win_width = 1;
 
+    if (!AppStateCommitPanelPreviewGeometry(ctx->active, layout.preview_win_x,
+             layout.preview_win_y, layout.preview_win_width, layout.preview_win_height))
+      return;
     if (!AppStateCommitLayoutGeometry(ctx, &layout))
       return;
 
@@ -564,6 +623,29 @@ static void BoundaryClearPromptLine(ViewContext *ctx) {
   doupdate();
 }
 
+static void CreatePanePreviewWindows(ViewContext *ctx) {
+  if (ctx->preview_mode) {
+    for (size_t index = 0; index < 2; ++index) {
+      YtreeNovaPanel *panel = (index == 0 ? ctx->left : ctx->right);
+      if (!ctx->is_split_screen && panel != ctx->active)
+        continue;
+      WINDOW *window = Newwin(panel->preview_h, panel->preview_w,
+                               panel->preview_y, panel->preview_x);
+      if (!AppStateSetPanelPreviewWindow(ctx, panel, window)) {
+        if (window)
+          delwin(window);
+        return;
+      }
+      if (window) {
+        keypad(window, TRUE);
+        leaveok(window, TRUE);
+        CoreInitWbkgdSet(ctx, window, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
+      }
+    }
+  }
+
+}
+
 void ReCreateWindows(ViewContext *ctx) {
   DEBUG_LOG("ENTER ReCreateWindows");
   if (ctx == NULL || ctx->left == NULL || ctx->right == NULL)
@@ -592,9 +674,9 @@ void ReCreateWindows(ViewContext *ctx) {
 
   /* Force 'big' (zoom) mode for ActivePanel if Preview Mode is active */
   if (ctx->preview_mode) {
-    if (ctx->active == ctx->left)
+    if (ctx->is_split_screen || ctx->active == ctx->left)
       left_is_big = TRUE;
-    if (ctx->active == ctx->right)
+    if (ctx->is_split_screen || ctx->active == ctx->right)
       right_is_big = TRUE;
   }
 
@@ -625,16 +707,20 @@ void ReCreateWindows(ViewContext *ctx) {
     ctx->right->pan_big_file_window = NULL;
   }
 
-  /* Cleanup Preview Window */
-  if (ctx->ctx_preview_window) {
-    WINDOW *preview_window = ctx->ctx_preview_window;
-    if (!AppStateSetPreviewWindowHandle(ctx, NULL))
+  /* The context handle aliases the active pane; panes own their windows. */
+  if (!AppStateSetPreviewWindowHandle(ctx, NULL))
+    return;
+  YtreeNovaPanel *preview_panels[] = {ctx->left, ctx->right};
+  for (size_t index = 0; index < 2; ++index) {
+    WINDOW *window = preview_panels[index]->pan_preview_window;
+    if (!AppStateSetPanelPreviewWindow(ctx, preview_panels[index], NULL))
       return;
-    delwin(preview_window);
+    if (window)
+      delwin(window);
   }
 
   /* 3. Create Primary Panel Windows (Always Created) */
-  YtreeNovaPanel *primary = (ctx->preview_mode) ? ctx->active : ctx->left;
+  YtreeNovaPanel *primary = (ctx->preview_mode && !ctx->is_split_screen) ? ctx->active : ctx->left;
   BOOL primary_big_mode = (primary == ctx->left) ? left_is_big : right_is_big;
 
   primary->pan_dir_window = Subwin(stdscr, primary->dir_h, primary->dir_w,
@@ -664,9 +750,8 @@ void ReCreateWindows(ViewContext *ctx) {
   if (!AppStateSetPanelFileWindowHandle(ctx, primary, primary_big_mode))
     return;
 
-  /* 4. Create Right Panel Windows (Only if Split Screen and NOT Preview Mode)
-   */
-  if (ctx->is_split_screen && !ctx->preview_mode) {
+  /* Split projection creates windows for both pane identities. */
+  if (ctx->is_split_screen) {
     ctx->right->pan_dir_window =
         Subwin(stdscr, ctx->right->dir_h, ctx->right->dir_w, ctx->right->dir_y,
                ctx->right->dir_x);
@@ -696,23 +781,7 @@ void ReCreateWindows(ViewContext *ctx) {
       return;
   }
 
-  /* 5. Create Preview Window (If Preview Mode) */
-  if (ctx->preview_mode) {
-    WINDOW *preview_window =
-        Newwin(ctx->layout.preview_win_height, ctx->layout.preview_win_width,
-               ctx->layout.preview_win_y, ctx->layout.preview_win_x);
-    if (!AppStateSetPreviewWindowHandle(ctx, preview_window)) {
-      if (preview_window)
-        delwin(preview_window);
-      return;
-    }
-    if (ctx->ctx_preview_window) {
-      keypad(ctx->ctx_preview_window, TRUE);
-
-      leaveok(ctx->ctx_preview_window, TRUE);
-      CoreInitWbkgdSet(ctx, ctx->ctx_preview_window, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
-    }
-  }
+  CreatePanePreviewWindows(ctx);
 
   /* 6. Sync ctx->active Pointers */
   if (ctx->active == NULL &&

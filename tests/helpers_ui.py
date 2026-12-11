@@ -340,6 +340,14 @@ def tree_row_visible(snapshot, label, split_col=None, panel="left"):
     return False
 
 
+def tree_row_scan_complete(snapshot, label, split_col=None, panel="left"):
+    """Identify a visible node after its unread-directory slash clears."""
+    for info in _tree_row_infos(snapshot, split_col=split_col, panel=panel):
+        if info["label"] == label and not info["segment"].endswith("/"):
+            return True
+    return False
+
+
 def _tree_identity_visible(snapshot, identity, split_col=None, panel="left"):
     if split_col is None:
         split_col = _detect_split_column(snapshot)

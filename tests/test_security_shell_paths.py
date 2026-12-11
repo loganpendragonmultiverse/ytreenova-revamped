@@ -242,7 +242,8 @@ def test_runtime_launch_debt_surfaces_use_shared_runtime_launch_helpers():
             "RuntimeLaunchCloseWriter(",
         ],
         "src/ui/fileinfo_git.c": ["RuntimeLaunchCaptureShellOutput("],
-        "src/ui/render_file.c": ["RuntimeLaunchCaptureShellOutput("],
+        "src/ui/render_file.c": ["FileInfoSummaryDescribe("],
+        "src/ui/fileinfo_summary.c": ["RuntimeCaptureRun("],
         "src/core/quit.c": ["RuntimeLaunchRunShell("],
     }
 

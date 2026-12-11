@@ -548,7 +548,7 @@ int SelectLoadedVolume(ViewContext *ctx, int *return_key) {
     struct Volume *s;
     struct Volume *tmp;
     struct Volume **vol_array = NULL;
-    struct Volume *target_vol;
+    const struct Volume *target_vol;
     int dummy = 0;
     int num_volumes;
     int i;

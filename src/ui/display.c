@@ -11,6 +11,7 @@
 #include "../../include/ytnova_panel_anchor.h"
 #include "../../include/ytnova_ui.h"
 #include "ytnova_appstate_actions.h"
+#include "ytnova_preview.h"
 #include "ytnova_appstate_focus.h"
 #include "ytnova_appstate_layout.h"
 #include "ytnova_appstate_render.h"
@@ -355,8 +356,10 @@ static const FooterCommandSpec dir_footer_standard_specs[] = {
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Log", "L", NULL, "ACTION_LOG"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Makedir", "M", NULL,
                   "ACTION_CMD_M"),
-    FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Newfile", "N", NULL,
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "new file", "n", NULL,
                   "ACTION_CMD_MKFILE"),
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "create link", "N", NULL,
+                  "ACTION_CMD_MKLINK"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Pipe", "P", NULL,
                   "ACTION_CMD_P"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Output", "O", NULL,
@@ -375,6 +378,10 @@ static const FooterCommandSpec dir_footer_standard_specs[] = {
                   "ACTION_CMD_V"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "execute", "X", NULL,
                   "ACTION_CMD_X"),
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "sync", "Y", NULL,
+                  "ACTION_CMD_Y"),
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "pathcopy", "^Y", NULL,
+                  "ACTION_CMD_TAGGED_Y"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "archive", "Z", NULL,
                   "ACTION_CMD_I"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "jump", "/", NULL,
@@ -506,8 +513,10 @@ static const FooterCommandSpec file_footer_standard_specs[] = {
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Log", "L", NULL, "ACTION_LOG"),
     FOOTER_ACTIONS(UI_COMMAND_LAYOUT_ALT_MNEMONIC, "move", "M", "^N",
                    "ACTION_CMD_M", "ACTION_CMD_TAGGED_M"),
-    FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Newfile", "N", NULL,
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "new file", "n", NULL,
                   "ACTION_CMD_MKFILE"),
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "create link", "N", NULL,
+                  "ACTION_CMD_MKLINK"),
     FOOTER_ACTIONS(UI_COMMAND_LAYOUT_ALT_MNEMONIC, "Pipe", "P", "^P",
                    "ACTION_CMD_P", "ACTION_CMD_TAGGED_P"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Quit", "Q", NULL,
@@ -617,8 +626,10 @@ static const FooterCommandSpec preview_footer_specs[] = {
                   "ACTION_COMPARE_FILE"),
     FOOTER_ACTIONS(UI_COMMAND_LAYOUT_ALT_MNEMONIC, "move", "M", "^N",
                    "ACTION_CMD_M", "ACTION_CMD_TAGGED_M"),
-    FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Newfile", "N", NULL,
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "new file", "n", NULL,
                   "ACTION_CMD_MKFILE"),
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "create link", "N", NULL,
+                  "ACTION_CMD_MKLINK"),
     FOOTER_ACTIONS(UI_COMMAND_LAYOUT_ALT_MNEMONIC, "Rename", "R", "^R",
                    "ACTION_CMD_R", "ACTION_CMD_TAGGED_R"),
     FOOTER_ACTIONS(UI_COMMAND_LAYOUT_ALT_MNEMONIC, "Tag", "T", "^T",
@@ -673,9 +684,22 @@ static const FooterCommandSpec file_footer_nav_to_dir_specs[] = {
 
 static const FooterCommandSpec preview_footer_nav_specs[] = {
     FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "help", "F1", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "refresh", "F5", NULL),
     FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "exit preview", "F7", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "split", "F8", NULL),
     FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "applications", "F9", NULL),
     FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "cancel", "Esc", NULL)};
+
+static const FooterCommandSpec dual_preview_footer_nav_specs[] = {
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "help"), "F1", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "refresh"), "F5", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "pane"), "Tab", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "list"), "F7", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "single"), "F8", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "layout"), "o", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "swap"), "Shift+F8", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "apps"), "F9", NULL),
+    FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("preview.footer", "back"), "Esc", NULL)};
 
 static BOOL ActiveFooterVolumeIsArchive(const ViewContext *ctx) {
   return ctx != NULL && ctx->active != NULL && ctx->active->vol != NULL &&
@@ -791,22 +815,22 @@ static void ResolveFooterActionKey(const ViewContext *ctx, BOOL is_dir,
 static void ResolveFooterCommandSpec(const ViewContext *ctx, BOOL is_dir,
                                      const FooterCommandSpec *spec,
                                      ResolvedFooterCommand *resolved) {
-  const CommandPresentationOverride *presentation;
+  const CommandPresentationOverride *presentation =
+      FindCommandPresentationOverride(ctx, is_dir, spec->primary_action_id);
   const char *label = NULL;
 
   memset(resolved, 0, sizeof(*resolved));
   resolved->command.layout = spec->command.layout;
 
-  if (spec->primary_action_id != NULL) {
-    presentation =
-        FindCommandPresentationOverride(ctx, is_dir, spec->primary_action_id);
-    if (presentation != NULL && presentation->label[0] != '\0')
-      label = presentation->label;
-  }
+  if (presentation != NULL && presentation->label[0] != '\0')
+    label = presentation->label;
   if (label == NULL)
     label = spec->command.label;
-  if (label != NULL)
+  if (label != NULL) {
+    if (ctx->preview_mode && ctx->is_split_screen && !spec->primary_action_id)
+      label = P_("preview.footer", label);
     (void)snprintf(resolved->label, sizeof(resolved->label), "%s", label);
+  }
   NormalizeFooterLabel(spec->command.layout, resolved->label);
 
   ResolveFooterActionKey(ctx, is_dir, spec->primary_action_id,
@@ -816,25 +840,27 @@ static void ResolveFooterCommandSpec(const ViewContext *ctx, BOOL is_dir,
                          spec->command.secondary_key, resolved->secondary_key,
                          sizeof(resolved->secondary_key));
   if (spec->secondary_action_id != NULL &&
-      strcmp(spec->secondary_action_id, "ACTION_CMD_TAGGED_C") == 0) {
-    (void)snprintf(resolved->secondary_key, sizeof(resolved->secondary_key),
-                   "%s", "^C");
-  }
-  if (spec->secondary_action_id != NULL &&
       strcmp(spec->secondary_action_id, "ACTION_CMD_TAGGED_M") == 0) {
-    (void)snprintf(resolved->secondary_key, sizeof(resolved->secondary_key),
-                   "%s", ctx != NULL &&
-                                   ctx->terminal_input_capability ==
-                                       TERMINAL_INPUT_KITTY
-                               ? "^M"
-                               : "^N");
+    const CommandPresentationOverride *secondary =
+        FindCommandPresentationOverride(ctx, is_dir, spec->secondary_action_id);
+    int default_key = CommandActionDefaultKeyCode(FooterContextName(ctx, is_dir),
+                                                 spec->secondary_action_id);
+    if (secondary == NULL || secondary->binding_key == default_key) {
+      BOOL kitty = ctx->terminal_input_capability == TERMINAL_INPUT_KITTY;
+      (void)snprintf(resolved->secondary_key, sizeof(resolved->secondary_key),
+                     "%s", kitty ? "^M" : ctx->preview_mode ? "" : "^N");
+    }
     resolved->command.layout = UI_COMMAND_LAYOUT_KEY_PREFIX;
   }
   if (!is_dir && IsViKeysEnabled(ctx) && spec->primary_action_id != NULL) {
-    if (strcmp(spec->primary_action_id, "ACTION_CMD_D") == 0) {
+    if (strcmp(spec->primary_action_id, "ACTION_CMD_D") == 0 &&
+        (!presentation || presentation->binding_key == 'd' ||
+         presentation->binding_key == 'D')) {
       (void)snprintf(resolved->primary_key, sizeof(resolved->primary_key), "%s",
                      "d");
-    } else if (strcmp(spec->primary_action_id, "ACTION_UNTAG") == 0) {
+    } else if (strcmp(spec->primary_action_id, "ACTION_UNTAG") == 0 &&
+               (!presentation || presentation->binding_key == 'u' ||
+                presentation->binding_key == 'U')) {
       (void)snprintf(resolved->primary_key, sizeof(resolved->primary_key), "%s",
                      "u");
     }
@@ -881,21 +907,35 @@ static size_t BuildHelpLabelOverrides(
        index < plan->override_spec_count && count < max_overrides; ++index) {
     const FooterCommandSpec *spec = FindFooterSpecByPrimaryAction(
         plan->specs, plan->spec_count, plan->override_specs[index].action_id);
+    UIHelpLabelOverride *binding = &overrides[count];
+    ResolvedFooterCommand resolved;
 
-    overrides[count].canonical_label =
-        plan->override_specs[index].canonical_label;
-    overrides[count].display_label = NULL;
-    if (spec != NULL && ArchiveFooterCommandAvailable(ctx, is_dir, spec)) {
-      ResolvedFooterCommand resolved;
-
+    memset(&resolved, 0, sizeof(resolved));
+    binding->canonical_label = plan->override_specs[index].canonical_label;
+    binding->command_context = FooterContextName(ctx, is_dir);
+    binding->action_id = plan->override_specs[index].action_id;
+    binding->available = spec != NULL &&
+                         ArchiveFooterCommandAvailable(ctx, is_dir, spec);
+    if (binding->available) {
       ResolveFooterCommandSpec(ctx, is_dir, spec, &resolved);
-      snprintf(labels[count], sizeof(labels[count]), "%s",
-               resolved.rendered_text);
-      overrides[count].display_label = labels[count];
+      snprintf(labels[count], sizeof(labels[count]), "%s", resolved.rendered_text);
+      binding->display_label = labels[count];
+      snprintf(binding->key_text, sizeof(binding->key_text), "%s",
+               resolved.primary_key);
     }
     count++;
-  }
+    if (spec != NULL && spec->secondary_action_id != NULL &&
+        count < max_overrides) {
+      UIHelpLabelOverride *secondary = &overrides[count++];
 
+      secondary->command_context = binding->command_context;
+      secondary->action_id = spec->secondary_action_id;
+      secondary->available = binding->available &&
+                             resolved.secondary_key[0] != '\0';
+      snprintf(secondary->key_text, sizeof(secondary->key_text), "%s",
+               resolved.secondary_key);
+    }
+  }
   return count;
 }
 
@@ -1208,6 +1248,7 @@ static BOOL ArchiveFileFooterActionApplicable(const char *action_id) {
          strcmp(action_id, "ACTION_CMD_TAGGED_A") != 0 &&
          strcmp(action_id, "ACTION_CMD_E") != 0 &&
          strcmp(action_id, "ACTION_CMD_MKFILE") != 0 &&
+         strcmp(action_id, "ACTION_CMD_MKLINK") != 0 &&
          strcmp(action_id, "ACTION_CMD_X") != 0 &&
          strcmp(action_id, "ACTION_CMD_TAGGED_X") != 0 &&
          strcmp(action_id, "ACTION_CMD_I") != 0;
@@ -1430,17 +1471,21 @@ int UI_ShowHistoryHelpPopup(ViewContext *ctx) {
 
 void DisplayPreviewHelp(ViewContext *ctx) {
   ResolvedFooterCommand resolved[32];
-  ResolvedFooterCommand nav_resolved[8];
+  ResolvedFooterCommand nav_resolved[12];
   UICommandStripCommand commands[32];
-  UICommandStripCommand nav_commands[8];
+  UICommandStripCommand nav_commands[12];
   FooterPackResult pack;
   FooterPackResult nav_pack;
   int available_width;
   int base_y;
   size_t spec_count =
       sizeof(preview_footer_specs) / sizeof(preview_footer_specs[0]);
-  size_t nav_count =
-      sizeof(preview_footer_nav_specs) / sizeof(preview_footer_nav_specs[0]);
+  const FooterCommandSpec *nav_specs = ctx && ctx->is_split_screen
+                                           ? dual_preview_footer_nav_specs
+                                           : preview_footer_nav_specs;
+  size_t nav_count = ctx && ctx->is_split_screen
+      ? sizeof(dual_preview_footer_nav_specs) / sizeof(dual_preview_footer_nav_specs[0])
+      : sizeof(preview_footer_nav_specs) / sizeof(preview_footer_nav_specs[0]);
   size_t line1_count;
   const char *line1_signpost;
   const UICommandStripCommand *line0_truncated = NULL;
@@ -1466,7 +1511,7 @@ void DisplayPreviewHelp(ViewContext *ctx) {
       line1_truncated = &commands[pack.truncated_index];
   }
 
-  nav_count = ResolveFooterCommandList(ctx, FALSE, preview_footer_nav_specs,
+  nav_count = ResolveFooterCommandList(ctx, FALSE, nav_specs,
                                        nav_count, nav_resolved, nav_commands);
   nav_pack = PackFooterCommands(nav_commands, nav_count, available_width, 1, FALSE);
   base_y = Y_PROMPT(ctx) - 1;
@@ -1499,6 +1544,7 @@ static const HelpLabelOverrideSpec dir_help_label_specs[] = {
     {"Log", "ACTION_LOG"},
     {"Makedir", "ACTION_CMD_M"},
     {"New File", "ACTION_CMD_MKFILE"},
+    {"Create Link", "ACTION_CMD_MKLINK"},
     {"Pipe", "ACTION_CMD_P"},
     {"Output", "ACTION_CMD_PRINT"},
     {"Quit", "ACTION_QUIT"},
@@ -1508,6 +1554,8 @@ static const HelpLabelOverrideSpec dir_help_label_specs[] = {
     {"Untag", "ACTION_UNTAG"},
     {"MoveDir", "ACTION_CMD_V"},
     {"Execute", "ACTION_CMD_X"},
+    {"Sync", "ACTION_CMD_Y"},
+    {"Pathcopy", "ACTION_CMD_TAGGED_Y"},
     {"Archive", "ACTION_CMD_I"},
     {"Jump", "ACTION_LIST_JUMP"},
     {"Dotfiles", "ACTION_TOGGLE_HIDDEN"}};
@@ -1560,6 +1608,7 @@ static const HelpLabelOverrideSpec file_help_label_specs[] = {
     {"Log", "ACTION_LOG"},
     {"Move", "ACTION_CMD_M"},
     {"New File", "ACTION_CMD_MKFILE"},
+    {"Create Link", "ACTION_CMD_MKLINK"},
     {"Pipe", "ACTION_CMD_P"},
     {"Quit", "ACTION_QUIT"},
     {"Rename", "ACTION_CMD_R"},
@@ -1619,6 +1668,7 @@ static const HelpLabelOverrideSpec preview_help_label_specs[] = {
     {"Compare", "ACTION_COMPARE_FILE"},
     {"Move", "ACTION_CMD_M"},
     {"New File", "ACTION_CMD_MKFILE"},
+    {"Create Link", "ACTION_CMD_MKLINK"},
     {"Rename", "ACTION_CMD_R"},
     {"Tag", "ACTION_TAG"},
     {"Untag", "ACTION_UNTAG"},
@@ -1647,7 +1697,7 @@ static int ShowGeneratedHelpForPlan(ViewContext *ctx, BOOL is_dir,
   if (ctx == NULL || context_id == NULL || plan == NULL)
     return -1;
 
-  max_overrides = plan->override_spec_count;
+  max_overrides = 2 * plan->override_spec_count;
   label_overrides = xcalloc(max_overrides, sizeof(*label_overrides));
   label_text = xcalloc(max_overrides, sizeof(*label_text));
   rc = UI_ShowGeneratedContextHelpWithOverrides(
@@ -1706,30 +1756,125 @@ void ClearHelp(ViewContext *ctx) {
   }
 }
 
-/*
- * DisplayHeaderPath
- * Prints the current path in the top-left header area.
- * This function is designed to be called whenever the path changes,
- * ensuring immediate visual feedback.
- */
+enum {
+  SPLIT_PATH_LABEL_WIDTH = 3,
+  SPLIT_PATH_MIN_HEADER_WIDTH = 14
+};
+
+static void DisplayBreadcrumbPath(WINDOW *window, int column, int width,
+                                  const char *path, int color) {
+  const char separator[] = " > ";
+  char breadcrumb[PATH_LENGTH * 3 + 1];
+  size_t length = 0;
+
+  if (width <= 0)
+    return;
+  for (size_t index = 0; index < PATH_LENGTH && path[index]; ++index) {
+    if (path[index] != FILE_SEPARATOR_CHAR) {
+      breadcrumb[length++] = path[index];
+      continue;
+    }
+    if (index == 0)
+      breadcrumb[length++] = FILE_SEPARATOR_CHAR;
+    if (path[index + 1] && path[index + 1] != FILE_SEPARATOR_CHAR &&
+        (index == 0 || path[index - 1] != FILE_SEPARATOR_CHAR)) {
+      memcpy(breadcrumb + length, separator, sizeof(separator) - 1);
+      length += sizeof(separator) - 1;
+    }
+  }
+  breadcrumb[length] = '\0';
+
+  if (StrVisualLength(breadcrumb) > width) {
+    UI_RenderClippedText(window, 0, column, width, "...", color);
+    if (width > 3) {
+      char *tail = StrRight(breadcrumb, (size_t)(width - 3));
+      const int excess = StrVisualLength(tail) - (width - 3);
+      const int skip = excess > 0 ? VisualPositionToBytePosition(tail, excess + 1) : 0;
+      UI_RenderClippedText(window, 0, column + 3, width - 3, tail + skip, color);
+      free(tail);
+    }
+  } else {
+    UI_RenderClippedText(window, 0, column, width, breadcrumb, color);
+  }
+}
+
+static void DisplaySplitHeaderPath(WINDOW *window, int column, int width,
+                                   const char *path, const char *label,
+                                   BOOL breadcrumbs) {
+  int color = COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT);
+  int path_column = column + SPLIT_PATH_LABEL_WIDTH;
+  int path_width = width - SPLIT_PATH_LABEL_WIDTH;
+  const char *ellipsis = "...";
+  int ellipsis_width = (int)strlen(ellipsis);
+  size_t length = strlen(path);
+
+  UI_RenderClippedText(window, 0, column, width, label, color);
+  if (breadcrumbs) {
+    DisplayBreadcrumbPath(window, path_column, path_width, path, color);
+  } else if (length <= (size_t)path_width) {
+    UI_RenderClippedText(window, 0, path_column, path_width, path, color);
+  } else {
+    int suffix_width = path_width - ellipsis_width;
+    const char *suffix = path + length - suffix_width;
+
+    /* Preserve the tail of long paths without starting inside a UTF-8 character. */
+    while (((unsigned char)*suffix & 0xc0U) == 0x80U)
+      suffix++;
+    UI_RenderClippedText(window, 0, path_column, ellipsis_width, ellipsis, color);
+    UI_RenderClippedText(window, 0, path_column + ellipsis_width, suffix_width,
+                         suffix, color);
+  }
+}
+
+/* Render the active directory path, or both paths when requested in split view. */
 void DisplayHeaderPath(ViewContext *ctx, const char *path) {
   char display_buffer[PATH_LENGTH + 1];
   int available_width;
+  BOOL breadcrumbs;
 
   if (!ctx->ctx_path_window)
     return;
 
-  available_width = getmaxx(ctx->ctx_path_window);
-
-  CutPathname(display_buffer, path, available_width);
-
-  DEBUG_LOG("DisplayHeaderPath: path='%s' cut='%s' avail=%d", path,
-            display_buffer, available_width);
+  available_width = MAXIMUM(0, getmaxx(ctx->ctx_path_window) - 1);
+  breadcrumbs = strtol(GetProfileValue(ctx, "PATH_BREADCRUMBS"), NULL, 0) == 1;
 
   WbkgdSet(ctx, ctx->ctx_path_window, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
   wattrset(ctx->ctx_path_window, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
   werase(ctx->ctx_path_window);
-  mvwaddstr(ctx->ctx_path_window, 0, 0, display_buffer);
+
+  if (ctx->is_split_screen && ctx->left && ctx->right &&
+      (ctx->active == ctx->left || ctx->active == ctx->right) &&
+      ctx->left->vol && ctx->right->vol &&
+      available_width >= SPLIT_PATH_MIN_HEADER_WIDTH &&
+      !strcmp(GetProfileValue(ctx, "SPLIT_HEADER_PATHS"), "both")) {
+    BOOL left_active = ctx->active == ctx->left;
+    YtreeNovaPanel *inactive = left_active ? ctx->right : ctx->left;
+    DirEntry *inactive_dir = GetPanelDirEntry(inactive);
+    const char *other_path = "";
+    int right_x = available_width / 2;
+
+    if (inactive->saved_focus == FOCUS_FILE &&
+        inactive->file_selection_dir_path[0]) {
+      other_path = inactive->file_selection_dir_path;
+    } else if (inactive_dir) {
+      other_path = GetPath(inactive_dir, display_buffer);
+    }
+    DisplaySplitHeaderPath(ctx->ctx_path_window, 0, right_x - 1,
+                           left_active ? path : other_path,
+                           left_active ? "L* " : "L: ", breadcrumbs);
+    DisplaySplitHeaderPath(ctx->ctx_path_window, right_x,
+                           available_width - right_x - 1,
+                           left_active ? other_path : path,
+                           left_active ? "R: " : "R* ", breadcrumbs);
+  } else if (breadcrumbs) {
+    DisplayBreadcrumbPath(ctx->ctx_path_window, 0, available_width, path,
+                          COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
+  } else {
+    if (available_width > PATH_LENGTH)
+      available_width = PATH_LENGTH;
+    CutPathname(display_buffer, path, available_width);
+    mvwaddstr(ctx->ctx_path_window, 0, 0, display_buffer);
+  }
   wnoutrefresh(ctx->ctx_path_window);
 }
 
@@ -1790,6 +1935,11 @@ void DisplayMenu(ViewContext *ctx) {
 
   /* Path will be filled in by caller (RefreshView) using
    * GetPath(dir_entry) */
+
+  if (ctx->preview_mode && ctx->is_split_screen) {
+    Preview_RenderFrames(ctx);
+    return;
+  }
 
   /* --- NATIVE ACS BORDERS --- */
   wattron(ctx->ctx_border_window, COLOR_PAIR(UI_ROLE_BOX_LINES) | A_ALTCHARSET);
@@ -1981,7 +2131,7 @@ void RenderInactivePanel(ViewContext *ctx, YtreeNovaPanel *panel) {
   }
 
   {
-    int render_start = panel->start_file;
+    int render_start = 0;
     int render_cursor = 0;
     int render_begin = begin;
     int render_tree_cursor = cursor;
@@ -2013,7 +2163,6 @@ void RenderInactivePanel(ViewContext *ctx, YtreeNovaPanel *panel) {
       /* Inactive-panel rendering must not rewrite the frozen snapshot. Keep
        * the anchor local and rebuild cache only when the saved directory is
        * genuinely missing or stale. */
-      DirOps_ReloadPanelFileAnchorIfMissing(ctx, panel, render_dir);
       if (panel->file_entry_list == NULL ||
           strcmp(panel->file_selection_dir_path, render_dir_path) != 0) {
         refresh_file_cache = TRUE;
@@ -2029,7 +2178,6 @@ void RenderInactivePanel(ViewContext *ctx, YtreeNovaPanel *panel) {
     if (render_dir)
       de = render_dir;
 
-    render_cursor = de->cursor_pos;
     if (panel->saved_focus == FOCUS_FILE) {
       render_start = panel->start_file;
       render_cursor = panel->file_cursor_pos;
@@ -2170,14 +2318,14 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
   if (!AppStateValidatedEvent("event.render-reflow"))
     return;
 
+  if (!ctx || !ctx->active || !ctx->active->vol)
+    return;
+
   const Statistic *s = &ctx->active->vol->vol_stats;
   BOOL needs_window_recreate = FALSE;
   BOOL active_big_mode;
   int previous_left_width = ctx->left ? ctx->left->dir_w : 0;
   int previous_right_width = ctx->right ? ctx->right->dir_w : 0;
-
-  if (ctx->active == NULL)
-    MESSAGE(ctx, "FATAL: RefreshView called with NULL ctx->active");
 
   /* 1. Re-evaluate Layout; only recreate windows on actual resize */
   Layout_Recalculate(ctx);
@@ -2200,28 +2348,36 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
     needs_window_recreate = TRUE;
   }
 
-  if (needs_window_recreate) {
+  if (needs_window_recreate)
     ReCreateWindows(ctx);
-    touchwin(stdscr);
-    wnoutrefresh(stdscr);
-  }
 
-  /* 3. Draw Borders and Dynamic Static Frames into ctx_border_window */
+  touchwin(stdscr);
+  wnoutrefresh(stdscr);
   DisplayMenu(ctx);
+  active_big_mode = IsActivePanelBigFileMode(ctx, dir_entry);
+  if (ctx->preview_mode) {
+    DisplayPreviewHelp(ctx);
+  } else if (ctx->is_split_screen && ctx->left && ctx->right) {
+    BOOL left_big_mode = ctx->active == ctx->left
+                             ? active_big_mode : IsPanelSavedBigFileMode(ctx->left);
+    BOOL right_big_mode = ctx->active == ctx->right
+                              ? active_big_mode : IsPanelSavedBigFileMode(ctx->right);
+    AppStateSetPanelFileWindowHandle(ctx, ctx->left, left_big_mode);
+    AppStateSetPanelFileWindowHandle(ctx, ctx->right, right_big_mode);
+    DrawSplitSeparatorRow(ctx, left_big_mode, right_big_mode);
+    DisplayPanelStatistics(ctx, ctx->left);
+    DisplayPanelStatistics(ctx, ctx->right);
+  } else {
+    if (active_big_mode)
+      SwitchToBigFileWindow(ctx);
+    else
+      SwitchToSmallFileWindow(ctx);
+    UpdateStatsPanel(ctx, dir_entry, s);
+  }
   touchwin(ctx->ctx_border_window);
   wnoutrefresh(ctx->ctx_border_window);
 
-  /* 4. Render Stats (updates ctx_border_window) */
-  if (!ctx->preview_mode) {
-    if (!ctx->is_split_screen) {
-      DisplayDiskStatistic(ctx, s);
-      UpdateStatsPanel(ctx, dir_entry, s);
-    }
-  }
-
-  /* 5. Refresh Background/Border Window SECOND (z=0) */
-
-  /* 6. Update Header Path (already drawn to border window) */
+  /* The header and panes layer over the frame. */
   {
     char path[PATH_LENGTH + 1];
     DirEntry *path_dir = dir_entry;
@@ -2241,43 +2397,31 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
     DisplayHeaderPath(ctx, path);
   }
 
-  /* 7. Draw Content Panels THIRD (z=1) */
-  active_big_mode = IsActivePanelBigFileMode(ctx, dir_entry);
-
   if (ctx->preview_mode) {
-    /* Preview mode always uses the active panel's big file window as the
-     * left list pane. Avoid SwitchToBigFileWindow because its separator
-     * surgery assumes standard tree/file geometry and corrupts preview
-     * borders.
-     */
-    AppStateSetPanelFileWindowHandle(ctx, ctx->active, TRUE);
-    DisplayFileWindow(ctx, ctx->active, dir_entry);
-    if (ctx->ctx_preview_window)
-      wnoutrefresh(ctx->ctx_preview_window);
+    YtreeNovaPanel *panels[] = {ctx->left, ctx->right};
+    for (size_t index = 0; index < 2; ++index) {
+      YtreeNovaPanel *panel = panels[index];
+      if (!ctx->is_split_screen && panel != ctx->active)
+        continue;
+      const DirEntry *directory = panel == ctx->active ? dir_entry : GetPanelDirEntry(panel);
+      (void)AppStateSetPanelFileWindowHandle(ctx, panel, TRUE);
+      if (directory) {
+        if (panel == ctx->active)
+          DisplayFileWindow(ctx, panel, directory);
+        else {
+          /* Rebuild only the derived list after a shared-volume refresh. The
+           * inactive pane's stable selection and viewport remain authoritative. */
+          BuildFileEntryList(ctx, panel);
+          DisplayFiles(ctx, panel, directory, panel->start_file,
+                         panel->start_file + panel->file_cursor_pos, 0,
+                         panel->pan_big_file_window);
+        }
+      }
+      Preview_RenderPanel(ctx, panel);
+    }
   } else {
     if (ctx->is_split_screen && ctx->left && ctx->right && ctx->active) {
-      BOOL left_big_mode;
-      BOOL right_big_mode;
-      YtreeNovaPanel *inactive;
-
-      inactive = (ctx->active == ctx->left) ? ctx->right : ctx->left;
-
-      left_big_mode = (ctx->active == ctx->left)
-                          ? active_big_mode
-                          : IsPanelSavedBigFileMode(ctx->left);
-      right_big_mode = (ctx->active == ctx->right)
-                           ? active_big_mode
-                           : IsPanelSavedBigFileMode(ctx->right);
-
-      AppStateSetPanelFileWindowHandle(ctx, ctx->left, left_big_mode);
-      AppStateSetPanelFileWindowHandle(ctx, ctx->right, right_big_mode);
-      AppStateSetPanelFileWindowHandle(ctx, ctx->active, active_big_mode);
-
-      DrawSplitSeparatorRow(ctx, left_big_mode, right_big_mode);
-      /* Draw after the separator, which clears its full row. */
-      DisplayPanelStatistics(ctx, ctx->left);
-      DisplayPanelStatistics(ctx, ctx->right);
-      wnoutrefresh(ctx->ctx_border_window);
+      YtreeNovaPanel *inactive = ctx->active == ctx->left ? ctx->right : ctx->left;
 
       if (!active_big_mode && ctx->active->pan_dir_window) {
         BOOL tree_highlight = (AppStateResolveActivePanelFocus(ctx) == FOCUS_TREE);
@@ -2290,11 +2434,7 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
       DisplayFileWindow(ctx, ctx->active, dir_entry);
       RenderInactivePanel(ctx, inactive);
     } else {
-      if (active_big_mode) {
-        SwitchToBigFileWindow(ctx);
-        DisplayFileWindow(ctx, ctx->active, dir_entry);
-      } else {
-        SwitchToSmallFileWindow(ctx);
+      if (!active_big_mode) {
         if (ctx->active && ctx->active->pan_dir_window) {
           BOOL tree_highlight = (AppStateResolveActivePanelFocus(ctx) == FOCUS_TREE);
           DisplayTree(ctx, ctx->active->vol, ctx->active->pan_dir_window,
@@ -2303,15 +2443,13 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
                       tree_highlight);
           wnoutrefresh(ctx->active->pan_dir_window);
         }
-        DisplayFileWindow(ctx, ctx->active, dir_entry);
       }
+      DisplayFileWindow(ctx, ctx->active, dir_entry);
     }
   }
 
   /* 8. Update Footer Help and Refresh Menu Window LAST (z=2) */
-  if (ctx->preview_mode) {
-    DisplayPreviewHelp(ctx);
-  } else {
+  if (!ctx->preview_mode) {
     if (AppStateResolveActivePanelFocus(ctx) == FOCUS_TREE) {
       DisplayDirHelp(ctx, dir_entry);
     } else {
@@ -2321,7 +2459,7 @@ void RefreshView(ViewContext *ctx, DirEntry *dir_entry) {
       wnoutrefresh(ctx->ctx_menu_window);
   }
 
-  UI_Dialog_RefreshAll(ctx);
   ClockHandler(ctx, 0);
+  UI_Dialog_StageStack();
   doupdate();
 }

@@ -11,6 +11,7 @@
 #include "ytnova_appstate_render.h"
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
+#include "ytnova_git_ignore.h"
 #include "ytnova_panel_anchor.h"
 #include "ytnova_ui.h"
 
@@ -202,6 +203,7 @@ void FreeFileEntryList(YtreeNovaPanel *panel) {
 }
 
 void InvalidateVolumePanels(ViewContext *ctx, const struct Volume *vol) {
+  GitIgnoreInvalidate(vol->vol_stats.log_path);
   if (ctx->left && ctx->left->vol == vol)
     FreeFileEntryList(ctx->left);
   if (ctx->right && ctx->right->vol == vol)
@@ -221,9 +223,11 @@ void DisplayFileWindow(ViewContext *ctx, YtreeNovaPanel *panel,
 
   render_start = 0;
   render_cursor = 0;
-  if (dir_entry) {
-    render_start = dir_entry->start_file;
-    render_cursor = dir_entry->cursor_pos;
+  /* Tree summaries have no file-scroll authority. File panes project their
+   * own viewport rather than the shared directory's compatibility mirror. */
+  if (panel->saved_focus == FOCUS_FILE) {
+    render_start = panel->start_file;
+    render_cursor = panel->file_cursor_pos;
   }
   {
     int original_start = render_start;
@@ -238,12 +242,10 @@ void DisplayFileWindow(ViewContext *ctx, YtreeNovaPanel *panel,
     }
   }
 
-  (void)AppStateCommitPanelFileViewport(panel, render_start, render_cursor);
-
   highlight_idx = AppStateResolveRenderFileHighlight(panel->file_count,
                                                      render_start,
                                                      render_cursor);
-  if (AppStateResolveActivePanelFocus(ctx) != FOCUS_FILE)
+  if (panel->saved_focus != FOCUS_FILE)
     highlight_idx = -1;
 
   DisplayFiles(ctx, panel, dir_entry, render_start, highlight_idx, 0,
@@ -261,10 +263,18 @@ void BuildFileEntryList(ViewContext *ctx, YtreeNovaPanel *panel) {
     BuildDirEntryList(ctx, panel->vol, &panel->current_dir_entry);
   }
 
-  int idx = panel->disp_begin_pos + panel->cursor_pos;
-  if (idx >= panel->vol->total_dirs)
-    idx = panel->vol->total_dirs - 1;
-  dir_entry = panel->vol->dir_entry_list[idx].dir_entry;
+  dir_entry = NULL;
+  if (panel != ctx->active && panel->saved_focus == FOCUS_FILE) {
+    /* A sibling rebuild can reorder shared rows before this pane rebinds. */
+    dir_entry = ResolvePanelAnchorTarget(panel, panel->vol,
+                                         panel->file_selection_dir_path);
+  }
+  if (!dir_entry) {
+    int idx = panel->disp_begin_pos + panel->cursor_pos;
+    if (idx >= panel->vol->total_dirs)
+      idx = panel->vol->total_dirs - 1;
+    dir_entry = panel->vol->dir_entry_list[idx].dir_entry;
+  }
 
   const char *filespec = PanelFilespec(panel, panel->vol);
   /* Existing command handlers consume matching flags for the active panel.

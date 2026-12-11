@@ -10,6 +10,10 @@
 #include "ytnova_defs.h"
 #include <stdio.h>
 
+extern int RuntimeLaunchExecArgvChild(const char *working_directory,
+                                      char *const argv[], int stdin_fd,
+                                      int stdout_fd, int stderr_fd,
+                                      BOOL create_session);
 extern int RuntimeLaunchWait(pid_t child_pid, int *status_out);
 extern int RuntimeLaunchRunShell(const char *command_line,
                                  const char *working_directory, int stdin_fd,

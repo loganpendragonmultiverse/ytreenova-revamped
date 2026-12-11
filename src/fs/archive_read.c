@@ -6,7 +6,10 @@
  ***************************************************************************/
 
 #include "ytnova_fs.h"
+#include "ytnova_appstate_volume.h"
+#include <errno.h>
 #include <limits.h>
+#include <stdint.h>
 #include <stdarg.h>
 
 #define ARCHIVE_READ_BLOCK_SIZE 10240
@@ -47,8 +50,12 @@ unsigned int Archive_ProbeCapabilities(const char *archive_path) {
     return 0;
   }
 
+  int header_status = archive_read_next_header(reader, &entry);
+  if (header_status != ARCHIVE_OK && header_status != ARCHIVE_EOF) {
+    archive_read_free(reader);
+    return 0;
+  }
   capabilities = ARCHIVE_CAP_BROWSE | ARCHIVE_CAP_COPY_OUT;
-  (void)archive_read_next_header(reader, &entry);
   format_code = archive_format(reader);
   writer = archive_write_new();
   if (writer && format_code != 0 &&
@@ -257,14 +264,67 @@ static void ArchiveRecalculateSysStatsWithBoundary(ViewContext *ctx,
       (cb)(ARCHIVE_STATUS_WARNING, _msg, 0, 0, (user_data));                   \
   } while (0)
 
+static mode_t ArchiveEntryFileType(struct archive *archive,
+                                    struct archive_entry *entry) {
+  mode_t type = archive_entry_filetype(entry);
+
+  /* AR members are files even when headers carry only permission bits. */
+  if (type == 0 &&
+      (archive_format(archive) & ARCHIVE_FORMAT_BASE_MASK) == ARCHIVE_FORMAT_AR)
+    return AE_IFREG;
+  return type;
+}
+
+static int WriteArchiveRegularBlock(int fd, const void *buffer, size_t size,
+                                    la_int64_t offset, la_int64_t entry_size) {
+  const char *bytes = buffer;
+  off_t position = (off_t)offset;
+
+  if (offset < 0 || offset > entry_size ||
+      (uintmax_t)size > (uintmax_t)(entry_size - offset) ||
+      (la_int64_t)position != offset || lseek(fd, position, SEEK_SET) != position)
+    return -1;
+
+  while (size > 0) {
+    ssize_t count = write(fd, bytes, size);
+    if (count < 0 && errno == EINTR)
+      continue;
+    if (count <= 0)
+      return -1;
+    bytes += count;
+    size -= (size_t)count;
+  }
+  return 0;
+}
+
+static int FinishArchiveRegularFile(int fd, struct archive_entry *entry) {
+  la_int64_t archive_size = archive_entry_size(entry);
+  off_t file_size = (off_t)archive_size;
+  struct timespec times[2] = {
+      {archive_entry_atime(entry), archive_entry_atime_nsec(entry)},
+      {archive_entry_mtime(entry), archive_entry_mtime_nsec(entry)},
+  };
+
+  if (archive_size < 0 || (la_int64_t)file_size != archive_size ||
+      ftruncate(fd, file_size) != 0 ||
+      fchmod(fd, archive_entry_perm(entry) & (S_IRWXU | S_IRWXG | S_IRWXO)) != 0)
+    return -1;
+  if (!archive_entry_atime_is_set(entry))
+    times[0].tv_nsec = UTIME_OMIT;
+  if (!archive_entry_mtime_is_set(entry))
+    times[1].tv_nsec = UTIME_OMIT;
+  return futimens(fd, times);
+}
+
 /*
  * Uses libarchive to find a specific entry within an archive and write its
  * contents to the provided output file descriptor.
  * Returns 0 on success, -1 on failure.
  */
-int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
-                        int out_fd, ArchiveProgressCallback cb,
-                        void *user_data) {
+static int ExtractArchiveEntryToFd(const char *archive_path,
+                                   const char *entry_path, int out_fd,
+                                   ArchiveProgressCallback cb, void *user_data,
+                                   BOOL regular_only) {
   struct archive *a;
   struct archive_entry *entry;
   int r;
@@ -317,16 +377,21 @@ int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
     if (strcmp(canonical_entry_path, canonical_member_path) == 0) {
       la_int64_t entry_size = archive_entry_size(entry);
 
+      if (regular_only && (ArchiveEntryFileType(a, entry) != AE_IFREG ||
+                           archive_entry_hardlink(entry) || entry_size < 0))
+        break;
       found = 1;
       if (cb && cb(ARCHIVE_STATUS_TOTAL, NULL,
                    entry_size > 0 ? (long long)entry_size : 0, 1,
                    user_data) == ARCHIVE_CB_ABORT) {
         found = 0;
+        errno = ECANCELED;
         break;
       }
       if (cb && cb(ARCHIVE_STATUS_PROGRESS, NULL, 0, 1, user_data) ==
                     ARCHIVE_CB_ABORT) {
         found = 0;
+        errno = ECANCELED;
         break;
       }
       while ((r = archive_read_data_block(a, &buff, &size, &offset)) ==
@@ -335,15 +400,20 @@ int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
                      user_data) == ARCHIVE_CB_ABORT) {
           REPORT_ERROR(cb, user_data, "Operation Interrupted");
           found = 0;
+          errno = ECANCELED;
           break;
         }
-        if (write(out_fd, buff, size) != (ssize_t)size) {
+        if (regular_only
+                ? WriteArchiveRegularBlock(out_fd, buff, size, offset, entry_size) != 0
+                : write(out_fd, buff, size) != (ssize_t)size) {
           found = 0; /* Write error */
           break;
         }
       }
       if (r != ARCHIVE_EOF && r != ARCHIVE_OK && found)
         found = 0; /* Read error or interrupt */
+      if (found && regular_only && FinishArchiveRegularFile(out_fd, entry) != 0)
+        found = 0;
       break;       /* Stop searching */
     }
 
@@ -354,13 +424,30 @@ int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
               ARCHIVE_CB_ABORT) {
         REPORT_ERROR(cb, user_data, "Operation Interrupted");
         found = 0;
+        errno = ECANCELED;
         break;
       }
     }
   }
 
+  int saved_errno = errno;
   archive_read_free(a);
+  errno = saved_errno;
   return (found) ? 0 : -1;
+}
+
+int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
+                        int out_fd, ArchiveProgressCallback cb,
+                        void *user_data) {
+  return ExtractArchiveEntryToFd(archive_path, entry_path, out_fd, cb, user_data,
+                                 FALSE);
+}
+
+int ExtractArchiveRegularFile(const char *archive_path, const char *entry_path,
+                              int out_fd, ArchiveProgressCallback cb,
+                              void *user_data) {
+  return ExtractArchiveEntryToFd(archive_path, entry_path, out_fd, cb, user_data,
+                                 TRUE);
 }
 
 int ExtractArchiveNode(const char *archive_path, const char *entry_path,
@@ -443,7 +530,7 @@ int ExtractArchiveNode(const char *archive_path, const char *entry_path,
         found = 0;
         break;
       }
-      mode_t type = archive_entry_filetype(entry);
+      mode_t type = ArchiveEntryFileType(a, entry);
 
       if (type == AE_IFLNK) {
         const char *target = archive_entry_symlink(entry);
@@ -607,12 +694,12 @@ int ExtractArchiveTree(const char *archive_path, const char *tree_path,
         ArchiveEnsureParentDirectories(output_path) != 0)
       goto failed;
     found = 1;
-    if (archive_entry_filetype(entry) == AE_IFDIR) {
+    if (ArchiveEntryFileType(archive, entry) == AE_IFDIR) {
       if (mkdir(output_path, ARCHIVE_EXTRACT_DIR_MODE) != 0 && errno != EEXIST)
         goto failed;
       continue;
     }
-    if (archive_entry_filetype(entry) != AE_IFREG)
+    if (ArchiveEntryFileType(archive, entry) != AE_IFREG)
       goto failed;
     fd = open(output_path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
     if (fd < 0)
@@ -635,6 +722,11 @@ failed:
 
 #else
 /* Dummy implementations if libarchive is not available */
+int ExtractArchiveRegularFile(const char *archive_path, const char *entry_path,
+                              int out_fd, ArchiveProgressCallback cb,
+                              void *user_data) {
+  return -1;
+}
 int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
                         int out_fd, ArchiveProgressCallback cb,
                         void *user_data) {
@@ -868,6 +960,136 @@ static FileEntry *FindArchiveFileEntry(DirEntry *tree,
   return file_entry;
 }
 
+static BOOL ArchiveReplacementBytes(long long current, long long old_size,
+                                     long long new_size, long long *result) {
+  if (old_size < 0 || new_size < 0 || current < old_size ||
+      current - old_size > LLONG_MAX - new_size)
+    return FALSE;
+  *result = current - old_size + new_size;
+  return TRUE;
+}
+
+static int ArchiveReplaceCachedFile(FileEntry *entry, const struct stat *info,
+                                     Statistic *stats) {
+  DirEntry *directory = entry->dir_entry;
+  long long total_bytes;
+  long long matching_bytes = directory->matching_bytes;
+  long long tagged_bytes = directory->tagged_bytes;
+  long long disk_total;
+  long long disk_matching = stats->disk_matching_bytes;
+  long long disk_tagged = stats->disk_tagged_bytes;
+  long long old_size = entry->stat_struct.st_size;
+  long long new_size = info->st_size;
+
+  if (!ArchiveReplacementBytes(directory->total_bytes, old_size, new_size,
+                                &total_bytes) ||
+      !ArchiveReplacementBytes(stats->disk_total_bytes, old_size, new_size,
+                                &disk_total))
+    return -1;
+  if (entry->matching &&
+      (!ArchiveReplacementBytes(matching_bytes, old_size, new_size,
+                                 &matching_bytes) ||
+       !ArchiveReplacementBytes(disk_matching, old_size, new_size,
+                                 &disk_matching)))
+    return -1;
+  if (entry->tagged &&
+      (!ArchiveReplacementBytes(tagged_bytes, old_size, new_size,
+                                 &tagged_bytes) ||
+       !ArchiveReplacementBytes(disk_tagged, old_size, new_size, &disk_tagged)))
+    return -1;
+  if (!AppStateCommitDirEntryTotalPayload(directory, directory->total_files,
+                                          total_bytes) ||
+      !AppStateCommitDirEntryMatchingPayload(directory,
+                                             directory->matching_files,
+                                             matching_bytes) ||
+      !AppStateCommitDirEntryTaggedPayload(directory, directory->tagged_files,
+                                           tagged_bytes))
+    return -1;
+
+  /* The logical name is unchanged; regular metadata needs no extra storage. */
+  entry->stat_struct = *info;
+  entry->archive_packed_size = 0;
+  entry->archive_packed_size_known = FALSE;
+  stats->disk_total_bytes = disk_total;
+  stats->disk_matching_bytes = disk_matching;
+  stats->disk_tagged_bytes = disk_tagged;
+  return 0;
+}
+
+static BOOL ArchiveCanInsertCachedFile(DirEntry *tree, char *path,
+                                        const struct stat *info,
+                                        const Statistic *stats) {
+  char directory_path[PATH_LENGTH + 1];
+  char name[PATH_LENGTH + 1];
+  DirEntry *directory = tree;
+  DirEntry *child;
+  char *component;
+  char *saveptr;
+  unsigned int missing = 0;
+
+  if (stats->disk_total_files < 0 || stats->disk_total_files == LLONG_MAX ||
+      stats->disk_total_bytes < 0 ||
+      stats->disk_total_bytes > LLONG_MAX - info->st_size ||
+      stats->archive_member_count == UINT_MAX)
+    return FALSE;
+  Fnsplit(path, directory_path, name);
+  for (component = strtok_r(directory_path, FILE_SEPARATOR_STRING, &saveptr);
+       component;
+       component = strtok_r(NULL, FILE_SEPARATOR_STRING, &saveptr)) {
+    if (directory) {
+      for (child = directory->sub_tree; child; child = child->next) {
+        if (strcmp(child->name, component) == 0)
+          break;
+      }
+      directory = child;
+    }
+    if (!directory)
+      missing++;
+  }
+  if (missing > UINT_MAX - stats->disk_total_directories)
+    return FALSE;
+  if (directory &&
+      (directory->total_files == UINT_MAX || directory->total_bytes < 0 ||
+       directory->total_bytes > LLONG_MAX - info->st_size))
+    return FALSE;
+  return TRUE;
+}
+
+int ArchiveUpsertFileEntry(ViewContext *ctx, DirEntry *tree, const char *path,
+                           const struct stat *info, Statistic *stats) {
+  char canonical[PATH_LENGTH + 1];
+  FileEntry *entry;
+  DirEntry *directory;
+
+  if (!tree || !info || !stats || stats->log_mode != ARCHIVE_MODE ||
+      tree != stats->tree || !S_ISREG(info->st_mode) || info->st_size < 0 ||
+      Archive_ValidateInternalPath(path, canonical, sizeof(canonical)) != 0)
+    return -1;
+  entry = FindArchiveFileEntry(tree, canonical);
+  if (entry)
+    return ArchiveReplaceCachedFile(entry, info, stats);
+
+  if (!ArchiveCanInsertCachedFile(tree, canonical, info, stats) ||
+      InsertArchiveFileEntry(ctx, tree, canonical, info, stats) != 0)
+    return -1;
+  entry = FindArchiveFileEntry(tree, canonical);
+  if (!entry)
+    return -1;
+  directory = entry->dir_entry;
+  entry->matching = FsMatchFilter(entry, stats);
+  if (entry->matching) {
+    if (!AppStateCommitDirEntryMatchingPayload(
+            directory, directory->matching_files + 1,
+            directory->matching_bytes + info->st_size))
+      return -1;
+    stats->disk_matching_files++;
+    stats->disk_matching_bytes += info->st_size;
+  }
+  if (stats->archive_member_count < UINT_MAX)
+    stats->archive_member_count++;
+  return 0;
+}
+
 static BOOL ArchiveReadCurrentPackedSize(struct archive *reader,
                                          long long *packed_size,
                                          ViewContext *ctx,
@@ -948,7 +1170,7 @@ int TryInsertArchiveDirEntry(ViewContext *ctx, DirEntry *tree, const char *dir,
 /*
  * Copy stat data from libarchive's const struct to our mutable one.
  */
-static void copy_stat_from_entry(struct stat *dest,
+static void copy_stat_from_entry(struct stat *dest, struct archive *archive,
                                  struct archive_entry *entry) {
   const struct stat *st;
 
@@ -972,12 +1194,8 @@ static void copy_stat_from_entry(struct stat *dest,
     dest->st_nlink = archive_entry_nlink(entry);
   }
 
-  /*
-   * Strictly enforce file type bits based on libarchive's explicit filetype.
-   * This prevents regular files from being misidentified as directories if
-   * the archive header's mode bits are ambiguous or non-standard.
-   */
-  switch (archive_entry_filetype(entry)) {
+  /* Normalize type bits without changing the stored permissions. */
+  switch (ArchiveEntryFileType(archive, entry)) {
   case AE_IFREG:
     dest->st_mode = (dest->st_mode & ~S_IFMT) | S_IFREG;
     break;
@@ -1054,7 +1272,7 @@ int ReadTreeFromArchive(ViewContext *ctx, DirEntry **dir_entry_ptr,
     }
     clean_path = canonical_path;
 
-    copy_stat_from_entry(&stat_buf, entry);
+    copy_stat_from_entry(&stat_buf, a, entry);
 
     if (S_ISDIR(stat_buf.st_mode)) {
       /* Safer string copy */

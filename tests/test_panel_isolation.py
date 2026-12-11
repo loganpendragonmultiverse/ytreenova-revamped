@@ -3,6 +3,7 @@ import shlex
 import tarfile
 import time
 import re
+import uuid
 from pathlib import Path
 from helpers_files import wait_for_file as _wait_for_file
 from helpers_stats import detect_stats_split_x as _detect_stats_split_x
@@ -16,6 +17,7 @@ from helpers_ui import (
     drive_action_until,
     tree_panel_selected_label as _tree_panel_selected_label,
     tree_row_visible as _tree_row_visible,
+    tree_row_scan_complete as _tree_row_scan_complete,
 )
 from tui_harness import YtreeNovaTUI
 from ytnova_keys import Keys
@@ -543,7 +545,7 @@ def _assert_collapse_action_clears_panel_local_tags(tmp_path, ytnova_binary, key
 
         tui.send_keystroke(Keys.ESC, wait=0.3)
 
-        tui.send_keystroke(key, wait=0.4)
+        tui.send_keystroke(key + ("-" if key == "-" else ""), wait=0.4)
         tui.send_keystroke(Keys.RIGHT, wait=0.4)
         tui.send_keystroke(Keys.ENTER, wait=0.5)
 
@@ -1695,32 +1697,33 @@ def test_smallwindowskip_release_active_volume_switch_keeps_stats_anchor_safe(
         tui.quit()
 
 
-def test_enter_repo_src_preserves_tree_viewport_anchor(ytnova_binary):
-    repo_root = Path(__file__).resolve().parents[1]
+def _viewport_repository(tmp_path):
+    home = tmp_path / "viewport-home"
+    repo_root = home / "project"
+    repo_root.mkdir(parents=True)
+    (home / "a_before").mkdir()
+    (home / "z_after").mkdir()
+    (repo_root / "README.md").write_text("viewport fixture\n", encoding="utf-8")
+    for index in range(30):
+        (repo_root / f"branch_{index:02d}").mkdir()
+    for name in ("cmd", "core", "fs", "ui", "util"):
+        (repo_root / "src" / name).mkdir(parents=True)
+    (repo_root / "src" / "cmd" / "fixture.c").write_text("fixture\n", encoding="utf-8")
+    return repo_root
+
+
+def test_enter_repo_src_preserves_tree_viewport_anchor(ytnova_binary, tmp_path):
+    repo_root = _viewport_repository(tmp_path)
     home = repo_root.parent
 
     tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(home))
 
-    def move_to_stats_dir(marker, *, max_steps=120):
-        marker_token = f" {marker} "
-        lines = tui.get_screen_dump()
-        if _stats_current_dir_contains(lines, marker_token):
-            return lines
-        for _ in range(max_steps):
-            lines = tui.send_and_wait_for_screen_change(Keys.DOWN, timeout=0.4)
-            if not lines:
-                lines = tui.get_screen_dump()
-            if _stats_current_dir_contains(lines, marker_token):
-                return lines
-        pytest.fail(
-            f"Failed to move selection to stats marker '{marker}'.\n{_screen_text(tui)}"
-        )
-
     try:
-        move_to_stats_dir(repo_root.name)
+        _select_tree_stats_marker(tui, f" {repo_root.name} ", keys=(Keys.DOWN,))
         tui.send_and_wait_for_screen_change(Keys.RIGHT, timeout=1.5)
 
-        before_lines = move_to_stats_dir("src")
+        _select_tree_stats_marker(tui, " src ", keys=(Keys.DOWN,))
+        before_lines = tui.get_screen_dump()
         before_screen = "\n".join(before_lines)
         before_first_row = _first_tree_row_segment(
             before_lines, _detect_stats_split_x(before_lines)
@@ -1731,7 +1734,9 @@ def test_enter_repo_src_preserves_tree_viewport_anchor(ytnova_binary):
             Keys.ENTER,
             lambda current_lines: current_lines
             if _stats_current_dir_contains(current_lines, "src")
-            and "hex invert j compare" not in _footer_text_from_lines(current_lines)
+            and _tree_row_scan_complete(
+                current_lines, "src", split_col=_detect_stats_split_x(current_lines)
+            )
             else False,
             timeout=2.0,
         )
@@ -1756,8 +1761,8 @@ def test_enter_repo_src_preserves_tree_viewport_anchor(ytnova_binary):
         tui.quit()
 
 
-def test_enter_repo_src_cmd_preserves_tree_viewport_anchor(ytnova_binary):
-    repo_root = Path(__file__).resolve().parents[1]
+def test_enter_repo_src_cmd_preserves_tree_viewport_anchor(ytnova_binary, tmp_path):
+    repo_root = _viewport_repository(tmp_path)
 
     tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(repo_root))
     assert tui.wait_for_text(repo_root.name, timeout=2.0), _screen_text(tui)
@@ -1771,7 +1776,6 @@ def test_enter_repo_src_cmd_preserves_tree_viewport_anchor(ytnova_binary):
             keys=(Keys.DOWN,),
         )
 
-
     try:
         move_to_stats_dir("src")
         before_src_lines = tui.get_screen_dump()
@@ -1781,10 +1785,16 @@ def test_enter_repo_src_cmd_preserves_tree_viewport_anchor(ytnova_binary):
         )
         assert before_src_selected_label == "src", before_src_screen
 
-        tui.send_keystroke(Keys.ENTER, wait=0.6)
-        _assert_dir_mode_footer(tui, "Expected tree mode after entering src subtree.")
-
-        after_src_lines = tui.get_screen_dump()
+        after_src_lines = tui.send_and_wait_for_condition(
+            Keys.ENTER,
+            lambda snapshot: snapshot
+            if _stats_current_dir_contains(snapshot, "src")
+            and _tree_row_scan_complete(
+                snapshot, "src", split_col=_detect_stats_split_x(snapshot)
+            ) else False,
+            timeout=2.0,
+        )
+        assert after_src_lines, _screen_text(tui)
         after_src_screen = "\n".join(after_src_lines)
         assert _stats_current_dir_contains(after_src_lines, "src"), (
             "ENTER moved selection away from src unexpectedly.\n"
@@ -1802,20 +1812,35 @@ def test_enter_repo_src_cmd_preserves_tree_viewport_anchor(ytnova_binary):
         )
 
         move_to_stats_dir("cmd")
-        before_cmd_lines = tui.get_screen_dump()
+        before_cmd_lines = tui.send_and_wait_for_condition(
+            Keys.RIGHT,
+            lambda snapshot: snapshot
+            if _stats_current_dir_contains(snapshot, "cmd")
+            and "fixture.c" in "\n".join(snapshot) else False,
+            timeout=2.0,
+        )
+        assert before_cmd_lines, _screen_text(tui)
         before_cmd_screen = "\n".join(before_cmd_lines)
         before_cmd_selected_label = _tree_panel_selected_label(
             before_cmd_lines, _detect_stats_split_x(before_cmd_lines)
         )
         assert before_cmd_selected_label == "cmd", before_cmd_screen
 
-        tui.send_keystroke(Keys.ENTER, wait=0.6)
-        tui.send_keystroke(Keys.ESC, wait=0.4)
-        _assert_dir_mode_footer(
-            tui, "Expected tree mode after returning from src/cmd file view."
+        file_lines = tui.send_and_wait_for_condition(
+            Keys.ENTER,
+            lambda snapshot: snapshot
+            if "CURRENT FILE" in "\n".join(snapshot)
+            and "fixture.c" in "\n".join(snapshot) else False,
+            timeout=2.0,
         )
-
-        after_cmd_lines = tui.get_screen_dump()
+        assert file_lines, _screen_text(tui)
+        after_cmd_lines = tui.send_and_wait_for_condition(
+            Keys.ESC,
+            lambda snapshot: snapshot
+            if _stats_current_dir_contains(snapshot, "cmd") else False,
+            timeout=2.0,
+        )
+        assert after_cmd_lines, _screen_text(tui)
         after_cmd_screen = "\n".join(after_cmd_lines)
         assert _stats_current_dir_contains(after_cmd_lines, "cmd"), (
             "Returning from cmd file view moved selection unexpectedly.\n"
@@ -1859,7 +1884,6 @@ def test_split_tab_end_home_preserves_left_tree_viewport(tmp_path, ytnova_binary
             timeout=timeout,
             keys=(Keys.DOWN,),
         )
-
 
     try:
         move_to_stats_dir("src")
@@ -2702,69 +2726,6 @@ def test_dialog_screen_wiping(dual_panel_sandbox, ytnova_binary):
     # If the screen was wiped, the horizontal line above the menu will be missing.
     assert "qqq" in screen, "Separator lines were wiped from the background!"
 
-def test_split_same_volume_filespec_is_panel_local(tmp_path, ytnova_binary):
-    original = tmp_path / "original-volume"
-    original.mkdir()
-    (original / "report.txt").touch()
-    (original / "report.csv").touch()
-    other = tmp_path / "other-volume"
-    other.mkdir()
-    (other / "alternate.csv").touch()
-    (other / "alternate.log").touch()
-    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(original))
-    try:
-        assert tui.wait_for_content("report.csv", timeout=2.0), _screen_text(tui)
-        _send_and_wait_for_transition(tui, Keys.F8)
-        assert tui.send_and_wait_for_condition(
-            Keys.FILTER + Keys.CTRL_U + "*.txt" + Keys.ENTER,
-            lambda lines: "<*.txt>" in "\n".join(lines)
-            and "\n".join(lines).count("report.csv") == 1,
-            timeout=2.0,
-        ), _screen_text(tui)
-        _send_and_wait_for_transition(tui, Keys.TAB)
-        assert tui.send_and_wait_for_condition(
-            Keys.FILTER,
-            lambda lines: any(
-                "FILTER:" in line and "*" in line and "*.txt" not in line
-                for line in lines
-            ),
-            timeout=2.0,
-        ), _screen_text(tui)
-        assert tui.send_and_wait_for_condition(
-            Keys.CTRL_U + "*.csv" + Keys.ENTER,
-            lambda lines: all(label in "\n".join(lines) for label in ("<*.txt>", "<*.csv>"))
-            and "\n".join(lines).count("report.txt") == 1
-            and "\n".join(lines).count("report.csv") == 1,
-            timeout=2.0,
-        ), _screen_text(tui)
-        _send_and_wait_for_transition(tui, Keys.TAB)
-        assert tui.send_and_wait_for_condition(
-            Keys.FILTER,
-            lambda lines: any("FILTER:" in line and "*.txt" in line for line in lines),
-            timeout=2.0,
-        ), _screen_text(tui)
-        _send_and_wait_for_transition(tui, Keys.ESC)
-        _send_and_wait_for_transition(tui, Keys.TAB)
-        _log_path_and_wait_for_fixture(tui, other, "alternate.csv")
-        assert tui.send_and_wait_for_condition(
-            Keys.FILTER + Keys.CTRL_U + "*.log" + Keys.ENTER,
-            lambda lines: "<*.log>" in "\n".join(lines),
-            timeout=2.0,
-        ), _screen_text(tui)
-        assert tui.send_and_wait_for_condition(
-            "<", lambda lines: lines and "original-volume" in lines[0],
-            timeout=2.0,
-        ), _screen_text(tui)
-        assert tui.send_and_wait_for_condition(
-            Keys.FILTER,
-            lambda lines: any("FILTER:" in line and "*.csv" in line for line in lines),
-            timeout=2.0,
-        ), _screen_text(tui)
-        _send_and_wait_for_transition(tui, Keys.ESC)
-    finally:
-        tui.quit()
-
-
 def test_negative_filter_logic(dual_panel_sandbox, ytnova_binary):
     """inactive-selection stability regression: Negative filter (-*.o) hides everything instead of just .o files."""
     # Create a mixed directory
@@ -3210,7 +3171,7 @@ def test_bug_f_eight_dotfiles_toggle_keeps_inactive_selection_identity(
 
 
 def test_bug_f_eight_dotfiles_toggle_is_panel_local_visibility(
-    tmp_path, ytnova_binary
+    tmp_path, ytnova_binary, frame_tracer
 ):
     """
     Regression:
@@ -3240,43 +3201,75 @@ def test_bug_f_eight_dotfiles_toggle_is_panel_local_visibility(
     def _select_dir_by_marker(tui, marker):
         return _select_tree_dir_by_marker(tui, marker)
 
-    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    tui = YtreeNovaTUI(
+        executable=ytnova_binary, cwd=str(root),
+        env_extra={"LD_PRELOAD": str(frame_tracer)}, frame_token=uuid.uuid4().hex,
+    )
     assert tui.wait_for_content("active_dir", timeout=2.0), _screen_text(tui)
+
+    def committed_action(key, predicate):
+        tui.get_screen_dump()
+        tui.clear_committed_frames()
+        lines = tui.send_and_wait_for_condition(
+            key, lambda _snapshot: tui.committed_frames[-1]
+            if tui.committed_frames and predicate(tui.committed_frames[-1]) else False,
+            timeout=2.0,
+        )
+        assert lines, _screen_text(tui)
+        return lines
+
+    def switch_surface(key, surface):
+        return committed_action(key, lambda lines:
+            _footer_text_from_lines(lines).startswith(surface + " "))
+
+    def toggle_hidden(expected_visible):
+        return committed_action("`", lambda lines:
+            _footer_text_from_lines(lines).startswith("dir ")
+            and _tree_row_visible(lines, "active_dir")
+            and _tree_row_visible(lines, ".split_hidden_dir") == expected_visible
+            and (expected_visible or "visible_child" not in "\n".join(lines)))
+
+    def assert_tree_surface(message):
+        assert tui.wait_for_condition(
+            lambda snapshot: _footer_text_from_lines(snapshot).startswith("dir "),
+            timeout=2.0,
+        ), message + "\n" + _screen_text(tui)
+
     try:
         _select_dir_by_marker(tui, "active_dir")
         tui.send_keystroke(Keys.F8, wait=0.4)
 
         tui.send_keystroke(Keys.TAB, wait=0.4)
         if "hex invert j compare" in _footer_text(tui):
-            tui.send_keystroke(Keys.ESC, wait=0.3)
-        _assert_dir_mode_footer(tui, "Expected right panel tree mode after split.")
+            switch_surface(Keys.ESC, "dir")
+        assert_tree_surface("Expected right panel tree mode after split.")
         _select_dir_by_marker(tui, "zzz_tail")
 
         tui.send_keystroke(Keys.TAB, wait=0.4)
-        _assert_dir_mode_footer(
-            tui, "Expected left panel tree mode before active toggle."
+        assert_tree_surface(
+            "Expected left panel tree mode before active toggle."
         )
 
-        tui.send_keystroke(Keys.ENTER, wait=0.4)
+        switch_surface(Keys.ENTER, "file")
         baseline_screen = _screen_text(tui)
         assert "active_visible.txt" in baseline_screen, baseline_screen
         assert ".active_hidden.txt" not in baseline_screen, baseline_screen
 
-        tui.send_keystroke(Keys.ESC, wait=0.3)
-        _assert_dir_mode_footer(
-            tui, "Expected left panel tree mode before split tree assertion."
+        switch_surface(Keys.ESC, "dir")
+        assert_tree_surface(
+            "Expected left panel tree mode before split tree assertion."
         )
         left_tree_screen = _screen_text(tui)
         assert ".split_hidden_dir" not in left_tree_screen, left_tree_screen
         assert "visible_child" not in left_tree_screen, left_tree_screen
 
-        tui.send_keystroke("`", wait=0.5)
-        tui.send_keystroke(Keys.ENTER, wait=0.4)
+        toggle_hidden(True)
+        switch_surface(Keys.ENTER, "file")
         toggled_screen = _screen_text(tui)
         assert ".active_hidden.txt" in toggled_screen, toggled_screen
-        tui.send_keystroke(Keys.ESC, wait=0.3)
-        _assert_dir_mode_footer(
-            tui, "Expected left panel tree mode after active toggle."
+        switch_surface(Keys.ESC, "dir")
+        assert_tree_surface(
+            "Expected left panel tree mode after active toggle."
         )
         left_tree_toggled = _screen_text(tui)
         assert ".split_hidden_dir" in left_tree_toggled, left_tree_toggled
@@ -3288,7 +3281,7 @@ def test_bug_f_eight_dotfiles_toggle_is_panel_local_visibility(
         assert "visible_child" in left_tree_expanded, left_tree_expanded
 
         tui.send_keystroke(Keys.TAB, wait=0.4)
-        _assert_dir_mode_footer(tui, "Expected right panel tree mode after Tab.")
+        assert_tree_surface("Expected right panel tree mode after Tab.")
         left_seg, right_seg, screen = _split_segments_for_file(
             tui, ".split_hidden_dir"
         )
@@ -3297,19 +3290,19 @@ def test_bug_f_eight_dotfiles_toggle_is_panel_local_visibility(
         assert "visible_child" not in right_seg, screen
 
         tui.send_keystroke(Keys.TAB, wait=0.4)
-        _assert_dir_mode_footer(
-            tui, "Expected left panel tree mode before hiding expanded subtree."
+        assert_tree_surface(
+            "Expected left panel tree mode before hiding expanded subtree."
         )
-        tui.send_keystroke("`", wait=0.5)
+        toggle_hidden(False)
         hidden_again_screen = _screen_text(tui)
         assert ".split_hidden_dir" not in hidden_again_screen, hidden_again_screen
         assert "visible_child" not in hidden_again_screen, hidden_again_screen
 
         tui.send_keystroke(Keys.TAB, wait=0.4)
-        _assert_dir_mode_footer(
-            tui, "Expected right panel tree mode after second Tab."
+        assert_tree_surface(
+            "Expected right panel tree mode after second Tab."
         )
-        tui.send_keystroke(Keys.ENTER, wait=0.4)
+        switch_surface(Keys.ENTER, "file")
         right_screen = _screen_text(tui)
         assert "tail_visible.txt" in right_screen, right_screen
         assert ".tail_hidden.txt" not in right_screen, right_screen
@@ -4362,18 +4355,73 @@ def test_log_current_volume_from_file_view_keeps_file_anchor_safe(tmp_path, ytno
         tui.send_keystroke(Keys.ENTER, wait=0.4)
         tui.send_keystroke(Keys.DOWN, wait=0.2)
 
-        relog_marker = root / "relog_completed.txt"
+        relog_marker = alpha / "relog_completed.txt"
         relog_marker.write_text("complete\n", encoding="utf-8")
         _log_path_and_wait_for_fixture(tui, root, relog_marker.name)
 
-        _assert_dir_mode_footer(
-            tui,
-            "Reloading the current volume from file view should return safely to dir mode.",
-        )
+        assert tui.send_and_wait_for_condition(
+            "c", lambda lines: "COPY: alpha_1.txt" in "\n".join(lines)
+        ), _screen_text(tui)
+        tui.send_keystroke(Keys.ESC)
+    finally:
+        tui.quit()
 
-        tui.send_keystroke(Keys.DOWN, wait=0.2)
-        tui.send_keystroke(Keys.ENTER, wait=0.5)
-        assert _find_line_with_text(tui, "alpha_0.txt") is not None, _screen_text(tui)
+
+def test_relog_current_volume_preserves_file_selection_focus_and_tags(
+    tmp_path, ytnova_binary
+):
+    root = tmp_path / "relog-identity"
+    alpha = root / "alpha"
+    alpha.mkdir(parents=True)
+    for name in ("alpha_0.txt", "alpha_1.txt", "alpha_2.txt"):
+        (alpha / name).write_text(name + "\n", encoding="utf-8")
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    try:
+        _select_tree_stats_marker(tui, " alpha ", keys=(Keys.DOWN,))
+        assert tui.send_and_wait_for_condition(
+            Keys.RIGHT,
+            lambda lines: lines if "alpha_0.txt" in "\n".join(lines) else False,
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.ENTER,
+            lambda lines: lines if "CURRENT FILE" in "\n".join(lines) else False,
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            "t",
+            lambda lines: lines
+            if any("alpha_0.txt" in line and _line_marks_file_as_tagged(
+                line, "alpha_0.txt"
+            ) for line in lines) else False,
+        ), _screen_text(tui)
+        selected = tui.send_and_wait_for_condition(
+            "c", lambda lines: lines
+            if "COPY: alpha_1.txt" in "\n".join(lines) else False,
+        )
+        assert selected, _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.ESC, lambda lines: lines
+            if "CURRENT FILE" in "\n".join(lines)
+            and "COPY:" not in "\n".join(lines) else False,
+        ), _screen_text(tui)
+        (alpha / "alpha_new.txt").write_text("new\n", encoding="utf-8")
+        assert tui.send_and_wait_for_condition(
+            Keys.LOG, lambda lines: lines
+            if "Log Path:" in "\n".join(lines) else False,
+        ), _screen_text(tui)
+        restored = tui.send_and_wait_for_condition(
+            Keys.CTRL_U + str(root) + Keys.ENTER,
+            lambda lines: lines
+            if "alpha_new.txt" in "\n".join(lines)
+            and "CURRENT FILE" in "\n".join(lines) else False,
+            timeout=3.0,
+        )
+        assert restored, "Relog lost the original file context.\n" + _screen_text(tui)
+        tagged = _find_line_with_text(tui, "alpha_0.txt")
+        assert tagged and _line_marks_file_as_tagged(tagged, "alpha_0.txt")
+        assert tui.send_and_wait_for_condition(
+            "c", lambda lines: lines
+            if "COPY: alpha_1.txt" in "\n".join(lines) else False,
+        ), _screen_text(tui)
     finally:
         tui.quit()
 
@@ -4585,5 +4633,72 @@ def test_f8_release_inactive_disk_volume_while_active_archive_keeps_split_stable
             f"{screen}"
         )
         _assert_split_column_continuous(lines, "archive active + inactive release")
+    finally:
+        tui.quit()
+
+
+def test_split_same_volume_filespec_is_panel_local(tmp_path, ytnova_binary):
+    original = tmp_path / "original-volume"
+    original.mkdir()
+    report_text = original / "report.txt"
+    report_csv = original / "report.csv"
+    report_text.touch()
+    report_csv.touch()
+    text_filter = "*" + report_text.suffix
+    csv_filter = "*" + report_csv.suffix
+    other = tmp_path / "other-volume"
+    other.mkdir()
+    (other / "alternate.csv").touch()
+    (other / "alternate.log").touch()
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(original))
+    try:
+        assert tui.wait_for_content(report_csv.name, timeout=2.0), _screen_text(tui)
+        _send_and_wait_for_transition(tui, Keys.F8)
+        assert tui.send_and_wait_for_condition(
+            Keys.FILTER + Keys.CTRL_U + text_filter + Keys.ENTER,
+            lambda lines: f"<{text_filter}>" in "\n".join(lines)
+            and "\n".join(lines).count(report_csv.name) == 1,
+            timeout=2.0,
+        ), _screen_text(tui)
+        _send_and_wait_for_transition(tui, Keys.TAB)
+        assert tui.send_and_wait_for_condition(
+            Keys.FILTER,
+            lambda lines: any(
+                "FILTER:" in line and "*" in line and text_filter not in line
+                for line in lines
+            ),
+            timeout=2.0,
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.CTRL_U + csv_filter + Keys.ENTER,
+            lambda lines: all(label in "\n".join(lines) for label in (f"<{text_filter}>", f"<{csv_filter}>"))
+            and "\n".join(lines).count(report_text.name) == 1
+            and "\n".join(lines).count(report_csv.name) == 1,
+            timeout=2.0,
+        ), _screen_text(tui)
+        _send_and_wait_for_transition(tui, Keys.TAB)
+        assert tui.send_and_wait_for_condition(
+            Keys.FILTER,
+            lambda lines: any("FILTER:" in line and text_filter in line for line in lines),
+            timeout=2.0,
+        ), _screen_text(tui)
+        _send_and_wait_for_transition(tui, Keys.ESC)
+        _send_and_wait_for_transition(tui, Keys.TAB)
+        _log_path_and_wait_for_fixture(tui, other, "alternate.csv")
+        assert tui.send_and_wait_for_condition(
+            Keys.FILTER + Keys.CTRL_U + "*.log" + Keys.ENTER,
+            lambda lines: "<*.log>" in "\n".join(lines),
+            timeout=2.0,
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            "<", lambda lines: lines and _active_volume_name_from_lines(lines, original.name) == original.name,
+            timeout=2.0,
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.FILTER,
+            lambda lines: any("FILTER:" in line and csv_filter in line for line in lines),
+            timeout=2.0,
+        ), _screen_text(tui)
+        _send_and_wait_for_transition(tui, Keys.ESC)
     finally:
         tui.quit()

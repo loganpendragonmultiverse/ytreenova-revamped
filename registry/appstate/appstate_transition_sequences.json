@@ -484,6 +484,50 @@
             "outcome": "Fail closed to the nearest valid durable identity or preserve the prior valid selection without using stale rows.",
             "allowed_mutation_scope": "Only the registered fallback/no-op result may run; unrelated owner fields remain unchanged."
           }
+        },
+        {
+          "ordinal": 3,
+          "step_id": "explicit-log-request",
+          "transition_id": "transition.refresh-rebuild.explicit-log",
+          "stimulus": {
+            "action_id": "ACTION_LOG"
+          },
+          "action_coverage_refs": [
+            "ACTION_LOG"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.render-projection-read-only",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.transition-before-after-snapshot",
+            "harness.generation-mismatch-check",
+            "harness.declared-write-set-diff",
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Validate panel generation before and after the step; advance only when the transition declares panel-local writes."
+            },
+            {
+              "domain_id": "identity.directory.stable-key",
+              "expectation": "Directory identity remains durable across rebuild/rebind."
+            },
+            {
+              "domain_id": "identity.file.stable-key",
+              "expectation": "File identity remains durable across payload or view-shape changes."
+            },
+            {
+              "domain_id": "generation.volume.shared-authority",
+              "expectation": "Volume generation advances only for declared shared-volume mutations."
+            }
+          ]
         }
       ]
     },
@@ -641,8 +685,108 @@
       "steps": [
         {
           "ordinal": 1,
-          "step_id": "list-jump-visible-target",
+          "step_id": "select-visible-search-context",
           "transition_id": "transition.keybinding.navigate-tree",
+          "stimulus": {
+            "action_id": "ACTION_MOVE_DOWN"
+          },
+          "action_coverage_refs": [
+            "ACTION_MOVE_DOWN"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore"
+          ],
+          "diff_harness_ids": [
+            "harness.transition-before-after-snapshot",
+            "harness.declared-write-set-diff"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Validate panel generation before and after the step; advance only when the transition declares panel-local writes."
+            }
+          ]
+        },
+        {
+          "ordinal": 2,
+          "step_id": "selection-home-visible-target",
+          "transition_id": "transition.keybinding.selection-seek",
+          "stimulus": {
+            "action_id": "ACTION_HOME"
+          },
+          "action_coverage_refs": [
+            "ACTION_HOME"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore"
+          ],
+          "diff_harness_ids": [
+            "harness.transition-before-after-snapshot",
+            "harness.declared-write-set-diff"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Validate panel generation before and after the step; advance only when the transition declares panel-local writes."
+            },
+            {
+              "domain_id": "identity.directory.stable-key",
+              "expectation": "Directory identity remains durable across rebuild/rebind."
+            },
+            {
+              "domain_id": "identity.file.stable-key",
+              "expectation": "File identity remains durable across payload or view-shape changes."
+            }
+          ]
+        },
+        {
+          "ordinal": 3,
+          "step_id": "selection-end-visible-target",
+          "transition_id": "transition.keybinding.selection-seek",
+          "stimulus": {
+            "action_id": "ACTION_END"
+          },
+          "action_coverage_refs": [
+            "ACTION_END"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore"
+          ],
+          "diff_harness_ids": [
+            "harness.transition-before-after-snapshot",
+            "harness.declared-write-set-diff"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Validate panel generation before and after the step; advance only when the transition declares panel-local writes."
+            },
+            {
+              "domain_id": "identity.directory.stable-key",
+              "expectation": "Directory identity remains durable across rebuild/rebind."
+            },
+            {
+              "domain_id": "identity.file.stable-key",
+              "expectation": "File identity remains durable across payload or view-shape changes."
+            }
+          ]
+        },
+        {
+          "ordinal": 4,
+          "step_id": "list-jump-visible-target",
+          "transition_id": "transition.keybinding.selection-seek",
           "stimulus": {
             "action_id": "ACTION_LIST_JUMP"
           },
@@ -676,7 +820,7 @@
           ]
         },
         {
-          "ordinal": 2,
+          "ordinal": 5,
           "step_id": "search-command-completion",
           "transition_id": "transition.command-completion.user-command",
           "stimulus": {
@@ -752,10 +896,10 @@
           "step_id": "toggle-showall-global-projection",
           "transition_id": "transition.keybinding.navigate-tree",
           "stimulus": {
-            "action_id": "ACTION_ASTERISK"
+            "action_id": "ACTION_TREE_EXPAND_RECURSIVE"
           },
           "action_coverage_refs": [
-            "ACTION_ASTERISK"
+            "ACTION_TREE_EXPAND_RECURSIVE"
           ],
           "event_coverage_refs": [],
           "expected_result": "allowed",
@@ -832,7 +976,7 @@
         {
           "ordinal": 2,
           "step_id": "view-preview-shape",
-          "transition_id": "transition.keybinding.navigate-tree",
+          "transition_id": "transition.keybinding.preview-state",
           "stimulus": {
             "action_id": "ACTION_VIEW_PREVIEW"
           },
@@ -843,12 +987,18 @@
           "expected_result": "allowed",
           "invariant_ids": [
             "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
             "invariant.panel-local-focus-restore",
-            "invariant.render-projection-read-only"
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
           ],
           "diff_harness_ids": [
             "harness.declared-write-set-diff",
-            "harness.render-projection-read-only-diff"
+            "harness.render-projection-read-only-diff",
+            "harness.preview-pane-state"
           ],
           "generation_domain_expectations": [
             {
@@ -862,6 +1012,10 @@
             {
               "domain_id": "reflow.layout.projection",
               "expectation": "Layout reflow generation is projection-only unless resize transition declares it."
+            },
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
             }
           ]
         }
@@ -1158,6 +1312,512 @@
               "expectation": "Read the loaded-volume registry without advancing volume generation during selection."
             }
           ]
+        }
+      ]
+    },
+    {
+      "scenario_id": "sequence.split-swap-panels",
+      "category": "layout_split",
+      "flow": "split_toggle_f8",
+      "description": "Swap split positions while retaining panel-local state and active focus.",
+      "coverage_status": "covered_by_runtime_registry",
+      "steps": [
+        {
+          "ordinal": 1,
+          "step_id": "swap-panel-positions",
+          "transition_id": "transition.keybinding.swap-panels",
+          "stimulus": {
+            "action_id": "ACTION_SWAP_PANELS"
+          },
+          "action_coverage_refs": [
+            "ACTION_SWAP_PANELS"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.render-projection-read-only"
+          ],
+          "diff_harness_ids": [
+            "harness.generation-mismatch-check"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "reflow.layout.projection",
+              "expectation": "Project the panels into their new positions."
+            },
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Keep panel-local authority on the same panel identity."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scenario_id": "sequence.preview-layer-composition",
+      "category": "directory_file_transition",
+      "flow": "file_small_big_transitions",
+      "description": "Compose preview and split in either order, keeping pane identities, inspection state and deterministic layer removal.",
+      "coverage_status": "covered_by_runtime_registry",
+      "steps": [
+        {
+          "ordinal": 1,
+          "step_id": "view_preview",
+          "transition_id": "transition.keybinding.preview-state",
+          "stimulus": {
+            "action_id": "ACTION_VIEW_PREVIEW"
+          },
+          "action_coverage_refs": [
+            "ACTION_VIEW_PREVIEW"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
+            }
+          ]
+        },
+        {
+          "ordinal": 2,
+          "step_id": "preview_scroll_up",
+          "transition_id": "transition.keybinding.preview-state",
+          "stimulus": {
+            "action_id": "ACTION_PREVIEW_SCROLL_UP"
+          },
+          "action_coverage_refs": [
+            "ACTION_PREVIEW_SCROLL_UP"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
+            }
+          ]
+        },
+        {
+          "ordinal": 3,
+          "step_id": "preview_scroll_down",
+          "transition_id": "transition.keybinding.preview-state",
+          "stimulus": {
+            "action_id": "ACTION_PREVIEW_SCROLL_DOWN"
+          },
+          "action_coverage_refs": [
+            "ACTION_PREVIEW_SCROLL_DOWN"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
+            }
+          ]
+        },
+        {
+          "ordinal": 4,
+          "step_id": "preview_home",
+          "transition_id": "transition.keybinding.preview-state",
+          "stimulus": {
+            "action_id": "ACTION_PREVIEW_HOME"
+          },
+          "action_coverage_refs": [
+            "ACTION_PREVIEW_HOME"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
+            }
+          ]
+        },
+        {
+          "ordinal": 5,
+          "step_id": "preview_end",
+          "transition_id": "transition.keybinding.preview-state",
+          "stimulus": {
+            "action_id": "ACTION_PREVIEW_END"
+          },
+          "action_coverage_refs": [
+            "ACTION_PREVIEW_END"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
+            }
+          ]
+        },
+        {
+          "ordinal": 6,
+          "step_id": "preview_page_up",
+          "transition_id": "transition.keybinding.preview-state",
+          "stimulus": {
+            "action_id": "ACTION_PREVIEW_PAGE_UP"
+          },
+          "action_coverage_refs": [
+            "ACTION_PREVIEW_PAGE_UP"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
+            }
+          ]
+        },
+        {
+          "ordinal": 7,
+          "step_id": "preview_page_down",
+          "transition_id": "transition.keybinding.preview-state",
+          "stimulus": {
+            "action_id": "ACTION_PREVIEW_PAGE_DOWN"
+          },
+          "action_coverage_refs": [
+            "ACTION_PREVIEW_PAGE_DOWN"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
+            }
+          ]
+        },
+        {
+          "ordinal": 8,
+          "step_id": "preview_split",
+          "transition_id": "transition.keybinding.preview-state",
+          "stimulus": {
+            "action_id": "ACTION_PREVIEW_SPLIT"
+          },
+          "action_coverage_refs": [
+            "ACTION_PREVIEW_SPLIT"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
+            }
+          ]
+        },
+        {
+          "ordinal": 9,
+          "step_id": "preview_focus",
+          "transition_id": "transition.keybinding.preview-state",
+          "stimulus": {
+            "action_id": "ACTION_PREVIEW_FOCUS"
+          },
+          "action_coverage_refs": [
+            "ACTION_PREVIEW_FOCUS"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
+            }
+          ]
+        },
+        {
+          "ordinal": 10,
+          "step_id": "preview_orientation",
+          "transition_id": "transition.keybinding.preview-state",
+          "stimulus": {
+            "action_id": "ACTION_PREVIEW_ORIENTATION"
+          },
+          "action_coverage_refs": [
+            "ACTION_PREVIEW_ORIENTATION"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
+            }
+          ]
+        },
+        {
+          "ordinal": 11,
+          "step_id": "preview_close_last",
+          "transition_id": "transition.keybinding.preview-state",
+          "stimulus": {
+            "action_id": "ACTION_PREVIEW_CLOSE_LAST"
+          },
+          "action_coverage_refs": [
+            "ACTION_PREVIEW_CLOSE_LAST"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
+            }
+          ]
+        },
+        {
+          "ordinal": 12,
+          "step_id": "preview-blocked",
+          "transition_id": "transition.keybinding.preview-state",
+          "stimulus": {
+            "action_id": "ACTION_VIEW_PREVIEW"
+          },
+          "action_coverage_refs": [
+            "ACTION_VIEW_PREVIEW"
+          ],
+          "event_coverage_refs": [],
+          "expected_result": "blocked",
+          "invariant_ids": [
+            "invariant.inactive-panel-frozen",
+            "invariant.render-projection-read-only",
+            "invariant.hidden-entry-visible-navigation",
+            "invariant.panel-local-focus-restore",
+            "invariant.viewport-identity-rebind",
+            "invariant.shared-state-panel-local-isolation",
+            "invariant.stale-snapshot-fail-closed",
+            "invariant.blocked-transition-determinism"
+          ],
+          "diff_harness_ids": [
+            "harness.preview-pane-state"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "target.modal-command.session",
+              "expectation": "Only explicit preview and targeted-pane inspection commits may change state."
+            }
+          ],
+          "no_unrelated_mutation": {
+            "diff_harness_id": "harness.preview-pane-state",
+            "expectation": "Keep both prior pane identities, selection, scroll and focus when entry cannot resolve a preview target."
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "sequence.fileinfo-summary-preparation",
+      "category": "display_mode",
+      "flow": "render_reflow_projection",
+      "description": "Prepare opportunistic pane summaries only after higher-priority input; paint reads immutable results and stale completions fail closed.",
+      "coverage_status": "covered_by_runtime_registry",
+      "steps": [
+        {
+          "ordinal": 1,
+          "step_id": "idle-publish",
+          "transition_id": "transition.command-completion.fileinfo-summary",
+          "stimulus": {
+            "event_id": "event.fileinfo-summary-preparation"
+          },
+          "action_coverage_refs": [],
+          "event_coverage_refs": [
+            "event.fileinfo-summary-preparation"
+          ],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.fileinfo-summary-cache"
+          ],
+          "diff_harness_ids": [
+            "harness.fileinfo-summary-cache"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Validate captured generation and never advance canonical authority for derived metadata."
+            },
+            {
+              "domain_id": "generation.volume.shared-authority",
+              "expectation": "Validate captured generation and never advance canonical authority for derived metadata."
+            }
+          ]
+        },
+        {
+          "ordinal": 2,
+          "step_id": "stale-or-cancelled",
+          "transition_id": "transition.command-completion.fileinfo-summary",
+          "stimulus": {
+            "event_id": "event.fileinfo-summary-preparation"
+          },
+          "action_coverage_refs": [],
+          "event_coverage_refs": [
+            "event.fileinfo-summary-preparation"
+          ],
+          "expected_result": "blocked",
+          "invariant_ids": [
+            "invariant.fileinfo-summary-cache"
+          ],
+          "diff_harness_ids": [
+            "harness.fileinfo-summary-cache"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Validate captured generation and never advance canonical authority for derived metadata."
+            },
+            {
+              "domain_id": "generation.volume.shared-authority",
+              "expectation": "Validate captured generation and never advance canonical authority for derived metadata."
+            }
+          ],
+          "no_unrelated_mutation": {
+            "diff_harness_id": "harness.fileinfo-summary-cache",
+            "expectation": "Discard obsolete provider text without changing canonical state or untargeted caches; valid targeted cohorts may record basic fallback."
+          }
         }
       ]
     }

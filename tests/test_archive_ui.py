@@ -10,7 +10,8 @@ import pytest
 
 from helpers_ui import dismiss_archive_unsafe_warnings
 from helpers_ui import footer_lines as _footer_lines
-from helpers_ui import footer_lines_from_lines as _footer_lines_from_lines
+from helpers_ui import footer_text as _footer_text
+# The activity indicator is in the path header during transfers.
 from tui_harness import YtreeNovaTUI
 from ytnova_keys import Keys
 
@@ -65,10 +66,10 @@ def _enter_archive_from_selected_file(tui):
     )
 
 
-def _footer_spinner(snapshot):
-    footer = "\n".join(_footer_lines_from_lines(snapshot))
-    matches = re.findall(r"([|/\\-]).?\s*$", footer, re.MULTILINE)
-    return matches[-1] if matches else None
+def _header_spinner(snapshot):
+    header = next(iter(snapshot), "")
+    match = re.search(r"([|/\\-])(?:\d{2}-\d{2}-\d{4} \d\d:\d\d:\d\d)?\s{1,20}$", header)
+    return match.group(1) if match else None
 
 
 _COMPACT_DURATION_RE = r"(?:\d+s|\d+m \d{2}s|\d+h \d{2}m \d{2}s)"
@@ -639,6 +640,104 @@ def test_archive_create_unsupported_format_shows_and_clears_status_error(
         tui.quit()
 
 
+def test_archive_directory_accepts_suffix_without_recursive_prompt(ytnova_binary, tmp_path):
+    root = tmp_path / "archive-creation"
+    leaf = root / "leaf-directory"
+    leaf.mkdir(parents=True)
+    (leaf / "source.txt").write_text("payload", encoding="utf-8")
+    destination = leaf / "leaf-directory.zip"
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    try:
+        tui.send_keystroke(Keys.DOWN)
+        tui.send_keystroke("Z")
+        assert tui.wait_for_content("Create archive:", timeout=3.0), "\n".join(
+            tui.get_screen_dump()
+        )
+        tui.child.send(".zip\r")
+        assert tui.wait_for_condition(
+            lambda _lines: any(name.rsplit("/", 1)[-1] == "source.txt"
+                               for name in (_zip_names_if_ready(destination) or [])),
+            timeout=5.0,
+            description="archive named after the selected leaf directory",
+        )
+    finally:
+        tui.quit()
+
+
+def test_archive_directory_accepts_suggested_name(ytnova_binary, tmp_path):
+    root = tmp_path / "archive-suggested-name"
+    source = root / "leaf"
+    source.mkdir(parents=True)
+    entry = source / "source.txt"
+    entry.write_text("payload", encoding="utf-8")
+    destination = source / f"{source.name}.tar"
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    try:
+        tui.send_keystroke(Keys.DOWN)
+        tui.send_keystroke("Z")
+        assert tui.wait_for_content(destination.name)
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_condition(
+            lambda _lines: destination.is_file() and tarfile.is_tarfile(destination),
+            timeout=5.0,
+            description="archive created using the suggested name",
+        )
+        with tarfile.open(destination) as archive:
+            assert any(Path(name).name == entry.name for name in archive.getnames())
+    finally:
+        tui.quit()
+
+
+def test_archive_packages_tagged_files_only(ytnova_binary, tmp_path):
+    root = tmp_path / "archive-tagged-only"
+    root.mkdir()
+    selected = ["a.txt", "b.txt"]
+    for name in selected + ["c.txt"]:
+        (root / name).write_text(name, encoding="utf-8")
+    destination = root / "tagged.zip"
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    try:
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_content(selected[0])
+        tui.send_keystroke("tt")
+        tui.send_keystroke("Z")
+        assert tui.wait_for_content("Create archive:")
+        tui.child.send(f"{destination}\r")
+        assert tui.wait_for_condition(
+            lambda _lines: _zip_names_if_ready(destination) == selected,
+            timeout=5.0,
+            description="archive contains exactly the tagged files",
+        )
+        for name in selected:
+            assert _zip_read_text(destination, name) == name
+    finally:
+        tui.quit()
+
+
+def test_archive_recursive_prompt_cancel_restores_tree_footer(ytnova_binary, tmp_path):
+    root = tmp_path / "cancel-recursion"
+    child = root / "child"
+    child.mkdir(parents=True)
+    (child / "source.txt").write_text("payload", encoding="utf-8")
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
+    try:
+        tui.send_keystroke("Z")
+        assert tui.wait_for_content("Recursive?")
+        tui.send_keystroke(Keys.ESC)
+        assert tui.wait_for_condition(
+            lambda _lines: "dir view" in _footer_text(tui).lower()
+            and "f1 help" in _footer_text(tui),
+            timeout=3.0,
+            description="directory command footer restored after cancel",
+        ), "\n".join(tui.get_screen_dump())
+    finally:
+        tui.quit()
+
+
 def test_archive_create_rejects_suffix_without_basename(ytnova_binary, tmp_path):
     root = tmp_path / "archive_suffix_only"
     root.mkdir()
@@ -869,7 +968,7 @@ def test_read_only_archive_hides_mutations_and_rejects_move(ytnova_binary, tmp_p
     tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
     try:
         _enter_archive_from_selected_file(tui)
-        assert tui.wait_for_content("ARCHIVE", timeout=3.0)
+        assert tui.wait_for_content("member.txt", timeout=3.0)
         footer = " ".join(_footer_lines(tui)).lower()
         assert "delete" not in footer and "rename" not in footer and "movedir" not in footer
         tui.send_keystroke(Keys.F1, wait=0.1)
@@ -924,7 +1023,7 @@ def test_split_panels_keep_footer_context_with_archive_and_filesystem_volumes(
 
 @pytest.mark.parametrize("key, copied_name, removes_source", [
     (Keys.COPY, "copied", False),
-    (Keys.PATHCOPY, "pathcopied", False),
+    (Keys.DIR_PATHCOPY, "pathcopied", False),
     ("V", "moved", True),
 ])
 def test_filesystem_directory_transfer_to_logged_archive(
@@ -1035,10 +1134,10 @@ def test_filesystem_directory_archive_transfer_shows_progress_while_rewriting(
             description="archive rewrite source read",
         )
         immediate_screen = tui.get_screen_dump()
-        assert _footer_spinner(immediate_screen) is not None
+        assert _header_spinner(immediate_screen) is not None
         assert "Elapsed:" not in "\n".join(immediate_screen)
+        arm_path.unlink()
         os.write(gate_fd, b"x")
-
         def archive_rewrite_finished(_lines):
             with tarfile.open(archive_path) as archive:
                 return "copied/item_31.txt" in archive.getnames()
@@ -1115,7 +1214,7 @@ def test_filesystem_directory_move_to_logged_archive_collision_preserves_source(
             f"\x15{archive_path}\r", timeout=2.0
         )
         terminal_status_visible = tui.wait_for_condition(
-            lambda lines: _footer_spinner(lines) is None
+            lambda lines: _header_spinner(lines) is None
             and any(
                 "Archive destination already contains 'moved'" in line
                 or "Directory archive transfer failed" in line
@@ -1176,6 +1275,7 @@ def test_archive_create_preflight_shows_live_activity(
 
     root = tmp_path / "archive_create_preflight_activity"
     root.mkdir()
+    (root / "nested").mkdir()
     for name in ("first.txt", "second.txt", "third.txt"):
         (root / name).write_text(name, encoding="utf-8")
     (
@@ -1218,7 +1318,7 @@ def test_archive_create_preflight_shows_live_activity(
         )
         immediate_screen = tui.get_screen_dump()
         immediate_text = "\n".join(immediate_screen)
-        immediate_spinner = _footer_spinner(immediate_screen)
+        immediate_spinner = _header_spinner(immediate_screen)
         assert immediate_spinner is not None, immediate_text
         assert "Elapsed:" not in immediate_text
 
@@ -1238,14 +1338,14 @@ def test_archive_create_preflight_shows_live_activity(
         promoted_screen = tui.get_screen_dump()
         promoted_text = "\n".join(promoted_screen)
         assert "Elapsed:" in promoted_text
-        promoted_spinner = _footer_spinner(promoted_screen)
+        promoted_spinner = _header_spinner(promoted_screen)
         assert promoted_spinner is not None, promoted_text
         assert promoted_spinner != immediate_spinner
 
         tui.child.send(Keys.ESC)
         os.write(gate_fd, b"x" * 100)
         assert tui.wait_for_condition(
-            lambda lines: _footer_spinner(lines) is None
+            lambda lines: _header_spinner(lines) is None
             and not any("Elapsed:" in line for line in lines)
             and any("Operation Interrupted" in line for line in lines),
             timeout=3.0,
@@ -1259,8 +1359,6 @@ def test_archive_create_preflight_shows_live_activity(
 def test_filesystem_copy_promotes_to_live_determinate_progress(
     ytnova_binary, tmp_path, archive_data_block_gate
 ):
-    import time
-
     root = tmp_path / "filesystem_live_progress"
     root.mkdir()
     source_path = root / "source.bin"
@@ -1284,6 +1382,7 @@ def test_filesystem_copy_promotes_to_live_determinate_progress(
             "YTNOVA_TEST_ARCHIVE_BLOCK_MARKER": str(marker_path),
             "YTNOVA_TEST_ARCHIVE_BLOCK_ARM": str(arm_path),
             "YTNOVA_TEST_FS_BLOCK_TARGET": str(destination_dir / "copied.bin"),
+            "YTNOVA_TEST_PROGRESS_CLOCK": "1",
         },
     )
 
@@ -1312,32 +1411,25 @@ def test_filesystem_copy_promotes_to_live_determinate_progress(
         ), tui.last_wait_diagnostic
         immediate_screen = tui.get_screen_dump()
         immediate = "\n".join(immediate_screen)
-        assert _footer_spinner(immediate_screen) is not None, immediate
+        assert _header_spinner(immediate_screen) is not None, immediate
         assert "Working" not in immediate
         assert "Elapsed:" not in immediate
 
-        promotion_deadline = time.monotonic() + 1.1
-        assert tui.wait_for_condition(
-            lambda _lines: time.monotonic() >= promotion_deadline,
-            timeout=2.0,
-            poll_interval=0.02,
-            description="filesystem progress promotion threshold",
-        )
         marker = 1
         frames = []
-        for expected in (101, 501):
-            os.write(gate_fd, b"x" * (expected - marker))
+        for expected, clock_token in ((101, b"P"), (501, b"R")):
+            os.write(gate_fd, b"x" * (expected - marker - 1) + clock_token)
             assert tui.wait_for_condition(
                 marker_reached(expected),
                 timeout=3.0,
                 description=f"gated filesystem read {expected}",
             )
             if frames:
-                previous_spinner = _footer_spinner(frames[-1].splitlines())
+                previous_spinner = _header_spinner(frames[-1].splitlines())
                 assert tui.wait_for_condition(
-                    lambda lines: _footer_spinner(lines) != previous_spinner,
+                    lambda lines: _header_spinner(lines) != previous_spinner,
                     timeout=1.0,
-                    description="advanced filesystem progress footer spinner",
+                    description="advanced filesystem progress header spinner",
                 ), tui.last_wait_diagnostic
             frames.append("\n".join(tui.get_screen_dump()))
             marker = expected
@@ -1358,9 +1450,9 @@ def test_filesystem_copy_promotes_to_live_determinate_progress(
             for frame in frames
         ), frames
         assert all("Activity:" not in frame for frame in frames)
-        footer_spinners = [_footer_spinner(frame.splitlines()) for frame in frames]
-        assert all(spinner is not None for spinner in footer_spinners)
-        assert footer_spinners[0] != footer_spinners[1]
+        header_spinners = [_header_spinner(frame.splitlines()) for frame in frames]
+        assert all(spinner is not None for spinner in header_spinners)
+        assert header_spinners[0] != header_spinners[1]
         footer = "\n".join(_footer_lines(tui))
         assert "F1" in footer and "F8" in footer, footer
     finally:
@@ -1453,7 +1545,7 @@ def test_same_archive_directory_move_advances_live_progress_frames(
         )
         immediate_screen = tui.get_screen_dump()
         immediate_text = "\n".join(immediate_screen)
-        assert _footer_spinner(immediate_screen) is not None, immediate_text
+        assert _header_spinner(immediate_screen) is not None, immediate_text
         assert "Working" not in immediate_text
         assert "Elapsed:" not in immediate_text
 
@@ -1510,9 +1602,9 @@ def test_same_archive_directory_move_advances_live_progress_frames(
         assert all(bar.strip() for bar in bars), frame_text
         assert bars[0] != bars[1], bars
         assert all("Activity:" not in line for line in progress_lines)
-        footer_spinners = [_footer_spinner(frame) for frame in frames]
-        assert all(spinner is not None for spinner in footer_spinners)
-        assert footer_spinners[0] != footer_spinners[1]
+        header_spinners = [_header_spinner(frame) for frame in frames]
+        assert all(spinner is not None for spinner in header_spinners)
+        assert header_spinners[0] != header_spinners[1]
         assert int(marker_path.read_text()) >= 3
         footer = "\n".join(_footer_lines(tui))
         assert "F1" in footer and "F8" in footer, footer
@@ -1608,7 +1700,7 @@ def test_archive_directory_move_stays_incomplete_during_source_rewrite(
         tui.child.send(Keys.ESC)
         os.write(gate_fd, b"x" * 100)
         assert tui.wait_for_condition(
-            lambda lines: _footer_spinner(lines) is None
+            lambda lines: _header_spinner(lines) is None
             and not any("Elapsed:" in line for line in lines)
             and any("Operation Interrupted" in line for line in lines),
             timeout=3.0,
@@ -1882,3 +1974,51 @@ def test_nested_archive_log_displays_its_logical_source_path(ytnova_binary, tmp_
         )
     finally:
         tui.quit()
+
+
+def test_archive_progress_gate_clock_tokens(archive_data_block_gate, tmp_path):
+    """Only explicit gate tokens advance the opt-in child progress clock."""
+    shared_object, gate_path, marker_path, arm_path, gate_fd = archive_data_block_gate
+    target = tmp_path / "clock_target"
+    source = tmp_path / "clock_probe.c"
+    binary = tmp_path / "clock_probe"
+    source.write_text(r'''
+#include <fcntl.h>
+#include <stdio.h>
+#include <time.h>
+#include <unistd.h>
+static long long nanoseconds(struct timespec value) {
+  return (long long)value.tv_sec * 1000000000LL + value.tv_nsec;
+}
+int main(int argc, char **argv) {
+  struct timespec stamps[5];
+  int fd;
+  if (argc != 2 || (fd = open(argv[1], O_WRONLY | O_CREAT, 0600)) < 0)
+    return 1;
+  if (clock_gettime(CLOCK_MONOTONIC, &stamps[0]) ||
+      clock_gettime(CLOCK_MONOTONIC, &stamps[1]))
+    return 2;
+  for (int index = 0; index < 3; ++index) {
+    if (write(fd, "x", 1) != 1 ||
+        clock_gettime(CLOCK_MONOTONIC, &stamps[index + 2]))
+      return 3;
+  }
+  close(fd);
+  for (int index = 1; index < 5; ++index)
+    printf("%lld\n", nanoseconds(stamps[index]) - nanoseconds(stamps[0]));
+  return 0;
+}
+''')
+    subprocess.run(["cc", "-std=c99", "-D_POSIX_C_SOURCE=200809L", str(source),
+                    "-o", str(binary)], check=True)
+    arm_path.touch()
+    os.write(gate_fd, b"xPR")
+    result = subprocess.run([str(binary), str(target)], capture_output=True, text=True,
+        timeout=3, env={**os.environ, "LD_PRELOAD": str(shared_object),
+                       "YTNOVA_TEST_ARCHIVE_BLOCK_GATE": str(gate_path),
+                       "YTNOVA_TEST_ARCHIVE_BLOCK_MARKER": str(marker_path),
+                       "YTNOVA_TEST_ARCHIVE_BLOCK_ARM": str(arm_path),
+                       "YTNOVA_TEST_FS_BLOCK_TARGET": str(target),
+                       "YTNOVA_TEST_PROGRESS_CLOCK": "1"})
+    assert result.returncode == 0, result.stderr
+    assert [int(value) for value in result.stdout.split()] == [0, 0, 1100000000, 1300000000]

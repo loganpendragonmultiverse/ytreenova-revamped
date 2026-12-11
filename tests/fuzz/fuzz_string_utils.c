@@ -4,6 +4,7 @@
 
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -41,7 +42,20 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   if (replace_token[0] == '\0')
     (void)snprintf(replace_token, sizeof(replace_token), "x");
 
-  (void)BuildFilename(input_name, pattern, built_name);
+  memset(built_name, 0xff, sizeof(built_name));
+  if (BuildFilename(input_name, pattern, built_name) == 0) {
+    if (!memchr(built_name, '\0', sizeof(built_name)))
+      abort();
+  } else if (built_name[0] != '\0') {
+    abort();
+  }
+  if (size && (data[0] & 1)) {
+    memset(input_name, 'a', PATH_LENGTH);
+    input_name[PATH_LENGTH] = '\0';
+    if (BuildFilename(input_name, "prefix*", built_name) == 0 ||
+        built_name[0] != '\0')
+      abort();
+  }
   (void)String_Replace(replace_out, sizeof(replace_out), replace_src, replace_token,
                        replace_value);
   (void)String_HasNonWhitespace(replace_src);

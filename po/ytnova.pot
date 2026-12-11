@@ -1,164 +1,1407 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#: src/ui/input_line.c:681
+#, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: ytnova 1.0.0-beta\n"
-"POT-Creation-Date: 2026-08-15 00:00+0000\n"
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-11 01:33-0500\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "Usage: %s [--init] [-v|-V|--version] [-p profile_file] [-h hist_file] [-d depth] [-f filter] [directory ...]\n"
+#: src/cmd/edit.c:30
+#, c-format
+msgid "Edit not possible!*\"%s\"*%s"
 msgstr ""
 
-msgid "Option %s requires an argument\n"
+#: src/cmd/edit.c:35 src/cmd/edit.c:45 src/ui/ctrl_file_ops.c:1474
+#: src/ui/ctrl_file_ops.c:1483 src/ui/ctrl_file_ops.c:1535
+msgid "Malloc failed"
 msgstr ""
 
-msgid "Failed to initialize %s %s: %s\n"
+#: src/cmd/edit.c:39
+#, c-format
+msgid "Edit not possible!*\"%s\"*path quoting failed"
 msgstr ""
 
-msgid "Created %s: %s\n"
+#: src/cmd/edit.c:54
+#, c-format
+msgid "Edit not possible!*\"%s\"*command line too long"
 msgstr ""
 
-msgid "%s already exists; not overwritten\n"
+#: src/cmd/edit.c:74
+#, c-format
+msgid "Error saving current directory context*%s"
 msgstr ""
 
-msgid "Cannot resolve target profile path. Set HOME or pass -p <file>."
+#: src/cmd/edit.c:81
+#, c-format
+msgid "Can't change directory to*\"%s\""
 msgstr ""
 
-msgid "I N F O"
+#: src/cmd/edit.c:87 src/ui/dir_compare.c:692 src/ui/file_compare.c:282
+#, c-format
+msgid "Error restoring directory*%s"
 msgstr ""
 
-msgid "N O T I C E"
+#: src/cmd/hex.c:72
+msgid "Could not create temporary file for hex view"
 msgstr ""
 
-msgid "W A R N I N G"
+#: src/cmd/profile.c:628 src/ui/archive_transfer.c:477
+#: src/ui/archive_transfer.c:616 src/ui/ctrl_dir.c:351
+#: src/ui/interactions.c:821 src/ui/interactions.c:826 src/ui/progress.c:268
+#: src/ui/runtime_ports.c:46 src/ui/view_internal.c:171
+#: src/ui/view_internal.c:358 src/ui/view_internal.c:415
+#: src/ui/view_internal.c:425 src/ui/view_internal.c:432
+#: src/ui/view_internal.c:547 src/util/history_utils.c:181
+#, c-format
+msgid "%s"
 msgstr ""
 
-msgid "INTERNAL ERROR"
+#: src/core/main.c:2468
+msgid "Cannot resolve target profile path. Set HOME or pass -p <file>.\n"
 msgstr ""
 
-msgid "ABOUT"
-msgstr ""
-
-msgid "             PRESS ENTER              "
-msgstr ""
-
-msgid "             PLEASE WAIT              "
-msgstr ""
-
-msgid "ytnova Version %s %s*"
-msgstr ""
-
-msgid "ytnova (UTF8) Version %s %s*"
-msgstr ""
-
-msgid "*In Module \""
-msgstr ""
-
-msgid "\"*Line "
-msgstr ""
-
-msgid "Framed"
-msgstr ""
-
-msgid "Page break"
-msgstr ""
-
-msgid "Raw"
-msgstr ""
-
-msgctxt "runtime-help.footer"
-msgid "open"
-msgstr ""
-
-msgctxt "runtime-help.footer"
-msgid "back"
-msgstr ""
-
-msgctxt "runtime-help.footer"
-msgid "Back"
-msgstr ""
-
-msgctxt "runtime-help.footer"
-msgid "Index"
-msgstr ""
-
-msgctxt "runtime-help.footer"
-msgid "Navigation"
-msgstr ""
-
-msgctxt "runtime-help.footer"
-msgid "Quit"
-msgstr ""
-
-#: src/ui/help_popup.c
-msgctxt "help-popup.footer"
-msgid "close"
-msgstr ""
-
-msgctxt "help-popup.footer"
-msgid "scroll"
-msgstr ""
-
-msgctxt "help-popup.footer"
-msgid "page"
-msgstr ""
-
-msgctxt "help-popup.footer"
-msgid "jump"
-msgstr ""
-
-msgctxt "help-popup.footer"
-msgid "OK"
-msgstr ""
-
-msgctxt "prompt.hints"
-msgid "browse"
-msgstr ""
-
-msgctxt "prompt.hints"
-msgid "history"
-msgstr ""
-
-msgctxt "prompt.hints"
-msgid "help"
-msgstr ""
-
-msgctxt "prompt.hints"
-msgid "OK"
-msgstr ""
-
-msgctxt "prompt.hints"
-msgid "cancel"
-msgstr ""
-
+#: src/ui/application_menu.c:37
 msgctxt "applications-menu.commands"
 msgid "help"
 msgstr ""
 
+#: src/ui/application_menu.c:39
 msgctxt "applications-menu.commands"
 msgid "select"
 msgstr ""
 
+#: src/ui/application_menu.c:41
 msgctxt "applications-menu.commands"
 msgid "edit"
 msgstr ""
 
+#: src/ui/application_menu.c:43
 msgctxt "applications-menu.commands"
 msgid "cancel"
 msgstr ""
 
+#: src/ui/application_menu.c:274
+#, c-format
+msgid "%s could not start: %s."
+msgstr ""
+
+#: src/ui/application_menu.c:299
+#, c-format
+msgid "%s has a prompt but no {input} placeholder. Edit applications.conf."
+msgstr ""
+
+#: src/ui/application_menu.c:306
+#, c-format
+msgid "%s needs prompt text for {input}. Edit applications.conf."
+msgstr ""
+
+#: src/ui/application_menu.c:315
+#, c-format
+msgid "%s needs a selected path. Choose a file or directory first."
+msgstr ""
+
+#: src/ui/application_menu.c:321
+#, c-format
+msgid "%s needs an active file or directory context."
+msgstr ""
+
+#: src/ui/application_menu.c:342
+#, c-format
+msgid "%s requires input. Enter a value or press Esc to cancel."
+msgstr ""
+
+#: src/ui/application_menu.c:357
+#, c-format
+msgid "%s command is invalid or too long. Edit applications.conf."
+msgstr ""
+
+#: src/ui/application_menu.c:367
+#, c-format
+msgid "launched: %s"
+msgstr ""
+
+#: src/ui/application_menu.c:397
+msgid ""
+"Applications catalog is empty. Edit applications.conf or install the "
+"packaged presets."
+msgstr ""
+
+#: src/ui/archive_transfer.c:432 src/ui/archive_transfer.c:538
+msgid "Archive destination does not support directory transfer"
+msgstr ""
+
+#: src/ui/archive_transfer.c:439 src/ui/interactions.c:680
+msgid "Invalid archive destination path"
+msgstr ""
+
+#: src/ui/archive_transfer.c:447 src/ui/archive_transfer.c:546
+#: src/ui/archive_transfer.c:587
+msgid "Directory archive transfer failed"
+msgstr ""
+
+#: src/ui/archive_transfer.c:520 src/ui/ctrl_dir.c:219
+msgid "This archive does not support directory transfer"
+msgstr ""
+
+#: src/ui/attr_actions.c:20 src/ui/attr_actions.c:27 src/ui/attr_actions.c:36
+msgctxt "attributes.commands"
+msgid "Mode"
+msgstr ""
+
+#: src/ui/attr_actions.c:22 src/ui/attr_actions.c:29 src/ui/attr_actions.c:38
+msgctxt "attributes.commands"
+msgid "Owner"
+msgstr ""
+
+#: src/ui/attr_actions.c:24 src/ui/attr_actions.c:31 src/ui/attr_actions.c:40
+msgctxt "attributes.commands"
+msgid "Group"
+msgstr ""
+
+#: src/ui/attr_actions.c:33 src/ui/attr_actions.c:42
+msgctxt "attributes.commands"
+msgid "Date"
+msgstr ""
+
+#: src/ui/attr_actions.c:45
+msgctxt "change-date.hints"
+msgid "help"
+msgstr ""
+
+#: src/ui/attr_actions.c:47
+msgctxt "change-date.hints"
+msgid "scope"
+msgstr ""
+
+#: src/ui/attr_actions.c:49
+msgctxt "change-date.hints"
+msgid "history"
+msgstr ""
+
+#: src/ui/attr_actions.c:51
+msgctxt "change-date.hints"
+msgid "OK"
+msgstr ""
+
+#: src/ui/attr_actions.c:53
+msgctxt "change-date.hints"
+msgid "cancel"
+msgstr ""
+
+#: src/ui/attr_actions.c:317
+#, c-format
+msgid "Can't change date:*\"%s\"*%s"
+msgstr ""
+
+#: src/ui/attr_actions.c:327
+#, c-format
+msgid "Can't stat after date change:*\"%s\"*%s"
+msgstr ""
+
+#: src/ui/attr_actions.c:453
+msgid "Invalid date. Use YYYY-MM-DD [HH:MM[:SS]]"
+msgstr ""
+
+#: src/ui/attr_actions.c:484 src/ui/attr_actions.c:523
+#: src/ui/ctrl_file_ops.c:1630
+msgid "MODE (octal/rwx):"
+msgstr ""
+
+#: src/ui/attr_actions.c:490 src/ui/attr_actions.c:529
+#: src/ui/ctrl_file_ops.c:1636
+msgid "Invalid mode. Use 3/4-digit octal or -rwxrwxrwx"
+msgstr ""
+
+#: src/ui/attr_actions.c:590
+msgid "OWNER:"
+msgstr ""
+
+#: src/ui/attr_actions.c:593
+#, c-format
+msgid "Can't read Owner-ID:*%s"
+msgstr ""
+
+#: src/ui/attr_actions.c:623
+msgid "GROUP:"
+msgstr ""
+
+#: src/ui/attr_actions.c:626
+#, c-format
+msgid "Can't read Group-ID:*\"%s\""
+msgstr ""
+
+#: src/ui/compare_request.c:34
+msgctxt "compare-target.hints"
+msgid "browse"
+msgstr ""
+
+#: src/ui/compare_request.c:36
+msgctxt "compare-target.hints"
+msgid "complete"
+msgstr ""
+
+#: src/ui/compare_request.c:38
+msgctxt "compare-target.hints"
+msgid "scope"
+msgstr ""
+
+#: src/ui/compare_request.c:40
+msgctxt "compare-target.hints"
+msgid "basis"
+msgstr ""
+
+#: src/ui/compare_request.c:42
+msgctxt "compare-target.hints"
+msgid "tag"
+msgstr ""
+
+#: src/ui/compare_request.c:44
+msgctxt "compare-target.hints"
+msgid "history"
+msgstr ""
+
+#: src/ui/compare_request.c:46
+msgctxt "compare-target.hints"
+msgid "OK"
+msgstr ""
+
+#: src/ui/compare_request.c:48
+msgctxt "compare-target.hints"
+msgid "cancel"
+msgstr ""
+
+#: src/ui/compare_view.c:80
+msgid "Comparison file is unreadable"
+msgstr ""
+
+#: src/ui/compare_view.c:86
+msgid "Comparison requires regular files"
+msgstr ""
+
+#: src/ui/compare_view.c:90 src/ui/compare_view.c:112 src/ui/file_compare.c:246
+msgid "Comparison input limit (1 MiB per file)"
+msgstr ""
+
+#: src/ui/compare_view.c:96 src/ui/compare_view.c:308
+msgid "Comparison memory allocation failed"
+msgstr ""
+
+#: src/ui/compare_view.c:114
+msgid "Non-text file"
+msgstr ""
+
+#: src/ui/compare_view.c:117 src/ui/compare_view.c:121
+msgid "Cannot create comparison snapshot"
+msgstr ""
+
+#: src/ui/compare_view.c:130
+msgid "Cannot write comparison snapshot"
+msgstr ""
+
+#: src/ui/compare_view.c:135
+msgid "Cannot close comparison snapshot"
+msgstr ""
+
+#: src/ui/compare_view.c:140
+msgid "Comparison line limit (32768 per file)"
+msgstr ""
+
+#: src/ui/compare_view.c:171
+msgid "Comparison clock unavailable"
+msgstr ""
+
+#: src/ui/compare_view.c:174
+msgid "Cannot capture comparison provider"
+msgstr ""
+
+#: src/ui/compare_view.c:188
+msgid "Cannot start comparison provider"
+msgstr ""
+
+#: src/ui/compare_view.c:201
+msgid "Comparison cancelled"
+msgstr ""
+
+#: src/ui/compare_view.c:205
+msgid "Comparison provider time limit"
+msgstr ""
+
+#: src/ui/compare_view.c:209 src/ui/compare_view.c:224
+#: src/ui/compare_view.c:242
+msgid "Comparison output limit (5 MiB)"
+msgstr ""
+
+#: src/ui/compare_view.c:216
+msgid "Cannot wait for comparison provider"
+msgstr ""
+
+#: src/ui/compare_view.c:228
+msgid "Comparison provider terminated by signal"
+msgstr ""
+
+#: src/ui/compare_view.c:233
+msgid "Comparison provider unavailable (diff)"
+msgstr ""
+
+#: src/ui/compare_view.c:237
+msgid "Comparison provider failed"
+msgstr ""
+
+#: src/ui/compare_view.c:247 src/ui/compare_view.c:255
+msgid "Cannot read comparison provider output"
+msgstr ""
+
+#: src/ui/compare_view.c:301
+msgid "Unsupported comparison provider metadata"
+msgstr ""
+
+#: src/ui/compare_view.c:469
+#, c-format
+msgid "COMPARISON %s | differences: %zu | row %zu/%zu"
+msgstr ""
+
+#: src/ui/compare_view.c:470
+msgid "stacked"
+msgstr ""
+
+#: src/ui/compare_view.c:470
+msgid "side-by-side"
+msgstr ""
+
+#: src/ui/compare_view.c:473
+msgid " | identical"
+msgstr ""
+
+#: src/ui/compare_view.c:476
+msgid "COMPARISON HELP"
+msgstr ""
+
+#: src/ui/compare_view.c:477
+msgid "n/p: next/previous difference. o: change orientation."
+msgstr ""
+
+#: src/ui/compare_view.c:478
+msgid "Up/Down: line. PgUp/PgDn: page. Home/End: first/last."
+msgstr ""
+
+#: src/ui/compare_view.c:479
+msgid "Left/Right: horizontal scroll (also file identities)."
+msgstr ""
+
+#: src/ui/compare_view.c:480
+msgid "= equal, ! changed, - removed, + added. Files are read-only."
+msgstr ""
+
+#: src/ui/compare_view.c:481
+msgid "F1 or Esc: return to comparison. q: quit comparison."
+msgstr ""
+
+#: src/ui/compare_view.c:483
+msgid "Terminal too small for comparison; o orientation, q quit."
+msgstr ""
+
+#: src/ui/compare_view.c:486
+msgid "n/p diff  o layout  F1 help  q quit"
+msgstr ""
+
+#: src/ui/compare_view.c:560
+#, c-format
+msgid "%s*Configure FILEDIFF for an external comparison helper."
+msgstr ""
+
+#: src/ui/ctrl_dir.c:207
+msgid "Directory copy/move is only supported in filesystem mode"
+msgstr ""
+
+#: src/ui/ctrl_dir.c:228
+msgid "Cannot move the logged root directory"
+msgstr ""
+
+#: src/ui/ctrl_dir.c:253
+msgid "Invalid destination path"
+msgstr ""
+
+#: src/ui/ctrl_dir.c:275
+msgid "Source and destination are the same"
+msgstr ""
+
+#: src/ui/ctrl_dir.c:282
+msgid "Destination cannot be inside the source directory"
+msgstr ""
+
+#: src/ui/ctrl_dir.c:318
+msgid "Destination already exists"
+msgstr ""
+
+#: src/ui/ctrl_dir.c:323 src/ui/interactions.c:702
+msgid "Cannot access destination path"
+msgstr ""
+
+#: src/ui/ctrl_dir.c:331
+msgid "Path too long"
+msgstr ""
+
+#: src/ui/ctrl_dir.c:339 src/ui/ctrl_file_ops.c:1506
+msgid "Command too long"
+msgstr ""
+
+#: src/ui/ctrl_dir.c:373
+msgid "Directory moved"
+msgstr ""
+
+#: src/ui/ctrl_dir.c:1189 src/ui/ctrl_file_ops.c:1123 src/ui/interactions.c:721
+msgid "Nothing to archive"
+msgstr ""
+
+#: src/ui/ctrl_file.c:149
+#, c-format
+msgid "chown failed!*\"%s\"*%s"
+msgstr ""
+
+#: src/ui/ctrl_file.c:166
+#, c-format
+msgid "chgrp failed!*\"%s\"*%s"
+msgstr ""
+
+#: src/ui/ctrl_file_ops.c:677
+#, c-format
+msgid "This archive does not support %s"
+msgstr ""
+
+#: src/ui/ctrl_file_ops.c:885 src/ui/dir_ops.c:924
+msgid "MAKE FILE:"
+msgstr ""
+
+#: src/ui/ctrl_file_ops.c:1398
+msgid "^P is not available in archive mode"
+msgstr ""
+
+#: src/ui/ctrl_file_ops.c:1423 src/ui/print_controller.c:301
+#, c-format
+msgid "execution of command*%s*failed"
+msgstr ""
+
+#: src/ui/ctrl_file_ops.c:1444
+msgid "pipe command failed"
+msgstr ""
+
+#: src/ui/ctrl_file_ops.c:1530
+msgid "^X is not available in archive mode"
+msgstr ""
+
+#: src/ui/ctrl_file_ops.c:1647
+msgid "Mode value too long."
+msgstr ""
+
+#: src/ui/dir_compare.c:83
+#, c-format
+msgid "Tagged %s: %lu (basis %s)"
+msgstr ""
+
+#: src/ui/dir_compare.c:96
+#, c-format
+msgid "Tagged %s: %lu (basis %s; skipped unlogged: source=%lu)"
+msgstr ""
+
+#: src/ui/dir_compare.c:355 src/ui/dir_compare.c:577 src/ui/dir_compare.c:642
+msgid "Compare target is empty or invalid.*Choose a target path."
+msgstr ""
+
+#: src/ui/dir_compare.c:360 src/ui/dir_compare.c:582 src/ui/dir_compare.c:647
+#: src/ui/file_compare.c:200
+#, c-format
+msgid "Compare source is not accessible:*\"%s\"*%s"
+msgstr ""
+
+#: src/ui/dir_compare.c:366 src/ui/dir_compare.c:588 src/ui/dir_compare.c:653
+#, c-format
+msgid "Compare target does not exist:*\"%s\"*Select a valid directory."
+msgstr ""
+
+#: src/ui/dir_compare.c:371 src/ui/dir_compare.c:593
+msgid "Directory compare requires two directories."
+msgstr ""
+
+#: src/ui/dir_compare.c:377 src/ui/dir_compare.c:599 src/ui/dir_compare.c:664
+msgid "Can't compare: source and target are the same directory."
+msgstr ""
+
+#: src/ui/dir_compare.c:632
+#, c-format
+msgid "%s helper is not configured.*Set %s in the main config."
+msgstr ""
+
+#: src/ui/dir_compare.c:658
+msgid "Directory compare helper requires two directories."
+msgstr ""
+
+#: src/ui/dir_compare.c:670
+#, c-format
+msgid "%s command is invalid or too long.*Check %s in the main config."
+msgstr ""
+
+#: src/ui/dir_compare.c:678 src/ui/file_compare.c:268
+#, c-format
+msgid "Error preparing compare launch:*%s"
+msgstr ""
+
+#: src/ui/dir_compare.c:682 src/ui/file_compare.c:272
+#, c-format
+msgid "Can't change directory to*\"%s\"*%s"
+msgstr ""
+
+#: src/ui/dir_compare.c:697
+#, c-format
+msgid "Failed to launch compare helper.*Check %s in the main config."
+msgstr ""
+
+#: src/ui/dir_compare.c:709
+#, c-format
+msgid ""
+"Compare helper not available:*\"%s\"*Install it or update %s in the main "
+"config."
+msgstr ""
+
+#: src/ui/dir_list.c:29
+msgid "AppState volume cache boundary failed*ABORT"
+msgstr ""
+
+#: src/ui/dir_list.c:42
+msgid "AppState volume cache update failed*ABORT"
+msgstr ""
+
+#: src/ui/dir_ops.c:1018
+msgid "MAKE DIRECTORY:"
+msgstr ""
+
+#: src/ui/dir_ops.c:1626 src/ui/preview_transition.c:80
+#: src/ui/preview_transition.c:97
+msgid "Both panes need a file for dual preview."
+msgstr ""
+
+#: src/ui/dir_ops.c:2375
+msgid "Current directory disappeared"
+msgstr ""
+
+#: src/ui/display.c:23
+msgctxt "history.commands"
+msgid "help"
+msgstr ""
+
+#: src/ui/display.c:25
+msgctxt "history.commands"
+msgid "Delete"
+msgstr ""
+
+#: src/ui/display.c:27
+msgctxt "history.commands"
+msgid "Pin/unpin"
+msgstr ""
+
+#: src/ui/display.c:29
+msgctxt "history.commands"
+msgid "select"
+msgstr ""
+
+#: src/ui/display.c:31
+msgctxt "history.commands"
+msgid "cancel"
+msgstr ""
+
+#: src/ui/display.c:684
+msgctxt "preview.footer"
+msgid "help"
+msgstr ""
+
+#: src/ui/display.c:685
+msgctxt "preview.footer"
+msgid "refresh"
+msgstr ""
+
+#: src/ui/display.c:686
+msgctxt "preview.footer"
+msgid "pane"
+msgstr ""
+
+#: src/ui/display.c:687
+msgctxt "preview.footer"
+msgid "list"
+msgstr ""
+
+#: src/ui/display.c:688
+msgctxt "preview.footer"
+msgid "single"
+msgstr ""
+
+#: src/ui/display.c:689
+msgctxt "preview.footer"
+msgid "layout"
+msgstr ""
+
+#: src/ui/display.c:690
+msgctxt "preview.footer"
+msgid "swap"
+msgstr ""
+
+#: src/ui/display.c:691
+msgctxt "preview.footer"
+msgid "apps"
+msgstr ""
+
+#: src/ui/display.c:692
+msgctxt "preview.footer"
+msgid "back"
+msgstr ""
+
+#: src/ui/error.c:133
+msgid "I N F O"
+msgstr ""
+
+#: src/ui/error.c
+msgid "PRESS ENTER"
+msgstr ""
+
+#: src/ui/error.c:151
+msgid "N O T I C E"
+msgstr ""
+
+#: src/ui/error.c
+msgid "PLEASE WAIT"
+msgstr ""
+
+#: src/ui/input_line.c
+msgid "Log Path:"
+msgstr ""
+
+#: src/ui/input_line.c
+msgid "Root only"
+msgstr ""
+
+#: src/ui/input_line.c
+msgid "Profile"
+msgstr ""
+
+#: src/ui/input_line.c
+msgctxt "prompt.hints"
+msgid "method"
+msgstr ""
+
+#: src/ui/input_line.c
+msgctxt "prompt.hints"
+msgid "complete"
+msgstr ""
+
+#: src/ui/error.c:172
+msgid "W A R N I N G"
+msgstr ""
+
+#: src/ui/error.c:188
+msgid "ABOUT"
+msgstr ""
+
+#: src/ui/error.c:223
+msgid "INTERNAL ERROR"
+msgstr ""
+
+#: src/ui/error.c:229
+msgid "*In Module \""
+msgstr ""
+
+#: src/ui/error.c:231
+msgid "\"*Line "
+msgstr ""
+
+#: src/ui/f2_picker.c:18
+msgctxt "f2-picker.commands"
+msgid "help"
+msgstr ""
+
+#: src/ui/f2_picker.c:20
+msgctxt "f2-picker.commands"
+msgid "Log"
+msgstr ""
+
+#: src/ui/f2_picker.c:22
+msgctxt "f2-picker.commands"
+msgid "cycle"
+msgstr ""
+
+#: src/ui/f2_picker.c:24
+msgctxt "f2-picker.commands"
+msgid "dotfiles"
+msgstr ""
+
+#: src/ui/f2_picker.c:27
+msgctxt "f2-picker.commands"
+msgid "select"
+msgstr ""
+
+#: src/ui/f2_picker.c:29
+msgctxt "f2-picker.commands"
+msgid "cancel"
+msgstr ""
+
+#: src/ui/file_compare.c:156
+msgid "File compare is not supported in this view mode.*Use disk/user mode."
+msgstr ""
+
+#: src/ui/file_compare.c:161
+msgid ""
+"File compare is not supported in this file context.*Use a normal file list "
+"entry."
+msgstr ""
+
+#: src/ui/file_compare.c:172
+msgid "FILEDIFF helper is not configured.*Set FILEDIFF in the main config."
+msgstr ""
+
+#: src/ui/file_compare.c:182
+msgid "Compare target is empty or invalid.*Choose a file target."
+msgstr ""
+
+#: src/ui/file_compare.c:191 src/ui/file_compare.c:195
+msgid "Compare source path is invalid.*Select a file again."
+msgstr ""
+
+#: src/ui/file_compare.c:207 src/ui/file_compare.c:212
+msgid "File compare requires two files.*Directory targets are unsupported."
+msgstr ""
+
+#: src/ui/file_compare.c:218
+msgid "Can't compare: source and target are the same file."
+msgstr ""
+
+#: src/ui/file_compare.c:230
+#, c-format
+msgid "Compare target does not exist:*\"%s\"*Select a valid file."
+msgstr ""
+
+#: src/ui/file_compare.c:236
+msgid "Could not create temporary file for comparison."
+msgstr ""
+
+#: src/ui/file_compare.c:248
+#, c-format
+msgid "Could not extract compare target:*\"%s\""
+msgstr ""
+
+#: src/ui/file_compare.c:261
+msgid ""
+"FILEDIFF command is invalid or too long.*Check FILEDIFF in the main config."
+msgstr ""
+
+#: src/ui/file_compare.c:288
+msgid ""
+"Failed to launch FILEDIFF helper.*Install/configure FILEDIFF in the main "
+"config."
+msgstr ""
+
+#: src/ui/file_compare.c:300
+#, c-format
+msgid ""
+"FILEDIFF helper not available:*\"%s\"*Install it or update FILEDIFF in the "
+"main config."
+msgstr ""
+
+#: src/ui/file_list.c:53
+msgid "Realloc failed in ReadFileList*ABORT"
+msgstr ""
+
+#: src/ui/help_popup.c:16 src/ui/help_popup.c:28
+msgctxt "help-popup.footer"
+msgid "close"
+msgstr ""
+
+#: src/ui/help_popup.c:18 src/ui/help_popup.c:30
+msgctxt "help-popup.footer"
+msgid "OK"
+msgstr ""
+
+#: src/ui/help_popup.c:22
+msgctxt "help-popup.footer"
+msgid "scroll"
+msgstr ""
+
+#: src/ui/help_popup.c:24
+msgctxt "help-popup.footer"
+msgid "page"
+msgstr ""
+
+#: src/ui/help_popup.c:26
+msgctxt "help-popup.footer"
+msgid "jump"
+msgstr ""
+
+#: src/ui/input_line.c:141
+msgctxt "prompt.hints"
+msgid "browse"
+msgstr ""
+
+#: src/ui/input_line.c:143
+msgctxt "prompt.hints"
+msgid "complete"
+msgstr ""
+
+#: src/ui/input_line.c:145 src/ui/input_line.c:155
+msgctxt "prompt.hints"
+msgid "history"
+msgstr ""
+
+#: src/ui/input_line.c:147 src/ui/input_line.c:157
+msgctxt "prompt.hints"
+msgid "OK"
+msgstr ""
+
+#: src/ui/input_line.c:149 src/ui/input_line.c:159
+msgctxt "prompt.hints"
+msgid "cancel"
+msgstr ""
+
+#: src/ui/input_line.c:152
+msgctxt "prompt.hints"
+msgid "help"
+msgstr ""
+
+#: src/ui/interactions.c:43
+msgctxt "sort.commands"
+msgid "AccTime"
+msgstr ""
+
+#: src/ui/interactions.c:45
+msgctxt "sort.commands"
+msgid "ChgTime"
+msgstr ""
+
+#: src/ui/interactions.c:47
+msgctxt "sort.commands"
+msgid "Extension"
+msgstr ""
+
+#: src/ui/interactions.c:49
+msgctxt "sort.commands"
+msgid "Group"
+msgstr ""
+
+#: src/ui/interactions.c:51
+msgctxt "sort.commands"
+msgid "ModTime"
+msgstr ""
+
+#: src/ui/interactions.c:53
+msgctxt "sort.commands"
+msgid "Name"
+msgstr ""
+
+#: src/ui/interactions.c:55
+msgctxt "sort.commands"
+msgid "Size"
+msgstr ""
+
+#: src/ui/interactions.c:58 src/ui/interactions.c:63
+msgctxt "sort.commands"
+msgid "Owner"
+msgstr ""
+
+#: src/ui/interactions.c:60
+msgctxt "sort.commands"
+msgid "Order [ascending]"
+msgstr ""
+
+#: src/ui/interactions.c:65
+msgctxt "sort.commands"
+msgid "Order [descending]"
+msgstr ""
+
+#: src/ui/interactions.c:111
+msgid "To Directory:"
+msgstr ""
+
+#: src/ui/interactions.c:471
+msgid "Cannot access selected source path"
+msgstr ""
+
+#: src/ui/interactions.c:666
+msgid "Create archive: name with suffix"
+msgstr ""
+
+#: src/ui/interactions.c:674
+msgid "Archive name is too long"
+msgstr ""
+
+#: src/ui/interactions.c:690
+msgid "Archive name required before suffix"
+msgstr ""
+
+#: src/ui/interactions.c:730
+msgid "Out of memory while creating archive"
+msgstr ""
+
+#: src/ui/interactions.c:751
+#, c-format
+msgid "Unsupported archive format: %s"
+msgstr ""
+
+#: src/ui/interactions.c:754
+msgid "Failed to create archive"
+msgstr ""
+
+#: src/ui/interactions.c:758
+msgid "Archive creation requires libarchive support"
+msgstr ""
+
+#: src/ui/interactions.c:782
+msgid "Can't rename: New name same as old name."
+msgstr ""
+
+#: src/ui/interactions.c:787
+msgid "Invalid new name:*No slashes when renaming!"
+msgstr ""
+
+#: src/ui/interactions.c:905
+msgid "SEARCH TAGGED:"
+msgstr ""
+
+#: src/ui/interactions.c:923
+msgid "Search command too long."
+msgstr ""
+
+#: src/ui/interactions.c:941
+msgid "Pipe-Command:"
+msgstr ""
+
+#: src/ui/interactions.c:1024
+msgctxt "filter.hints"
+msgid "all files"
+msgstr ""
+
+#: src/ui/interactions.c:1025
+msgctxt "filter.hints"
+msgid "tagged"
+msgstr ""
+
+#: src/ui/interactions.c:1027
+msgctxt "filter.hints"
+msgid "history"
+msgstr ""
+
+#: src/ui/interactions.c:1029
+msgctxt "filter.hints"
+msgid "OK"
+msgstr ""
+
+#: src/ui/interactions.c:1031
+msgctxt "filter.hints"
+msgid "cancel"
+msgstr ""
+
+#: src/ui/interactions.c:1057
+msgid "Invalid Filter Spec"
+msgstr ""
+
+#: src/ui/key_engine.c:387
+msgctxt "choice-prompt.commands"
+msgid "help"
+msgstr ""
+
+#: src/ui/key_engine.c:389
+msgctxt "choice-prompt.commands"
+msgid "cancel"
+msgstr ""
+
+#: src/ui/preview_state.c:150
+msgid "Preview blocked: unsafe archive path."
+msgstr ""
+
+#: src/ui/preview_state.c:152
+msgid "Preview archive is unreadable."
+msgstr ""
+
+#: src/ui/preview_state.c:158 src/ui/preview_state.c:167
+#: src/ui/preview_state.c:174
+msgid "Preview extraction failed."
+msgstr ""
+
+#: src/ui/preview_state.c:166
+msgid "Preview archive member exceeds 64 MiB."
+msgstr ""
+
+#: src/ui/preview_state.c:196
+msgid "No file to preview."
+msgstr ""
+
+#: src/ui/print_controller.c:24
+msgctxt "output-destination.hints"
+msgid "format"
+msgstr ""
+
+#: src/ui/print_controller.c:26
+msgctxt "output-destination.hints"
+msgid "complete"
+msgstr ""
+
+#: src/ui/print_controller.c:28
+msgctxt "output-destination.hints"
+msgid "history"
+msgstr ""
+
+#: src/ui/print_controller.c:30
+msgctxt "output-destination.hints"
+msgid "OK"
+msgstr ""
+
+#: src/ui/print_controller.c:32
+msgctxt "output-destination.hints"
+msgid "cancel"
+msgstr ""
+
+#: src/ui/print_controller.c:35
+msgctxt "output-command.hints"
+msgid "history"
+msgstr ""
+
+#: src/ui/print_controller.c:37
+msgctxt "output-command.hints"
+msgid "OK"
+msgstr ""
+
+#: src/ui/print_controller.c:39
+msgctxt "output-command.hints"
+msgid "cancel"
+msgstr ""
+
+#: src/ui/print_controller.c:83
+msgid "Framed"
+msgstr ""
+
+#: src/ui/print_controller.c:85
+msgid "Page break"
+msgstr ""
+
+#: src/ui/print_controller.c:91
+msgid "Catalog"
+msgstr ""
+
+#: src/ui/link_prompt.c:19
+msgid "hard link"
+msgstr ""
+
+#: src/ui/link_prompt.c:19
+msgid "symbolic link"
+msgstr ""
+
+#: src/ui/link_prompt.c:20
+#, c-format
+msgid "LINK TARGET [%s]:"
+msgstr ""
+
+#: src/ui/link_prompt.c:60
+msgctxt "prompt.hints"
+msgid "symbolic"
+msgstr ""
+
+#: src/ui/link_prompt.c:62
+msgctxt "prompt.hints"
+msgid "hard"
+msgstr ""
+
+#: src/ui/link_prompt.c:64
+msgctxt "prompt.hints"
+msgid "type"
+msgstr ""
+
+#: src/ui/link_prompt.c:66
+msgctxt "prompt.hints"
+msgid "clear"
+msgstr ""
+
+#: src/ui/link_prompt.c:103
+msgid "LINK NAME:"
+msgstr ""
+
+#: src/ui/link_prompt.c:109
+msgid "Link destination already exists"
+msgstr ""
+
+#: src/ui/link_prompt.c:111
+msgid "Enter a name within the selected directory"
+msgstr ""
+
+#: src/ui/link_prompt.c:113
+#, c-format
+msgid "Cannot create link*%s"
+msgstr ""
+
+#: src/ui/print_controller.c:88
+msgid "Raw"
+msgstr ""
+
+#: src/ui/print_controller.c:273 src/ui/print_controller.c:308
+msgid "No destination specified"
+msgstr ""
+
+#: src/ui/print_controller.c:303
+#, c-format
+msgid "Failed to open file*%s*"
+msgstr ""
+
+#: src/ui/print_controller.c:306
+msgid "Output operation failed"
+msgstr ""
+
+#: src/ui/tagged_view.c:22
+msgctxt "tagged-view.commands"
+msgid "help"
+msgstr ""
+
+#: src/ui/tagged_view.c:24
+msgctxt "tagged-view.commands"
+msgid "next page"
+msgstr ""
+
+#: src/ui/tagged_view.c:26
+msgctxt "tagged-view.commands"
+msgid "prev page"
+msgstr ""
+
+#: src/ui/tagged_view.c:28
+msgctxt "tagged-view.commands"
+msgid "Quit"
+msgstr ""
+
+#: src/ui/tagged_view.c:31
+msgctxt "tagged-view.commands"
+msgid "Next file"
+msgstr ""
+
+#: src/ui/tagged_view.c:33
+msgctxt "tagged-view.commands"
+msgid "Prev file"
+msgstr ""
+
+#: src/ui/tagged_view.c:36
+msgctxt "tagged-view.commands"
+msgid "next hit"
+msgstr ""
+
+#: src/ui/tagged_view.c:38
+msgctxt "tagged-view.commands"
+msgid "prev hit"
+msgstr ""
+
+#: src/ui/tagged_view.c:459
+msgid "Search pattern too long."
+msgstr ""
+
+#: src/ui/tagged_view.c:470
+msgid "Tagged viewer command too long."
+msgstr ""
+
+#: src/ui/tagged_view.c:494
+msgid "Could not prepare temp dir template for viewing"
+msgstr ""
+
+#: src/ui/tagged_view.c:500
+msgid "Could not create temp dir for viewing"
+msgstr ""
+
+#: src/ui/tagged_view.c:519
+msgid "Out of memory while preparing tagged view"
+msgstr ""
+
+#: src/ui/tagged_view.c:606
+msgid "Archive view limit (100) reached."
+msgstr ""
+
+#: src/ui/tagged_view.c:630 src/ui/tagged_view.c:638 src/ui/tagged_view.c:645
+#: src/ui/tagged_view.c:653 src/ui/tagged_view.c:660
+#, c-format
+msgid "Skipped long archive path*\"%s\""
+msgstr ""
+
+#: src/ui/tagged_view.c:665
+#, c-format
+msgid "Skipped unsafe archive member path*\"%s\""
+msgstr ""
+
+#: src/ui/tagged_view.c:675 src/ui/tagged_view.c:690 src/ui/tagged_view.c:697
+#, c-format
+msgid "Skipped long temp path*\"%s\""
+msgstr ""
+
+#: src/ui/tagged_view.c:682
+#, c-format
+msgid "Failed to prepare temp path*\"%s\""
+msgstr ""
+
+#: src/ui/tagged_view.c:708
+#, c-format
+msgid "Failed to extract*\"%s\""
+msgstr ""
+
+#: src/ui/tagged_view.c:713
+msgid "Archive view requires libarchive support."
+msgstr ""
+
+#: src/ui/tagged_view.c:730
+msgid "No files extracted."
+msgstr ""
+
+#: src/ui/ui_edit_config.c:31
+msgctxt "config.commands"
+msgid "config"
+msgstr ""
+
+#: src/ui/ui_edit_config.c:33
+msgctxt "config.commands"
+msgid "commands"
+msgstr ""
+
+#: src/ui/ui_edit_config.c:35
+msgctxt "config.commands"
+msgid "themes"
+msgstr ""
+
+#: src/ui/ui_edit_config.c:37
+msgctxt "config.commands"
+msgid "reload"
+msgstr ""
+
+#: src/ui/ui_edit_config.c:39
+msgctxt "config.commands"
+msgid "quit"
+msgstr ""
+
+#: src/ui/ui_edit_config.c:368 src/ui/ui_edit_config.c:397
+msgid "Reload failed: can't read config"
+msgstr ""
+
+#: src/ui/ui_edit_config.c:381
+msgid "Reload failed: can't apply config"
+msgstr ""
+
+#: src/ui/ui_edit_config.c:411
+msgid "Reload failed: can't load commands"
+msgstr ""
+
+#: src/ui/ui_edit_config.c:424
+msgid "Reload failed: can't load theme"
+msgstr ""
+
+#: src/ui/view_internal.c:43 src/ui/view_internal.c:50
+msgctxt "viewer.commands"
+msgid "Quit"
+msgstr ""
+
+#: src/ui/view_internal.c:45 src/ui/view_internal.c:52
+msgctxt "viewer.commands"
+msgid "redraw"
+msgstr ""
+
+#: src/ui/view_internal.c:47
+msgctxt "viewer.commands"
+msgid "change edit mode"
+msgstr ""
+
+#: src/ui/view_internal.c:54
+msgctxt "viewer.commands"
+msgid "Edit hex"
+msgstr ""
+
+#: src/ui/view_internal.c:57
+msgctxt "viewer.commands"
+msgid "page"
+msgstr ""
+
+#: src/ui/view_internal.c:59
+msgctxt "viewer.commands"
+msgid "of line"
+msgstr ""
+
+#: src/ui/view_internal.c:61
+msgctxt "viewer.commands"
+msgid "line"
+msgstr ""
+
+#: src/ui/view_internal.c:351
+msgid "Malloc failed*ABORT"
+msgstr ""
+
+#: src/ui/volume_menu.c:16
 msgctxt "volume-menu.commands"
 msgid "help"
 msgstr ""
 
+#: src/ui/volume_menu.c:18
 msgctxt "volume-menu.commands"
 msgid "release"
 msgstr ""
 
+#: src/ui/volume_menu.c:20
 msgctxt "volume-menu.commands"
 msgid "switch"
 msgstr ""
 
+#: src/ui/volume_menu.c:22
 msgctxt "volume-menu.commands"
 msgid "cancel"
+msgstr ""
+
+#: src/ui/volume_menu.c:310
+msgid "No volumes currently loaded."
+msgstr ""
+
+#: src/ui/volume_menu.c:322
+msgid "Failed to create window for volume selection."
+msgstr ""
+
+#: src/ui/volume_menu.c:439
+msgid "Cannot release the last volume."
+msgstr ""
+
+#: src/util/history_utils.c:386 src/util/history_utils.c:390
+#, c-format
+msgid "Can't save history \"%s\"*%s"
+msgstr ""
+
+#: src/util/memory_utils.c:13
+#, c-format
+msgid "Malloc Failed (size: %lu)*ABORT"
+msgstr ""
+
+#: src/util/memory_utils.c:22
+#, c-format
+msgid "Calloc Failed (count: %lu, size: %lu)*ABORT"
+msgstr ""
+
+#: src/util/memory_utils.c:32
+#, c-format
+msgid "Realloc Failed (size: %lu)*ABORT"
+msgstr ""
+
+#: src/util/memory_utils.c:44
+msgid "Strdup Failed*ABORT"
+msgstr ""
+
+#: src/util/path_utils.c:573
+msgid "Fnsplit not possible!*out of memory"
+msgstr ""
+
+#: src/util/path_utils.c:674
+msgid "NormPath failed*out of memory"
+msgstr ""
+
+#: src/ui/runtime_help.c
+msgid "Keys on this page use the default bindings for this view."
 msgstr ""

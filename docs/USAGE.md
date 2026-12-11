@@ -57,7 +57,7 @@ Use this reference for detailed mode, command, prompt, and support information.
 ### Navigation
 
 #### Control-key notation
-`C-<chr>` means hold the Control key while typing `<chr>`. For example, `C-f` means hold Control and type `f`.
+`Ctrl+<key>` means hold the Control key while typing that key. For example, `Ctrl+F` means hold Control and type `f`.
 ### Directory Mode
 
 #### Overview
@@ -66,14 +66,17 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 
 #### Directory navigation
 * **Enter / Right / Left**: `Enter` opens the file window and finishes logging when the selected directory is not expanded yet. `Right` expands first and then descends. `Left` collapses the current node or climbs to its parent.
+* **Backslash**: Jump directly to the parent in the filesystem tree. Set `TREE_SORT=descending` in the profile for reverse sibling order in the tree and directory picker. Set `PATH_BREADCRUMBS=1` to show path components separately in the header, including when both split-panel paths are shown.
 * **Logging controls**: `+` logs or reveals one level without moving. `*` expands recursively. `-` collapses the branch, and a second `-` on a collapsed logged node releases it back to an unlogged state.
 * **Tree ownership**: Directory Mode owns branch shape and logged-tree coverage. File lists, Showall, and Global only project files from the tree you have already logged.
 
 #### Directory command families
 * **Presentation and scope**: `1..9 view` changes the panel presentation. `0` does nothing on filesystem volumes. `Filter`, `Showall`, `Global`, and `Jump` change which projected file set or visible subset you are inspecting.
 * **Filesystem changes**: `Attributes`, `Rename`, `Delete`, `Makedir`, and `New File` change metadata or create/remove entries. `Log` adds or reloads a logged root.
+* **Create Link**: Press `N` to create a symbolic or hard link. The target starts with the selected directory or file. Press `s` or `h` before editing to choose a type, or `F3` at any time while entering the target. Use `Ctrl+U` to clear the prefilled path. Press Enter and provide a new name in the selected directory. In File, Showall and Global views, the link is created in the highlighted file’s directory. Relative targets are resolved from that directory. A destination that already exists is preserved. Lowercase `n` still creates an empty file.
 * **Working-set control**: `Tag`, `Untag`, and `I` / `Invert Tags` define the set that later bulk commands consume. `I` flips tags only on filter-matching visible files in the selected directory.
-* **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command.
+* **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command. For a single directory, `Archive` suggests an editable `directory.tar` filename.
+* **Sync and Pathcopy**. `Y` previews a one-way directory update to an existing local destination using optional rsync. Review the plan and press Enter to apply or Esc to cancel. The directories must be distinct and neither can contain the other. Press Up in the destination prompt to recall a recent path and P in the history list to pin it. Destination-only files stay in place. `Ctrl+Y` copies the directory with its path relative to the logged root.
 * **Cross-surface actions**: `Compare` hands off to the compare flow, `Execute` runs a shell command with the current path, `Volume` switches logged volumes, `Dotfiles` toggles hidden entries, and `Quit` leaves ytnova.
 ### File Mode
 
@@ -83,16 +86,20 @@ It owns file navigation, file-scoped commands, tagged actions, and export entry 
 
 #### File navigation
 * **Presentation**: `1..9 view` stays in file mode and changes Name, Attributes, Owner, and Times plus Compact, size units, Mini preview, File detail, and the Git band where they apply. `0` does nothing on filesystem volumes.
-* **Enter**: Switch between the embedded file window and full-screen file mode without leaving the same file list.
-* **Columns**: `Left` and `Right` move across visible file columns. In single-column layouts they page backward and forward through the same list.
+* **Enter**: Log the selected archive from the disk file list. For ordinary files, switch between the embedded file window and full-screen file mode.
+* **Columns**: `Left` and `Right` move across visible file columns. In single-column layouts they page backward and forward through the same list. In Compact file lists, [ narrows the columns, ] widens them, and { or } returns to automatic sizing.
 
 #### File command families
 * **Inspection**: `View`, `Hex`, and `Edit` open the selected file through the configured pager, hex viewer, or editor.
+  Set `FORCE_INTERNAL_VIEWER=1` in the profile to use the built-in text viewer
+  for both `V` (View) and `Ctrl+V` (View tagged). This setting takes precedence
+  over `PAGER` and `TAGGEDVIEWER` for those commands.
 * **Transfer**: `Copy`, `Move`, and `Pathcopy` operate on the selected file. `Copy tagged` and `Move tagged` apply the same target rules to the tagged set.
+* **Tagged rename**. `Ctrl+R` previews changes to regular files on Linux and supported FreeBSD systems when native atomic no-replace is available. Use the usual wildcard pattern, `@number:item-#.*` for numbering, or `@lower:*` and `@upper:*` for ASCII case changes. Use `@replace:old:new` for literal replacement, `@keep:regex` to keep the first nonempty POSIX extended regex match, or `@remove:regex` to remove it. Unmatched filenames stay unchanged. Press Y to apply, N to skip, A to apply the remaining changes, or Esc to stop.
 * **Working-set control**: `Tag`, `Untag`, `Tag all`, `Untag all`, and `I` / `Invert Tags` build or clear the set that later bulk commands consume. `I` flips tags only on matching visible files in the active list; Showall and Global limit it to their current result sets.
-* **List control**: `Filter`, `Sort`, `Jump`, and `Dotfiles` change how the current file list is projected. The filter prompt still owns the tagged-only scope toggle on `Tab`.
-* **Metadata and creation**: `Attributes`, `Rename`, `Delete`, and `New File` edit file state. `Log` opens `Log Path:` prefilled with the selected path; it accepts directories and recognized archive files only.
-* **Output and shell handoff**: `Output`, `Pipe`, `Execute`, and `Archive` export the current file or tagged set. `Execute` expands the prefilled `{}` path, and `C-x` reruns the command once per tagged file.
+* **List control**: `Filter`, `Sort`, `Jump`, and `Dotfiles` change how the current file list is projected. The filter prompt still owns the tagged-only scope toggle on `Tab`. In the Sort prompt, use `I` to switch whether case matters and `O` to switch direction. Set `SORT_CASE_SENSITIVE=1` for case-sensitive sorting on newly logged volumes.
+* **Metadata and creation**: `Attributes`, `Rename`, `Delete`, `New File`, and `Create Link` edit file state. `Log` opens `Log Path:` prefilled with the selected path; it accepts directories and recognized archive files only.
+* **Output and shell handoff**: `Output`, `Pipe`, `Execute`, and `Archive` export the current file or tagged set. `Execute` expands the prefilled `{}` path, and `Ctrl+X` reruns the command once per tagged file.
 * **Cross-surface actions**: `Compare` enters the compare flow, `Search tagged` narrows the tagged set by content, `Volume` switches logged volumes, and `Quit` exits ytnova.
 ### Archive-Dir Mode
 
@@ -138,9 +145,9 @@ It keeps single-volume scope while flattening directory boundaries.
 
 #### Showall behavior
 * **Scope**: Showall flattens one logged volume into one file list. It never crosses into other logged volume roots.
-* **Return path**: `Esc` returns to the directory you came from, and `\` jumps to the owner directory of the selected file within that same volume.
+* **Return path**: `Esc` returns to the directory you came from, and `\` jumps to the selected file's directory in that volume and keeps file focus.
 * **List control**: `Sort`, `Filter`, `Jump`, and `Dotfiles` apply to the aggregated Showall result set rather than to each directory separately. The filter prompt still provides the tagged-only toggle on `Tab`.
-* **Command family**: Showall reuses the File Mode command surface: `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Pipe`, `Quit`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump`, and `Dotfiles`. The difference is only the flattened single-volume scope.
+* **Command family**: Showall reuses the File Mode command surface: `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Create Link`, `Pipe`, `Quit`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump`, and `Dotfiles`. The difference is only the flattened single-volume scope.
 ### Global Mode
 
 #### Overview
@@ -149,24 +156,26 @@ It keeps multi-volume scope while flattening directory boundaries.
 
 #### Global behavior
 * **Scope**: Global flattens every logged volume into one file list.
-* **Return path**: `Esc` returns to the prior directory surface, and `\` jumps to the owner directory even when it lives under another logged volume root.
+* **Return path**: `Esc` returns to the prior directory surface, and `\` jumps to the owner directory, including across logged volumes, and keeps file focus.
 * **List control**: `Filter`, `Jump`, `Dotfiles`, and `Sort` operate on the aggregated Global result set. Repeating `G` is a no-op because you are already in Global.
-* **Command family**: Global reuses the File Mode command surface: `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Pipe`, `Quit`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump`, and `Dotfiles`. The difference is the multi-volume scope and the cross-volume owner jump.
+* **Command family**: Global reuses the File Mode command surface: `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Create Link`, `Pipe`, `Quit`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump`, and `Dotfiles`. The difference is the multi-volume scope and the cross-volume owner jump.
 ### File Preview Mode
 
 #### Overview
 F7 preview overlays file preview controls on top of the underlying file-selection context.
-The preview owns scrolling while the underlying selection still owns the file target.
+The preview owns scrolling while the underlying selection still owns the file target. In single-pane preview, [ narrows the file list, ] widens it, and 0 restores the default width.
 
 #### Preview navigation
-* **Two scopes stay active**: the underlying file selection still moves with `Up`, `Down`, `PgUp`, `PgDn`, `Home`, and `End`, while the preview buffer scrolls with `Shift-Up/Shift-Down`, `C-p/C-n`, `Shift-PgUp/Shift-PgDn`, and `Shift-Home/Shift-End`.
-* **Leaving preview**: `F7` or `Esc` returns to the suspended directory/file surface without discarding its current selection.
-* **Blocked overlays**: `F8` split and `Tab` panel switching are disabled while preview is active.
+* **Two scopes stay active**: the underlying file selection still moves with `Up`, `Down`, `PgUp`, `PgDn`, `Home`, and `End`, while the preview buffer scrolls with `Shift-Up/Shift-Down`, `Ctrl+P/Ctrl+N`, `Shift-PgUp/Shift-PgDn`, and `Shift-Home/Shift-End`.
+* **Leaving preview**: `F7` removes preview without discarding the file selection. `Esc` removes the most recently added preview or split layer.
+- **Composed preview**: `F7` and `F8` compose in either order. Default framed previews are stacked; `o` changes orientation, `Tab` focuses the other preview, and `Shift+F8` swaps complete panels. Uppercase `O` keeps selected-file Output, and configured user commands take precedence. `F5` refreshes both caches. `F7` removes preview, `F8` removes split, and `Esc` removes the latest layer. Each pane keeps its own target and viewport. Ordinary single-preview `Tab` stays in its pane. Archive extraction is capped at 64 MiB per member and caches are removed on exit.
 
 #### Preview command families
-* **File-mode command reuse**: Preview keeps the file-focused command family available: `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Invert Tags`, `Compare`, `Move`, `New File`, `Rename`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump`, and `Dotfiles`.
-* **Tagged and bulk behavior**: `C-k` still copies the tagged set, and `C-s` still runs Search Tagged without leaving preview.
+* **File-mode command reuse**: Preview keeps the file-focused command family available: `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Invert Tags`, `Compare`, `Move`, `New File`, `Create Link`, `Rename`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump`, and `Dotfiles`.
+* **Tagged and bulk behavior**: `Ctrl+C` copies the tagged set, and `Ctrl+S` still runs Search Tagged without leaving preview.
 * **Applications handoff**: `F9` opens the Applications menu from preview without closing preview first.
+
+Set `PREVIEW_HELPER` to the absolute path of a trusted executable to render regular filesystem files as plain text. It receives the selected path as one argument. YtreeNova limits the run to 650 ms and 64 KiB and uses the built-in preview when rendering fails. Each panel caches independently. F5 refreshes the cache.
 ### Split Screen Mode
 
 #### Overview
@@ -175,6 +184,7 @@ Use the split page for the live footer command list and this page for the shared
 
 #### Split controls
 * **Panel ownership**: Each panel keeps its own selection, tags, logged volume, view bands, and restore state. Split mode changes only which panel is active for the next command.
+* **Swap positions**: `Shift+F8` exchanges the left and right panels and keeps focus on the same panel.
 * **Target defaults**: Copy, move, and compare prompts seed the inactive panel as the default destination or target, but you can still edit that default before the operation runs.
 * **Leaving split**: `F8` returns to one-panel mode. `Tab` switches the active panel without merging state between them.
 # KEY BINDINGS
@@ -233,11 +243,11 @@ When `VI_KEYS=1` in `[GLOBAL]`, ytnova reserves lowercase vi navigation keys:
 ### Kitty Keyboard Protocol
 
 #### Optional Kitty keyboard protocol
-YtreeNova uses the kitty keyboard protocol when the active terminal path supports it. This lets YtreeNova tell `C-m` from Enter, so `C-m` moves tagged files.
+YtreeNova uses the kitty keyboard protocol when the active terminal path supports it. This lets YtreeNova tell `Ctrl+M` from Enter, so `Ctrl+M` moves tagged files.
 
 To enable this in Kitty, add `keyboard_protocol kitty` to `~/.config/kitty/kitty.conf` and restart Kitty. Other terminals that support the protocol work too. If you use a multiplexer or remote session, it must pass the protocol through unchanged.
 
-Without protocol support, YtreeNova silently uses `C-n` to move tagged files.
+Without protocol support, YtreeNova silently uses `Ctrl+N` to move tagged files.
 ### Shared Commands
 
 #### Overview
@@ -250,13 +260,16 @@ Surface-specific details still belong to the relevant mode or prompt topic.
 * **F6**: Change the stats/details presentation for the active view.
 * **F7**: Toggle preview for the active file context.
 * **F8**: Toggle split-screen mode.
+  Set `SPLIT_HEADER_PATHS=both` in the profile to show both directory paths in
+  the split header. An asterisk marks the active panel. The default `active`
+  shows only the active path.
 * **F9**: Open the Applications menu.
 * **F10**: Open the configuration command surface.
 * **Esc**: Back out of the current overlay, prompt, or popup.
 
 #### Footer space
 The footer is authoritative for the active command map. `commands.conf` may change bindings and labels, so use the footer for the exact active keys.
-When the footer is truncated in small terminal windows, use `C--` to reduce the terminal text size or `C-+` to increase it.
+When the footer is truncated in small terminal windows, use `Ctrl+-` to reduce the terminal text size or `Ctrl++` to increase it.
 ### Directory Mode
 
 #### Overview
@@ -265,14 +278,17 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 
 #### Directory navigation
 * **Enter / Right / Left**: `Enter` opens the file window and finishes logging when the selected directory is not expanded yet. `Right` expands first and then descends. `Left` collapses the current node or climbs to its parent.
+* **Backslash**: Jump directly to the parent in the filesystem tree. Set `TREE_SORT=descending` in the profile for reverse sibling order in the tree and directory picker. Set `PATH_BREADCRUMBS=1` to show path components separately in the header, including when both split-panel paths are shown.
 * **Logging controls**: `+` logs or reveals one level without moving. `*` expands recursively. `-` collapses the branch, and a second `-` on a collapsed logged node releases it back to an unlogged state.
 * **Tree ownership**: Directory Mode owns branch shape and logged-tree coverage. File lists, Showall, and Global only project files from the tree you have already logged.
 
 #### Directory command families
 * **Presentation and scope**: `1..9 view` changes the panel presentation. `0` does nothing on filesystem volumes. `Filter`, `Showall`, `Global`, and `Jump` change which projected file set or visible subset you are inspecting.
 * **Filesystem changes**: `Attributes`, `Rename`, `Delete`, `Makedir`, and `New File` change metadata or create/remove entries. `Log` adds or reloads a logged root.
+* **Create Link**: Press `N` to create a symbolic or hard link. The target starts with the selected directory or file. Press `s` or `h` before editing to choose a type, or `F3` at any time while entering the target. Use `Ctrl+U` to clear the prefilled path. Press Enter and provide a new name in the selected directory. In File, Showall and Global views, the link is created in the highlighted file’s directory. Relative targets are resolved from that directory. A destination that already exists is preserved. Lowercase `n` still creates an empty file.
 * **Working-set control**: `Tag`, `Untag`, and `I` / `Invert Tags` define the set that later bulk commands consume. `I` flips tags only on filter-matching visible files in the selected directory.
-* **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command.
+* **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command. For a single directory, `Archive` suggests an editable `directory.tar` filename.
+* **Sync and Pathcopy**. `Y` previews a one-way directory update to an existing local destination using optional rsync. Review the plan and press Enter to apply or Esc to cancel. The directories must be distinct and neither can contain the other. Press Up in the destination prompt to recall a recent path and P in the history list to pin it. Destination-only files stay in place. `Ctrl+Y` copies the directory with its path relative to the logged root.
 * **Cross-surface actions**: `Compare` hands off to the compare flow, `Execute` runs a shell command with the current path, `Volume` switches logged volumes, `Dotfiles` toggles hidden entries, and `Quit` leaves ytnova.
 ### File Mode
 
@@ -282,16 +298,20 @@ It owns file navigation, file-scoped commands, tagged actions, and export entry 
 
 #### File navigation
 * **Presentation**: `1..9 view` stays in file mode and changes Name, Attributes, Owner, and Times plus Compact, size units, Mini preview, File detail, and the Git band where they apply. `0` does nothing on filesystem volumes.
-* **Enter**: Switch between the embedded file window and full-screen file mode without leaving the same file list.
-* **Columns**: `Left` and `Right` move across visible file columns. In single-column layouts they page backward and forward through the same list.
+* **Enter**: Log the selected archive from the disk file list. For ordinary files, switch between the embedded file window and full-screen file mode.
+* **Columns**: `Left` and `Right` move across visible file columns. In single-column layouts they page backward and forward through the same list. In Compact file lists, [ narrows the columns, ] widens them, and { or } returns to automatic sizing.
 
 #### File command families
 * **Inspection**: `View`, `Hex`, and `Edit` open the selected file through the configured pager, hex viewer, or editor.
+  Set `FORCE_INTERNAL_VIEWER=1` in the profile to use the built-in text viewer
+  for both `V` (View) and `Ctrl+V` (View tagged). This setting takes precedence
+  over `PAGER` and `TAGGEDVIEWER` for those commands.
 * **Transfer**: `Copy`, `Move`, and `Pathcopy` operate on the selected file. `Copy tagged` and `Move tagged` apply the same target rules to the tagged set.
+* **Tagged rename**. `Ctrl+R` previews changes to regular files on Linux and supported FreeBSD systems when native atomic no-replace is available. Use the usual wildcard pattern, `@number:item-#.*` for numbering, or `@lower:*` and `@upper:*` for ASCII case changes. Use `@replace:old:new` for literal replacement, `@keep:regex` to keep the first nonempty POSIX extended regex match, or `@remove:regex` to remove it. Unmatched filenames stay unchanged. Press Y to apply, N to skip, A to apply the remaining changes, or Esc to stop.
 * **Working-set control**: `Tag`, `Untag`, `Tag all`, `Untag all`, and `I` / `Invert Tags` build or clear the set that later bulk commands consume. `I` flips tags only on matching visible files in the active list; Showall and Global limit it to their current result sets.
-* **List control**: `Filter`, `Sort`, `Jump`, and `Dotfiles` change how the current file list is projected. The filter prompt still owns the tagged-only scope toggle on `Tab`.
-* **Metadata and creation**: `Attributes`, `Rename`, `Delete`, and `New File` edit file state. `Log` opens `Log Path:` prefilled with the selected path; it accepts directories and recognized archive files only.
-* **Output and shell handoff**: `Output`, `Pipe`, `Execute`, and `Archive` export the current file or tagged set. `Execute` expands the prefilled `{}` path, and `C-x` reruns the command once per tagged file.
+* **List control**: `Filter`, `Sort`, `Jump`, and `Dotfiles` change how the current file list is projected. The filter prompt still owns the tagged-only scope toggle on `Tab`. In the Sort prompt, use `I` to switch whether case matters and `O` to switch direction. Set `SORT_CASE_SENSITIVE=1` for case-sensitive sorting on newly logged volumes.
+* **Metadata and creation**: `Attributes`, `Rename`, `Delete`, `New File`, and `Create Link` edit file state. `Log` opens `Log Path:` prefilled with the selected path; it accepts directories and recognized archive files only.
+* **Output and shell handoff**: `Output`, `Pipe`, `Execute`, and `Archive` export the current file or tagged set. `Execute` expands the prefilled `{}` path, and `Ctrl+X` reruns the command once per tagged file.
 * **Cross-surface actions**: `Compare` enters the compare flow, `Search tagged` narrows the tagged set by content, `Volume` switches logged volumes, and `Quit` exits ytnova.
 ### Archive-Dir Mode
 
@@ -343,9 +363,15 @@ Finally choose which result class to tag on the source side.
 
 #### Compare rules
 * Logged-tree compare uses logged content only. It does not auto-log unopened `+` subdirectories.
-* `FILEDIFF` may use `%1` and `%2`. When those placeholders are missing, ytnova appends source and target paths to the helper command.
+* `FILEDIFF=internal` (default) opens an aligned read-only text comparison. Use `n`/`p` for differences, arrows and Home/End to scroll, `o` for side-by-side/stacked orientation, `F1` for help, and `Esc`/`q` to return. Narrow terminals require choosing a fitting orientation.
+* Built-in comparison uses system `diff` on snapshots of regular text files up to 1 MiB and 32768 lines each. Binary/NUL input is rejected. Provider output is limited to 5 MiB and runtime to ten seconds; `Esc` cancels the provider.
+* Set `FILEDIFF` to an external command to use that helper. `%1` and `%2` expand the two paths. When those placeholders are missing, ytnova appends source and target paths.
+* From a filesystem file, enter the path to a member of a logged archive to compare its contents. Comparison receives a temporary copy, and changes to that copy do not change the archive.
 * External directory/tree compare launches `DIRDIFF` or `TREEDIFF` instead of tagging runtime results.
-* There is no separate compare-tagged-files mode.
+* At an overwrite conflict, `J` compares the exact pending source and destination without another target prompt, then returns to that decision. Both inputs are temporary snapshots even for external `FILEDIFF` helpers.
+* There is no separate compare-tagged-files mode. During tagged copy/move, conflict comparison covers only the current item.
+
+The `[COMPARE]` section in `commands.conf` accepts aliases for the built-in comparison's next change, previous change, layout, help and quit actions. For example, `B | B | Next change | ACTION_COMPARE_NEXT_CHANGE |` adds B. Use the footer or F1 to check the active key.
 
 # COMMAND LINE EDITING
 
@@ -379,6 +405,7 @@ Terms can be stacked by separating them with commas.
 #### Syntax
 * **Glob selectors**: `*` shows everything. `*.c` matches one pattern. `*.c,*.h` stacks multiple include terms.
 * **Exclusions**: Prefix a term with `-`, for example `-*.o`, to subtract matching rows after the include terms.
+* **Git ignores**: Prefix the filespec with `git:`, for example `git:*.c`, to omit ignored, untracked files. Use `git:` alone for no extra filename pattern. This requires Git and a logged path inside a worktree. Press `F5` to reread changed ignore rules.
 * **Extended selectors**: Attribute tests such as `:r` or `:x`, date tests such as `>2023-01-01`, and size tests such as `>1M` can be mixed with glob terms.
 * **Combinations**: `*.c,-*.tmp`, `*.c,*.h,>1M`, `:r,*.sh`, and `*.log,>2024-01-01,-debug*` are all valid compound filters.
 Use normal glob-like patterns such as `*.c`, comma-separated unions such as `*.c,*.h`, exclusions such as `-*.o`, and extended selectors such as `:r`, `:x`, `>2023-01-01`, or `>1M`.
@@ -391,18 +418,18 @@ The tagged-only toggle is offered only when tags already exist in the current sc
 ### Output Help
 
 #### Overview
-Output exports one or more files to a destination using raw, framed, or page-break formats.
+Output exports file contents or a catalog of names to a file or printer command.
 The related output topics cover format, separator, and destination prompts.
 
 #### Output model
 `Output` is a batch export flow, not a viewer.
-It writes the current file or tagged set as `Raw`, `Framed`, or `Page break` text, or sends the same stream to a printer command.
+Ordinary directory output lists matching names in the current directory. In `Catalog` mode, directory output lists sorted paths relative to the current directory, using only logged contents on disk or in an archive. A trailing `/` marks a directory. File and tagged catalogs list names from the selection instead of reading the files.
 
 #### Output order
 Choose the destination class first: file path or Hardcopy.
-When the destination is a file, `F3` cycles `Raw`, `Framed`, and `Page break` before the final path is accepted.
-Framed and page-break output ask for the separator string before returning to the destination prompt.
-Hardcopy asks only for the printer command because it always streams raw output.
+When the destination is a file, `F3` cycles `Raw`, `Framed`, `Page break`, and `Catalog` before the final path is accepted.
+Framed output asks for the separator string. Page break asks for a separator when exporting multiple files.
+When the destination is Hardcopy, `F3` switches between `Raw` and `Catalog` before you accept the printer command.
 # SUPPORT TOPICS
 
 ### Command-line Editing
@@ -420,7 +447,8 @@ Prompt-specific syntax and scope rules belong to the relevant command topic.
 
 #### Shared helpers
 * **Up**: Open or cycle prompt history when that prompt keeps history.
-* **F2**: Open a browser or picker when the current prompt supports browsing.
+* **Tab**: In Execute and Pipe, complete a plain path argument at the cursor and quote the result when needed. If you enter quotes, backslash escapes, or shell operators, Tab leaves the command text as typed.
+* **F2**: Open a browser or picker when the current prompt supports browsing. In `Log Path:`, `F2` switches between configured tree depth and Root only. Use `F3` to browse and `Tab` to complete the current path component without matching case.
 * **F1**: Show syntax or scope rules that matter only to the current prompt.
 ### Copy/Move Targets
 
@@ -430,7 +458,10 @@ First choose the replacement name or wildcard rename pattern.
 Then choose the destination directory.
 The split stays intentional because name/pattern and destination are separate decisions.
 Merging them would hide meaning instead of removing friction.
+Set `COMPARE_REMEMBER_OPTIONS=1` to retain the last accepted directory compare scope, basis and result tag. Each run still asks for a target.
+
 Overwrite conflicts compare size/time so you can judge newer/older and bigger/smaller.
+When copying a regular archive member to a filesystem directory, press `G` at the conflict prompt to choose another name. If that name is taken before the copy finishes, choose a different name.
 
 #### Target forms
 Use a directory path when you want the original names preserved under another directory.
@@ -441,9 +472,11 @@ Use a wildcard pattern such as `*.bak` or `copy-*` when you want ytnova to rewri
 Tagged copy/move uses the same target syntax as single-item copy/move.
 Pathcopy uses the same two-prompt target flow while preserving the selected file's path relative to the current volume root.
 Split mode may seed the inactive-panel directory as the default target, but you can still replace that default before the operation starts.
-Archive-backed copy/move keeps the same destination model even when extraction or archive-aware paths are involved.
+Archive-backed copy/move keeps the same destination model even when extraction or archive-aware paths are involved. Regular files can be copied or moved into writable archives whether logged or unlogged; append a member-directory path to target a nested location. Read-only or invalid archive destinations are rejected before overwrite decisions.
 Only real safety prompts may follow the name and destination prompts, such as overwrite/replace conflicts or creating a missing destination directory.
 Overwrite/replace conflicts show source and destination size/time facts when available so you can see whether the destination is newer/older or bigger/smaller before answering.
+These facts describe the original files or archive members. `Y` replaces one file, `N` skips it, `A` replaces all conflicts in the current batch, and `Q` or `Esc` aborts. `J` compares the exact pending pair and returns to the same unresolved decision, preserving names and tagged selection.
+For supported regular-file Copy and Move conflicts, `G` suggests an editable alternate name such as `name.1.ext`. The existing file keeps its name. Esc returns to the conflict. Filesystem destinations require hard-link support. Writable archive destinations check the new basename inside the same member directory before publishing the updated archive.
 Directory copy/move starts after the destination is accepted; there is no extra copy-now or move-now confirmation.
 ### List Jump
 
@@ -452,7 +485,7 @@ Directory copy/move starts after the destination is accepted; there is no extra 
 It remains scoped to the current runtime list.
 
 #### Jump model
-`/` opens an incremental jump prompt for the current visible list only.
+`/` moves the selection as you type in the current visible list. Enter keeps the selection and Esc restores the original selection.
 Tree/directory views jump among visible directory names, while file-oriented views jump among the visible file rows for that surface.
 
 #### Acceptance and cancel
@@ -468,7 +501,7 @@ Conflicting commands move to uppercase or another safe key.
 
 #### Navigation remap
 With `VI_KEYS=1`, lowercase `h`, `j`, `k`, and `l` become `Left`, `Down`, `Up`, and `Right`.
-`C-u` and `C-d` become page up and page down.
+`Ctrl+U` and `Ctrl+D` become page up and page down.
 
 #### Command collisions
 Commands that would steal those lowercase keys move out of the way.
@@ -485,7 +518,7 @@ Profile settings, command labels, themes, and reload all live here.
 
 #### Related files
 `ytnova.conf` owns profile settings.
-`commands.conf` owns user command labels and bindings.
+`commands.conf` owns user command labels and bindings. For example, add `F11 | F11 | Compare | ACTION_COMPARE_FILE |` under `[FILE]` to bind F11 to Compare.
 `themes.conf` owns theme selection and theme-role overrides.
 ### Theming
 

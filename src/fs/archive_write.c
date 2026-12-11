@@ -140,18 +140,78 @@ static int archive_write_file_data(struct archive *writer, int fd,
   return (len < 0) ? -1 : 0;
 }
 
-int Archive_CreateFromPathsWithProgress(
-    const char *dest_path, const char *const *source_paths,
-    const char *const *archive_paths, size_t source_count,
-    ArchiveProgressCallback cb, void *user_data) {
+static int create_archive_stage(const char *destination, char *stage,
+                                size_t capacity) {
+  const char *slash = strrchr(destination, FILE_SEPARATOR_CHAR);
+  int parent_length = slash ? (int)(slash - destination + 1) : 0;
+  int written = snprintf(stage, capacity, "%.*s.ytnova-XXXXXX",
+                         parent_length, destination);
+
+  if (written < 0 || (size_t)written >= capacity)
+    return -1;
+  return mkstemp(stage);
+}
+
+static int publish_archive_stage(const char *stage, const char *destination,
+                                 const struct stat *replace) {
+  char parent[PATH_LENGTH + 1];
+  const char *stage_slash = strrchr(stage, FILE_SEPARATOR_CHAR);
+  const char *target_slash = strrchr(destination, FILE_SEPARATOR_CHAR);
+  const char *stage_name = stage_slash ? stage_slash + 1 : stage;
+  const char *target_name = target_slash ? target_slash + 1 : destination;
+  struct stat current;
+  int parent_fd, target_fd, result;
+
+  if (!replace) {
+    if (link(stage, destination) == 0)
+      return 0;
+    return errno == EEXIST ? ARCHIVE_DESTINATION_CHANGED : -1;
+  }
+
+  if (stage_slash)
+    (void)snprintf(parent, sizeof(parent), "%.*s",
+                   (int)(stage_name - stage), stage);
+  else {
+    parent[0] = '.';
+    parent[1] = '\0';
+  }
+  parent_fd = open(parent, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+  if (parent_fd < 0)
+    return -1;
+  target_fd = openat(parent_fd, target_name,
+                     O_WRONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+  if (target_fd < 0) {
+    result = (errno == ENOENT || errno == ELOOP) ? ARCHIVE_DESTINATION_CHANGED : -1;
+  } else {
+    if (fstat(target_fd, &current) != 0 || !S_ISREG(current.st_mode) ||
+        current.st_dev != replace->st_dev || current.st_ino != replace->st_ino ||
+        current.st_size != replace->st_size ||
+        current.st_mtim.tv_sec != replace->st_mtim.tv_sec ||
+        current.st_mtim.tv_nsec != replace->st_mtim.tv_nsec)
+      result = ARCHIVE_DESTINATION_CHANGED;
+    else
+      result = renameat(parent_fd, stage_name, parent_fd, target_name);
+    close(target_fd);
+  }
+  close(parent_fd);
+  return result;
+}
+
+int Archive_CreateChecked(
+    const char *dest_path, const struct stat *replace,
+    const char *const *source_paths, const char *const *archive_paths,
+    size_t source_count, ArchiveProgressCallback cb, void *user_data) {
   struct archive *writer = NULL;
   ArchiveCreateSpec spec;
+  char stage[PATH_LENGTH + 1];
+  int stage_fd = -1;
   long long bytes_total = 0;
   unsigned int items_total;
   size_t i;
   int rc;
 
-  if (!dest_path || (!source_paths && source_count > 0))
+  if (!dest_path || (!source_paths && source_count > 0) ||
+      (replace && !S_ISREG(replace->st_mode)))
     return -1;
 
   rc = infer_archive_create_spec(dest_path, &spec);
@@ -185,7 +245,9 @@ int Archive_CreateFromPathsWithProgress(
   if (spec.filter_name &&
       archive_write_add_filter_by_name(writer, spec.filter_name) < ARCHIVE_OK)
     goto error;
-  if (archive_write_open_filename(writer, dest_path) != ARCHIVE_OK)
+  stage_fd = create_archive_stage(dest_path, stage, sizeof(stage));
+  if (stage_fd < 0 ||
+      archive_write_open_fd(writer, stage_fd) != ARCHIVE_OK)
     goto error;
 
   for (i = 0; i < source_count; ++i) {
@@ -254,13 +316,53 @@ int Archive_CreateFromPathsWithProgress(
     archive_entry_free(entry);
   }
 
-  rc = archive_write_close(writer);
+  if (archive_write_close(writer) != ARCHIVE_OK)
+    goto error;
   archive_write_free(writer);
-  return (rc == ARCHIVE_OK) ? 0 : -1;
+  writer = NULL;
+  {
+    const mode_t permissions = S_IRWXU | S_IRWXG | S_IRWXO;
+    const mode_t default_permissions = S_IRUSR | S_IWUSR | S_IRGRP |
+                                       S_IWGRP | S_IROTH | S_IWOTH;
+    mode_t mask = umask(0);
+    mode_t mode = replace ? replace->st_mode : default_permissions & ~mask;
+
+    (void)umask(mask);
+    if (fchmod(stage_fd, mode & permissions) != 0)
+      goto error;
+  }
+  rc = close(stage_fd);
+  if (rc == 0)
+    rc = publish_archive_stage(stage, dest_path, replace);
+  if (rc != 0 || !replace)
+    (void)unlink(stage);
+  return rc;
 
 error:
-  archive_write_free(writer);
+  if (writer)
+    archive_write_free(writer);
+  if (stage_fd >= 0) {
+    close(stage_fd);
+    (void)unlink(stage);
+  }
   return -1;
+}
+
+int Archive_CreateFromPathsWithProgress(
+    const char *dest_path, const char *const *source_paths,
+    const char *const *archive_paths, size_t source_count,
+    ArchiveProgressCallback cb, void *user_data) {
+  struct stat existing;
+  const struct stat *replace = NULL;
+
+  if (!dest_path)
+    return -1;
+  if (lstat(dest_path, &existing) == 0)
+    replace = &existing;
+  else if (errno != ENOENT)
+    return -1;
+  return Archive_CreateChecked(dest_path, replace, source_paths, archive_paths,
+                               source_count, cb, user_data);
 }
 
 int Archive_CreateFromPaths(const char *dest_path,
@@ -522,8 +624,7 @@ static int setup_rewrite(char *archive_path, char *tmp_path, struct stat *st,
                          struct archive **a_out) {
   if (stat(archive_path, st) != 0)
     return -1;
-  snprintf(tmp_path, PATH_LENGTH, "%s.tmpXXXXXX", archive_path);
-  *fd_tmp = mkstemp(tmp_path);
+  *fd_tmp = create_archive_stage(archive_path, tmp_path, PATH_LENGTH);
   if (*fd_tmp == -1)
     return -1;
 
@@ -630,23 +731,30 @@ int Archive_DeleteEntry(char *archive_path, char *file_path,
                          user_data);
 }
 
-/* Callback: Add (Skip collision) */
-static int cb_add_skip(struct archive *r, struct archive *w,
-                       struct archive_entry *entry, void *user_data) {
-  const char *dest_name = (const char *)user_data;
-  const char *curr = archive_entry_pathname(entry);
+typedef struct {
+  const char *path;
+  BOOL require_absent;
+  BOOL collision;
+} ArchiveAddContext;
+
+static int cb_add_entry(struct archive *r, struct archive *w,
+                        struct archive_entry *entry, void *user_data) {
+  ArchiveAddContext *add = user_data;
+  const char *stored = archive_entry_pathname(entry);
+  size_t length = strlen(add->path);
   (void)r;
   (void)w;
 
-  if (strcmp(curr, dest_name) == 0)
-    return AR_SKIP;
-  const char *norm = curr;
-  if (norm[0] == '.' && norm[1] == '/')
-    norm += 2;
-  if (strcmp(norm, dest_name) == 0)
-    return AR_SKIP;
-
-  return AR_KEEP;
+  if (!stored)
+    return AR_ABORT;
+  if (stored[0] == '.' && stored[1] == '/')
+    stored += 2;
+  add->collision = strcmp(stored, add->path) == 0;
+  if (!add->require_absent)
+    return add->collision ? AR_SKIP : AR_KEEP;
+  if (strncmp(stored, add->path, length) == 0 && stored[length] == '/')
+    add->collision = TRUE;
+  return add->collision ? AR_ABORT : AR_KEEP;
 }
 
 static int ArchiveWriteFilesystemEntry(struct archive *writer,
@@ -722,7 +830,7 @@ static int ArchiveWriteFilesystemEntry(struct archive *writer,
 }
 
 int Archive_AddFile(char *archive_path, const char *src_path,
-                    const char *dest_name, BOOL is_dir,
+                    const char *dest_name, ArchiveAddMode mode,
                     ArchiveProgressCallback cb, void *user_data) {
   struct archive *a_in = NULL, *a_out = NULL;
   struct stat st;
@@ -730,6 +838,7 @@ int Archive_AddFile(char *archive_path, const char *src_path,
   int fd_tmp = -1;
   int success;
   char canonical_path[PATH_LENGTH];
+  ArchiveAddContext add = {canonical_path, mode == ARCHIVE_ADD_NEW_FILE, FALSE};
 
   if (!(Archive_ProbeCapabilities(archive_path) & ARCHIVE_CAP_ADD)) {
     REPORT_ERROR(cb, user_data, "Archive does not support adding entries");
@@ -744,21 +853,35 @@ int Archive_AddFile(char *archive_path, const char *src_path,
     return -1;
   }
 
-  success = process_rewrite_loop(a_in, a_out, cb_add_skip, canonical_path, cb,
+  success = process_rewrite_loop(a_in, a_out, cb_add_entry, &add, cb,
                                  user_data, &fd_tmp);
   if (success &&
-      ArchiveWriteFilesystemEntry(a_out, src_path, canonical_path, is_dir, cb,
-                                  user_data) != 0) {
+      ArchiveWriteFilesystemEntry(a_out, src_path, canonical_path,
+                                  mode == ARCHIVE_REPLACE_DIRECTORY, cb, user_data) != 0) {
     REPORT_ERROR(cb, user_data, "Error writing new archive entry");
     success = 0;
   }
 
   archive_read_free(a_in);
-  archive_write_close(a_out);
+  if (archive_write_close(a_out) != ARCHIVE_OK)
+    success = 0;
   archive_write_free(a_out);
-  close(fd_tmp);
+  if (success && add.require_absent && fchmod(fd_tmp, st.st_mode) != 0)
+    success = 0;
+  if (close(fd_tmp) != 0)
+    success = 0;
 
-  return finalize_rewrite(archive_path, tmp_path, &st, success, cb, user_data);
+  if (!add.require_absent)
+    return finalize_rewrite(archive_path, tmp_path, &st, success, cb, user_data);
+  if (success) {
+    int result = publish_archive_stage(tmp_path, archive_path, &st);
+    if (result == 0)
+      return 0;
+    unlink(tmp_path);
+    return result;
+  }
+  unlink(tmp_path);
+  return add.collision ? ARCHIVE_MEMBER_EXISTS : -1;
 }
 
 /* Callback for Renaming */
@@ -1071,7 +1194,7 @@ int Archive_DeleteEntry(char *archive_path, char *file_path,
   return -1;
 }
 int Archive_AddFile(char *archive_path, const char *src_path,
-                    const char *dest_name, BOOL is_dir,
+                    const char *dest_name, ArchiveAddMode mode,
                     ArchiveProgressCallback cb, void *user_data) {
   return -1;
 }

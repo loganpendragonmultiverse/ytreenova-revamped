@@ -125,7 +125,8 @@ static DirEntry *MakeArchiveDirEntry(const ViewContext *ctx,
                                                1
                                          : UINT_MAX);
   archive_result =
-      Archive_AddFile(panel->vol->vol_stats.log_path, NULL, archive_path, TRUE,
+      Archive_AddFile(panel->vol->vol_stats.log_path, NULL, archive_path,
+                      ARCHIVE_REPLACE_DIRECTORY,
                       ArchiveUICallback, mutable_ctx);
   if (archive_result != 0) {
     if (owns_progress)

@@ -22,6 +22,7 @@ RUNTIME_HELP_CONTEXT_SOURCES = (
     Path("src/ui/compare_request.c"),
     Path("src/ui/display.c"),
     Path("src/ui/f2_picker.c"),
+    Path("src/ui/input_line.c"),
     Path("src/ui/interactions.c"),
     Path("src/ui/print_controller.c"),
     Path("src/ui/tagged_view.c"),
@@ -69,12 +70,12 @@ RUNTIME_HELP_LABEL_TOPICS = {
 HELP_LABEL_ALIASES = {
     "Archive": ("Archive", "Z archive"),
     "Compare": ("Compare", "J compare"),
-    "Copy": ("Copy", "C/^Copy"),
+    "Copy": ("Copy", "Copy/Ctrl+C"),
     "Dotfiles": ("Dotfiles", "` dotfiles", "\\` dotfiles"),
     "Execute": ("Execute", "eXecute"),
     "Invert Tags": ("Invert Tags", "Invert"),
     "Jump": ("Jump", "/ jump"),
-    "Move": ("Move", "M/^N move"),
+    "Move": ("Move", "M/Ctrl+N move"),
     "MoveDir": ("MoveDir", "moVedir"),
     "New File": ("New File", "Newfile"),
     "Pathcopy": ("Pathcopy", "pathcopY"),
@@ -174,6 +175,7 @@ def _runtime_help_contexts():
     pattern = re.compile(r'"((?:main|overlay|prompt|dialog|viewer)\.[a-z0-9.-]+)"')
     for path in RUNTIME_HELP_CONTEXT_SOURCES:
         contexts.update(pattern.findall(path.read_text(encoding="utf-8")))
+    contexts.discard("prompt.hints")  # Gettext namespace for command strip labels.
     return contexts
 
 
@@ -230,8 +232,9 @@ def test_contextual_help_uses_portable_control_key_notation():
     for path in (Path("etc/help/f1.en.md"),) + LOCALE_F1_SOURCES:
         source = _read_help_source(path)
         assert "Ctrl" "-" not in source
-        assert "C-" in source
-    assert not re.search(r"C-[A-Z]", source)
+        assert "Ctrl+" in source
+        assert not re.search(r"`C-(?:`|[a-z])", source)
+        assert not re.search(r"Ctrl\+[a-z]", source)
 
 
 def test_tagged_help_explains_control_key_operations_and_footer_marker():
@@ -239,8 +242,8 @@ def test_tagged_help_explains_control_key_operations_and_footer_marker():
         contextual = _topic_block_map(_read_help_source(path))["tagged"].group(
             "contextual"
         )
-        assert "`C-`" in contextual
-        assert "`^`" in contextual
+        assert "`Ctrl+`" in contextual
+        assert "`Copy/Ctrl+C`" in contextual
 
 
 def test_help_source_defines_required_first_pass_topics():

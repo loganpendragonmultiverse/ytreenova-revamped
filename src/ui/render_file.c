@@ -8,7 +8,7 @@
 #include "ytnova_appstate_panel.h"
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
-#include "ytnova_runtime_launch.h"
+#include "ytnova_fileinfo_summary.h"
 #include "ytnova_ui.h"
 
 #include <ctype.h>
@@ -189,53 +189,6 @@ static void BuildBasicSummaryDetail(const ViewContext *ctx,
   (void)snprintf(buffer, buffer_size, " [%s %s]", type_summary, size_buf);
 }
 
-static BOOL BuildFileCommandDetail(const FileEntry *fe_ptr, char *buffer,
-                                   size_t buffer_size) {
-  char path[PATH_LENGTH + 1];
-  char quoted_path[(PATH_LENGTH * 4) + 3];
-  char command[(PATH_LENGTH * 4) + 32];
-  char *command_output = NULL;
-  char output[160];
-  char normalized[128];
-  char *line_break;
-
-  if (!buffer || buffer_size == 0)
-    return FALSE;
-
-  buffer[0] = '\0';
-  if (!fe_ptr)
-    return FALSE;
-
-  GetFileNamePath((FileEntry *)fe_ptr, path);
-  path[PATH_LENGTH] = '\0';
-  if (!Path_ShellQuote(path, quoted_path, sizeof(quoted_path)))
-    return FALSE;
-  if (snprintf(command, sizeof(command), "file -b -- %s 2>/dev/null",
-               quoted_path) >= (int)sizeof(command))
-    return FALSE;
-
-  if (RuntimeLaunchCaptureShellOutput(command, NULL, &command_output) != 0)
-    return FALSE;
-
-  line_break = strchr(command_output, '\n');
-  if (line_break != NULL)
-    *line_break = '\0';
-  if (snprintf(output, sizeof(output), "%s", command_output) >=
-      (int)sizeof(output)) {
-    free(command_output);
-    return FALSE;
-  }
-  free(command_output);
-
-  NormalizeOverlayText((const unsigned char *)output, strlen(output),
-                       normalized, sizeof(normalized));
-  if (normalized[0] == '\0')
-    return FALSE;
-
-  snprintf(buffer, buffer_size, " [%s]", normalized);
-  return TRUE;
-}
-
 static void FormatBinarySize(const ViewContext *ctx, long long value,
                              char *buffer, size_t buffer_size) {
   char temp[64];
@@ -320,7 +273,7 @@ static void BuildOverlayDetail(const ViewContext *ctx,
     return;
 
   if (panel->fileinfo_overlay_mode == FILEINFO_OVERLAY_SUMMARY) {
-    if (BuildFileCommandDetail(fe_ptr, buffer, buffer_size))
+    if (FileInfoSummaryDescribe(ctx, panel, fe_ptr, buffer, buffer_size))
       return;
     BuildBasicSummaryDetail(ctx, panel, fe_ptr, type_of_file, buffer,
                             buffer_size);
@@ -380,11 +333,11 @@ static void AddClippedAtCursor(WINDOW *win, const char *text, int width) {
 
   getyx(win, y, x);
   (void)y;
-  remaining = width - x;
+  remaining = width - x - 1;
   if (remaining <= 0)
     return;
 
-  waddnstr(win, text, remaining);
+  waddnstr(win, text, VisualPositionToBytePosition(text, remaining));
 }
 
 void SetFileRenderingMetrics(YtreeNovaPanel *p, unsigned max_filename,
@@ -787,7 +740,9 @@ static void RenderFixedWidthFileEntry(const FileRowRenderSpec *spec) {
   wmove(spec->win, spec->y, spec->pos_x);
   BuildFileRowLabel(compact_label, sizeof(compact_label), spec->panel,
                     spec->fe_ptr, spec->type_of_file);
-  CutFilename(display_name, compact_label, spec->panel->fixed_col_width - 2);
+  int column_width = MINIMUM(spec->panel->fixed_col_width,
+                             spec->width - spec->pos_x - 1);
+  CutFilename(display_name, sizeof(display_name), compact_label, column_width - 2);
 
   name_color = (spec->hilight && spec->is_active_panel)
                    ? spec->highlight_color_pair
@@ -807,7 +762,7 @@ static void RenderFixedWidthFileEntry(const FileRowRenderSpec *spec) {
   waddstr(spec->win, display_name);
 
   printed_len = 2 + StrVisualLength(display_name);
-  for (k = printed_len; k < spec->panel->fixed_col_width; k++)
+  for (k = printed_len; k < column_width; k++)
     waddch(spec->win, ' ');
 
   if (spec->hilight && !spec->is_active_panel)
@@ -1079,8 +1034,8 @@ static void RenderNameOnlyFileEntry(const FileRowRenderSpec *spec) {
                       spec->type_of_file);
     name_text = mode3_name;
   }
-  if ((int)strlen(name_text) > max_w) {
-    CutFilename(display_name, name_text, max_w);
+  if (StrVisualLength(name_text) > max_w) {
+    CutFilename(display_name, sizeof(display_name), name_text, max_w);
   } else {
     int copied_len;
 
@@ -1228,7 +1183,8 @@ void PrintFileEntry(ViewContext *ctx, YtreeNovaPanel *panel, int entry_no, int y
     spec.filename_width =
         OverlayNameColumnWidth(panel, spec.width, spec.filename_width);
     if (StrVisualLength(spec.primary_name) > spec.filename_width) {
-      CutFilename(clipped_row_label, spec.primary_name, spec.filename_width);
+      CutFilename(clipped_row_label, sizeof(clipped_row_label),
+                  spec.primary_name, spec.filename_width);
       spec.primary_name = clipped_row_label;
     }
   }

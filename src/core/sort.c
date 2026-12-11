@@ -39,15 +39,10 @@ void Panel_Sort(YtreeNovaPanel *panel, int method) {
   if (!panel || !panel->file_entry_list || panel->file_count == 0)
     return;
 
-  sctx.ascending = (method < SORT_DSC);
-  sctx.case_sensitive = FALSE;
-
-  aux = method;
-  if (aux > SORT_DSC) {
-    aux -= SORT_DSC;
-  } else {
-    aux -= SORT_ASC;
-  }
+  sctx.case_sensitive = method >= SORT_CASE;
+  aux = sctx.case_sensitive ? method - SORT_CASE : method;
+  sctx.ascending = aux < SORT_DSC;
+  aux -= sctx.ascending ? SORT_ASC : SORT_DSC;
 
   switch (aux) {
   case SORT_BY_NAME:
@@ -102,7 +97,7 @@ static int SortByExtension(const void *p1, const void *p2, void *arg) {
   const FileEntryList *e1 = p1;
   const FileEntryList *e2 = p2;
   const SortContext *sctx = arg;
-  char *ext1, *ext2;
+  const char *ext1, *ext2;
   int cmp, casecmp;
 
   ext1 = GetExtension(e1->file->name);

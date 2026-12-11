@@ -7,6 +7,7 @@
 
 #include "ytnova_appstate_message.h"
 #include "ytnova_appstate_focus.h"
+#include "ytnova_appstate_render.h"
 #include "ytnova_i18n.h"
 #include "ytnova_ui.h"
 
@@ -19,19 +20,27 @@ typedef enum ModalSeverity {
   MODAL_SEVERITY_ERROR
 } ModalSeverity;
 
+enum {
+  MODAL_MIN_WIDTH = 8,
+  MODAL_MIN_HEIGHT = 7,
+  MODAL_MAX_WIDTH = 72,
+  MODAL_MAX_HEIGHT = 14
+};
+
 static short ModalSeverityColorPair(ModalSeverity severity);
 static void MapModalWindow(ViewContext *ctx, const char *header,
                            const char *prompt,
                            ModalSeverity severity);
 static void UnmapErrorWindow(ViewContext *ctx);
-static void PrintErrorLine(ViewContext *ctx, int y, const char *str);
+static void PrintCenteredLine(WINDOW *win, int y, const char *text, int attr);
 static int GetWrappedChunk(const char *segment, int segment_len, int line_start,
                            int body_width, int *chunk_offset, int *chunk_len);
 static int CountWrappedSegmentLines(const char *segment, int segment_len,
                                     int body_width);
 static int CountWrappedBodyLines(const char *msg, int body_width);
-static void DisplayMessage(ViewContext *ctx, const char *msg);
-static int PrintMessage(ViewContext *ctx, const char *msg);
+static void DisplayMessage(WINDOW *win, const char *msg, int attr);
+static int PrintMessage(ViewContext *ctx, const char *msg, const char *title,
+                        ModalSeverity severity);
 static void ClearStatusLineErrorLine(ViewContext *ctx);
 static void RestoreStatusLineFooter(ViewContext *ctx);
 
@@ -47,7 +56,9 @@ void UI_RenderStatusLineError(ViewContext *ctx) {
 
   wmove(ctx->ctx_menu_window, 2, 0);
   wclrtoeol(ctx->ctx_menu_window);
-  Print(ctx->ctx_menu_window, 2, 0, ctx->status_line_error_text, UI_ROLE_ERROR);
+  UI_RenderClippedText(ctx->ctx_menu_window, 2, 0,
+                       getmaxx(ctx->ctx_menu_window) - 1, ctx->status_line_error_text,
+                       COLOR_PAIR(UI_ROLE_ERROR));
   wnoutrefresh(ctx->ctx_menu_window);
 }
 
@@ -75,8 +86,9 @@ void UI_RenderStatusLineNotice(ViewContext *ctx) {
 
   wmove(ctx->ctx_menu_window, 2, 0);
   wclrtoeol(ctx->ctx_menu_window);
-  Print(ctx->ctx_menu_window, 2, 0, ctx->status_line_notice_text,
-        UI_ROLE_FOOTER);
+  UI_RenderClippedText(ctx->ctx_menu_window, 2, 0,
+                       getmaxx(ctx->ctx_menu_window) - 1, ctx->status_line_notice_text,
+                       COLOR_PAIR(UI_ROLE_INFO));
   wnoutrefresh(ctx->ctx_menu_window);
 }
 
@@ -130,9 +142,7 @@ int UI_Message(ViewContext *ctx, const char *fmt, ...) {
     return 0;
   }
 
-  MapModalWindow(ctx, _("I N F O"), _("             PRESS ENTER              "),
-                 MODAL_SEVERITY_INFO);
-  return PrintMessage(ctx, buffer);
+  return PrintMessage(ctx, buffer, _("I N F O"), MODAL_SEVERITY_INFO);
 }
 
 int UI_Notice(ViewContext *ctx, const char *fmt, ...) {
@@ -148,9 +158,9 @@ int UI_Notice(ViewContext *ctx, const char *fmt, ...) {
     return 0;
   }
 
-  MapModalWindow(ctx, _("N O T I C E"), _("             PLEASE WAIT              "),
+  MapModalWindow(ctx, _("N O T I C E"), _("PLEASE WAIT"),
                  MODAL_SEVERITY_INFO);
-  DisplayMessage(ctx, buffer);
+  DisplayMessage(ctx->ctx_error_window, buffer, COLOR_PAIR(UI_ROLE_INFO));
   RefreshWindow(ctx->ctx_error_window);
   doupdate();
   return 0;
@@ -169,9 +179,7 @@ int UI_Warning(ViewContext *ctx, const char *fmt, ...) {
     return 0;
   }
 
-  MapModalWindow(ctx, _("W A R N I N G"), _("             PRESS ENTER              "),
-                 MODAL_SEVERITY_WARNING);
-  return PrintMessage(ctx, buffer);
+  return PrintMessage(ctx, buffer, _("W A R N I N G"), MODAL_SEVERITY_WARNING);
 }
 
 void AboutBox(ViewContext *ctx) {
@@ -185,9 +193,7 @@ void AboutBox(ViewContext *ctx) {
 #endif
                  VERSION, VERSIONDATE);
 
-  MapModalWindow(ctx, _("ABOUT"), _("             PRESS ENTER              "),
-                 MODAL_SEVERITY_INFO);
-  (void)PrintMessage(ctx, version);
+  (void)PrintMessage(ctx, version, _("ABOUT"), MODAL_SEVERITY_INFO);
 }
 
 static void AppendModalMessage(char *dst, size_t dst_size, const char *src) {
@@ -220,9 +226,6 @@ int UI_Error(ViewContext *ctx, const char *module, int line, const char *fmt,
     return -1;
   }
 
-  MapModalWindow(ctx, _("INTERNAL ERROR"),
-                 _("             PRESS ENTER              "),
-                 MODAL_SEVERITY_ERROR);
   final_buffer[0] = '\0';
   AppendModalMessage(final_buffer, sizeof(final_buffer), msg_buffer);
   AppendModalMessage(final_buffer, sizeof(final_buffer),
@@ -231,7 +234,8 @@ int UI_Error(ViewContext *ctx, const char *module, int line, const char *fmt,
   AppendModalMessage(final_buffer, sizeof(final_buffer), _("\"*Line "));
   (void)snprintf(line_buffer, sizeof(line_buffer), "%d", line);
   AppendModalMessage(final_buffer, sizeof(final_buffer), line_buffer);
-  return PrintMessage(ctx, final_buffer);
+  return PrintMessage(ctx, final_buffer, _("INTERNAL ERROR"),
+                      MODAL_SEVERITY_ERROR);
 }
 
 static short ModalSeverityColorPair(ModalSeverity severity) {
@@ -249,26 +253,26 @@ static short ModalSeverityColorPair(ModalSeverity severity) {
 static void MapModalWindow(ViewContext *ctx, const char *header,
                            const char *prompt,
                            ModalSeverity severity) {
-  short color_pair = ModalSeverityColorPair(severity);
+  WINDOW *win = ctx->ctx_error_window;
+  int attr = COLOR_PAIR(ModalSeverityColorPair(severity));
+  int width = MINIMUM(MODAL_MAX_WIDTH, COLS - 4);
+  int height = MINIMUM(MODAL_MAX_HEIGHT, LINES - 2);
 
-  WbkgdSet(ctx, ctx->ctx_error_window, COLOR_PAIR(color_pair));
-  werase(ctx->ctx_error_window);
-  wattron(ctx->ctx_error_window, COLOR_PAIR(color_pair) | A_ALTCHARSET);
-
-  /* Box frame with ACS */
-  wborder(ctx->ctx_error_window, 0, 0, 0, 0, 0, 0, 0, 0);
-
-  mvwhline(ctx->ctx_error_window, ERROR_WINDOW_HEIGHT - 3, 1, ACS_HLINE,
-           ERROR_WINDOW_WIDTH - 2);
-  mvwaddch(ctx->ctx_error_window, ERROR_WINDOW_HEIGHT - 3, 0, ACS_LTEE);
-  mvwaddch(ctx->ctx_error_window, ERROR_WINDOW_HEIGHT - 3,
-           ERROR_WINDOW_WIDTH - 1, ACS_RTEE);
-  wattroff(ctx->ctx_error_window, A_ALTCHARSET);
-
-  wattrset(ctx->ctx_error_window, COLOR_PAIR(color_pair));
-  MvWAddStr(ctx->ctx_error_window, ERROR_WINDOW_HEIGHT - 2, 1, (char *)prompt);
-  PrintErrorLine(ctx, 1, header);
-  wattrset(ctx->ctx_error_window, COLOR_PAIR(color_pair));
+  if (width >= MODAL_MIN_WIDTH && height >= MODAL_MIN_HEIGHT) {
+    wresize(win, height, width);
+    mvwin(win, (LINES - getmaxy(win)) / 2, (COLS - getmaxx(win)) / 2);
+  }
+  height = getmaxy(win);
+  width = getmaxx(win);
+  WbkgdSet(ctx, win, attr);
+  werase(win);
+  wattrset(win, attr);
+  box(win, 0, 0);
+  mvwhline(win, height - 3, 1, ACS_HLINE, width - 2);
+  mvwaddch(win, height - 3, 0, ACS_LTEE);
+  mvwaddch(win, height - 3, width - 1, ACS_RTEE);
+  PrintCenteredLine(win, height - 2, prompt, attr);
+  PrintCenteredLine(win, 1, header, attr);
 }
 
 static void UnmapErrorWindow(ViewContext *ctx) {
@@ -287,18 +291,17 @@ void UnmapNoticeWindow(ViewContext *ctx) {
   doupdate();
 }
 
-static void PrintErrorLine(ViewContext *ctx, int y, const char *str) {
-  int l;
+static void PrintCenteredLine(WINDOW *win, int y, const char *text, int attr) {
+  int inner_width = getmaxx(win) - 2;
+  int text_width = MINIMUM(inner_width, StrVisualLength(text));
+  int x = 1 + (inner_width - text_width) / 2;
 
-  l = strlen(str);
-
-  MvWAddStr(ctx->ctx_error_window, y, (ERROR_WINDOW_WIDTH - l) >> 1,
-            (char *)str);
+  UI_RenderClippedText(win, y, x, inner_width + 1 - x, text, attr);
 }
 
 static int GetWrappedChunk(const char *segment, int segment_len, int line_start,
                            int body_width, int *chunk_offset, int *chunk_len) {
-  int remaining, wrap_end, next_start;
+  int fitted_bytes, visual_end, wrap_end, next_start;
 
   while (line_start < segment_len &&
          isspace((unsigned char)segment[line_start]))
@@ -310,19 +313,20 @@ static int GetWrappedChunk(const char *segment, int segment_len, int line_start,
     return segment_len;
   }
 
-  remaining = segment_len - line_start;
-  if (remaining <= body_width) {
+  if (StrVisualLength(segment + line_start) <= body_width) {
     *chunk_offset = line_start;
-    *chunk_len = remaining;
+    *chunk_len = segment_len - line_start;
     return segment_len;
   }
 
-  wrap_end = line_start + body_width;
+  fitted_bytes = VisualPositionToBytePosition(segment + line_start, body_width);
+  visual_end = line_start + MAXIMUM(0, MINIMUM(fitted_bytes, segment_len - line_start));
+  wrap_end = visual_end;
   while (wrap_end > line_start && !isspace((unsigned char)segment[wrap_end]))
     wrap_end--;
 
   if (wrap_end == line_start)
-    wrap_end = line_start + body_width;
+    wrap_end = visual_end;
 
   next_start = wrap_end;
   while (next_start < segment_len &&
@@ -333,7 +337,7 @@ static int GetWrappedChunk(const char *segment, int segment_len, int line_start,
     wrap_end--;
 
   if (wrap_end <= line_start)
-    wrap_end = line_start + body_width;
+    wrap_end = visual_end;
 
   *chunk_offset = line_start;
   *chunk_len = wrap_end - line_start;
@@ -385,18 +389,18 @@ static int CountWrappedBodyLines(const char *msg, int body_width) {
   return line_count;
 }
 
-static void DisplayMessage(ViewContext *ctx, const char *msg) {
+static void DisplayMessage(WINDOW *win, const char *msg, int attr) {
   int y, i, segment_len, line_start, chunk_offset, chunk_len, next_start;
   int body_top, body_bottom, body_rows, body_width;
   int total_lines, rendered_lines;
   BOOL center_body;
-  char buffer[ERROR_WINDOW_WIDTH - 2 + 1];
+  char buffer[MESSAGE_LENGTH + 1];
   char segment[MESSAGE_LENGTH + 1];
 
   body_top = 2;
-  body_bottom = ERROR_WINDOW_HEIGHT - 4;
+  body_bottom = getmaxy(win) - 4;
   body_rows = body_bottom - body_top + 1;
-  body_width = ERROR_WINDOW_WIDTH - 2;
+  body_width = getmaxx(win) - 2;
 
   total_lines = CountWrappedBodyLines(msg, body_width);
   rendered_lines = total_lines;
@@ -412,13 +416,8 @@ static void DisplayMessage(ViewContext *ctx, const char *msg) {
     if (msg[i] == '*' || msg[i] == '\0') {
       segment[segment_len] = '\0';
       if (segment_len == 0) {
-        buffer[0] = '\0';
         if (y > body_bottom)
           break;
-        if (center_body)
-          PrintErrorLine(ctx, y, buffer);
-        else
-          MvWAddStr(ctx->ctx_error_window, y, 1, buffer);
         y++;
       } else {
         line_start = 0;
@@ -432,9 +431,9 @@ static void DisplayMessage(ViewContext *ctx, const char *msg) {
           memcpy(buffer, segment + chunk_offset, chunk_len);
           buffer[chunk_len] = '\0';
           if (center_body)
-            PrintErrorLine(ctx, y, buffer);
+            PrintCenteredLine(win, y, buffer, attr);
           else
-            MvWAddStr(ctx->ctx_error_window, y, 1, buffer);
+            UI_RenderClippedText(win, y, 1, body_width, buffer, attr);
           y++;
           line_start = next_start;
         }
@@ -450,13 +449,22 @@ static void DisplayMessage(ViewContext *ctx, const char *msg) {
   }
 }
 
-static int PrintMessage(ViewContext *ctx, const char *msg) {
+static int PrintMessage(ViewContext *ctx, const char *msg, const char *title,
+                        ModalSeverity severity) {
   int c;
 
-  DisplayMessage(ctx, msg);
-  RefreshWindow(ctx->ctx_error_window);
-  doupdate();
-  c = WGetch(ctx, ctx->ctx_error_window);
+  for (;;) {
+    MapModalWindow(ctx, title, _("PRESS ENTER"), severity);
+    DisplayMessage(ctx->ctx_error_window, msg,
+                   COLOR_PAIR(ModalSeverityColorPair(severity)));
+    RefreshWindow(ctx->ctx_error_window);
+    doupdate();
+    c = WGetch(ctx, ctx->ctx_error_window);
+    if (c != ERR || !ctx->resize_request)
+      break;
+    (void)AppStateClearResizeRequest(ctx);
+    UnmapErrorWindow(ctx);
+  }
   UnmapErrorWindow(ctx);
   touchwin(ctx->ctx_dir_window);
   return (c);

@@ -258,6 +258,202 @@
       "transition_sequence_refs": [
         "sequence.refresh-rebuild"
       ]
+    },
+    {
+      "surface_id": "surface.split-panel-position-swap",
+      "category": "directory_window_action_dispatch",
+      "source_path": "src/ui/split_transition.c",
+      "entry_symbol_or_path": "SplitTransition_SwapPanels",
+      "transition_id": "transition.keybinding.swap-panels",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [],
+      "migration_notes": [
+        "Panel swapping is owned by the AppState layout boundary and keeps the active and inactive panel identities."
+      ],
+      "transition_sequence_refs": [
+        "sequence.split-swap-panels"
+      ]
+    },
+    {
+      "surface_id": "surface.preview-layer-dispatch",
+      "category": "key_decode_input_dispatch",
+      "source_path": "src/ui/preview_transition.c",
+      "entry_symbol_or_path": "Preview_HandleAction",
+      "transition_id": "transition.keybinding.preview-state",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [],
+      "migration_notes": [
+        "Preview input delegates layer and targeted pane state commits to their canonical owners."
+      ],
+      "transition_sequence_refs": [
+        "sequence.preview-layer-composition"
+      ]
+    },
+    {
+      "surface_id": "surface.explicit-log-transaction",
+      "category": "refresh_rebuild_rebind",
+      "source_path": "src/cmd/log.c",
+      "entry_symbol_or_path": "LogDiskFromPrompt",
+      "transition_id": "transition.refresh-rebuild.explicit-log",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "volume.dir_tree",
+        "volume.logged_state",
+        "volume.volume_generation",
+        "volume.payload_cache",
+        "ctx.volumes_head",
+        "ctx.command_state",
+        "ctx.view_mode",
+        "ctx.dir_mode",
+        "ctx.layout",
+        "ctx.window_handles",
+        "panel.volume_key",
+        "panel.restore_snapshot",
+        "panel.panel_generation",
+        "panel.file_selection_key",
+        "panel.file_display_state",
+        "panel.file_viewport_origin",
+        "panel.focus_shape",
+        "panel.tree_selection_key",
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.preview_state"
+      ],
+      "migration_notes": [
+        "Capture both bound panes before prompting; cancel restores original keys without a topology-generation advance; same-path success rebinds fresh identities; other accepted paths use generic volume loading."
+      ],
+      "transition_sequence_refs": [
+        "sequence.refresh-rebuild"
+      ]
+    },
+    {
+      "surface_id": "surface.file-list-jump",
+      "category": "file_window_action_dispatch",
+      "source_path": "src/ui/ctrl_file.c",
+      "entry_symbol_or_path": "ListJump",
+      "transition_id": "transition.keybinding.selection-seek",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "migration_notes": [
+        "The jump input owner publishes its own selection before painting; tree preview leaves frozen file selection unchanged."
+      ],
+      "transition_sequence_refs": [
+        "sequence.search-jump"
+      ]
+    },
+    {
+      "surface_id": "surface.directory-list-jump",
+      "category": "directory_window_action_dispatch",
+      "source_path": "src/ui/ctrl_dir.c",
+      "entry_symbol_or_path": "DirListJump",
+      "transition_id": "transition.keybinding.selection-seek",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "migration_notes": [
+        "The jump input owner publishes its own selection before painting; tree preview leaves frozen file selection unchanged."
+      ],
+      "transition_sequence_refs": [
+        "sequence.search-jump"
+      ]
+    },
+    {
+      "surface_id": "surface.file-selection-seek",
+      "category": "file_window_action_dispatch",
+      "source_path": "src/ui/ctrl_file_ops.c",
+      "entry_symbol_or_path": "handle_file_window_navigation_action",
+      "transition_id": "transition.keybinding.selection-seek",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.file_selection_key",
+        "panel.file_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "migration_notes": [
+        "The selection-seek input owner publishes its own selection before painting; tree focus preserves frozen file authority."
+      ],
+      "transition_sequence_refs": [
+        "sequence.search-jump"
+      ]
+    },
+    {
+      "surface_id": "surface.directory-home-seek",
+      "category": "directory_window_action_dispatch",
+      "source_path": "src/ui/dir_nav.c",
+      "entry_symbol_or_path": "DirNav_MoveHome",
+      "transition_id": "transition.keybinding.selection-seek",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "migration_notes": [
+        "The selection-seek input owner publishes its own selection before painting; tree focus preserves frozen file authority."
+      ],
+      "transition_sequence_refs": [
+        "sequence.search-jump"
+      ]
+    },
+    {
+      "surface_id": "surface.directory-end-seek",
+      "category": "directory_window_action_dispatch",
+      "source_path": "src/ui/dir_nav.c",
+      "entry_symbol_or_path": "DirNav_MoveEnd",
+      "transition_id": "transition.keybinding.selection-seek",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.tree_cursor_pos",
+        "panel.tree_viewport_origin",
+        "panel.panel_generation"
+      ],
+      "migration_notes": [
+        "The selection-seek input owner publishes its own selection before painting; tree focus preserves frozen file authority."
+      ],
+      "transition_sequence_refs": [
+        "sequence.search-jump"
+      ]
+    },
+    {
+      "surface_id": "surface.fileinfo-summary-preparation",
+      "category": "command_completion_dispatch",
+      "source_path": "src/ui/fileinfo_summary.c",
+      "entry_symbol_or_path": "FileInfoSummaryPrepare",
+      "transition_id": "transition.command-completion.fileinfo-summary",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.fileinfo_summary_cache"
+      ],
+      "migration_notes": [
+        "The input owner emits only an idle opportunity token; dedicated controller dispatch invokes this owner before user-command decoding."
+      ],
+      "transition_sequence_refs": [
+        "sequence.fileinfo-summary-preparation"
+      ]
+    },
+    {
+      "surface_id": "surface.fileinfo-summary-invalidation",
+      "category": "command_completion_dispatch",
+      "source_path": "src/ui/fileinfo_summary.c",
+      "entry_symbol_or_path": "FileInfoSummaryInvalidate",
+      "transition_id": "transition.command-completion.fileinfo-summary",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.fileinfo_summary_cache"
+      ],
+      "migration_notes": [
+        "Release only the targeted pane cache through the metadata owner; no helper, selection write or generation advance is needed."
+      ],
+      "transition_sequence_refs": [
+        "sequence.fileinfo-summary-preparation"
+      ]
     }
   ]
 }

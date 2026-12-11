@@ -35,6 +35,7 @@ class Keys:
     F6 = "\033[17~"
     F7 = "\033[18~"
     F8 = "\033[19~"
+    SHIFT_F8 = "\033[19;2~"
     F9 = "\033[20~"
 
     # Core Commands
@@ -44,7 +45,9 @@ class Keys:
     RENAME = "r"
     DELETE = "d"
     MAKE_FILE = "n"
-    PATHCOPY = "Y"  # Ensure this is present!
+    MAKE_LINK = "N"
+    PATHCOPY = "Y"
+    DIR_PATHCOPY = "\x19"
 
     # View Controls
     FILTER = "f"

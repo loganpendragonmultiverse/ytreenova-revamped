@@ -189,6 +189,7 @@ def _event(
         "filesystem_mutation_result": "filesystem_mutation_result",
         "watcher_live_refresh": "refresh_rebuild",
         "command_completion": "command_completion",
+        "metadata_preparation": "command_completion",
         "modal_completion": "modal_action",
         "volume_lifecycle": "volume_operation",
         "render_reflow": "render_reflow",
@@ -5345,6 +5346,14 @@ def test_split_transition_helpers_fail_closed_on_invalid_appstate_boundary(
 #include "ytnova_appstate_actions.h"
 
 static int fake_mode;
+
+int AppStateValidatedDispatchSurface(const char *surface) {
+  return surface && strcmp(surface, "surface.split-panel-position-swap") == 0;
+}
+
+YtreeNovaAction AppStateValidatedKeyAction(YtreeNovaAction action) {
+  return action == ACTION_SWAP_PANELS ? action : ACTION_NONE;
+}
 static AppStateActionTransitionMetadata fake_action_metadata = {
     ACTION_SPLIT_SCREEN, "transition.keybinding.navigate-tree", "keybinding"};
 static AppStateTransitionMetadata fake_transition_metadata = {
@@ -5406,6 +5415,10 @@ BOOL DonatePanelState(const ViewContext *ctx, YtreeNovaPanel *dst,
   (void)src;
   return TRUE;
 }
+BOOL RebindActiveFilePanelSelection(YtreeNovaPanel *panel, DirEntry **directory) {
+  (void)panel; (void)directory; return TRUE;
+}
+BOOL AppStateSyncActiveWindowHandles(ViewContext *ctx) { (void)ctx; return TRUE; }
 void ReCreateWindows(ViewContext *ctx) { (void)ctx; }
 void SyncActivePanelWindows(ViewContext *ctx) { (void)ctx; }
 void PanelTags_Copy(YtreeNovaPanel *dst, const YtreeNovaPanel *src) {
@@ -5768,13 +5781,13 @@ def test_refresh_view_render_reflow_projection_fails_closed_before_render_work()
         "Layout_Recalculate(",
         "ReCreateWindows(",
         "DisplayMenu(",
-        "DisplayDiskStatistic(",
+        "DisplayPanelStatistics(",
         "UpdateStatsPanel(",
         "DisplayHeaderPath(",
         "DisplayTree(",
         "DisplayFileWindow(",
         "RenderInactivePanel(",
-        "UI_Dialog_RefreshAll(",
+        "UI_Dialog_StageStack(",
         "ClockHandler(",
         "doupdate(",
     ]
@@ -5956,7 +5969,7 @@ def test_refresh_tree_safe_fails_closed_before_tree_refresh_work() -> None:
     assert 'include "ytnova_appstate_actions.h"' in source
 
     start = source.index("DirEntry *RefreshTreeSafe(")
-    end = source.index("\nint RefreshDirWindow(", start)
+    end = source.index("\nint ScanSubTree(", start)
     body = source[start:end]
     boundary_calls = [
         "CapturePanelViewportSnapshot(",
@@ -5964,8 +5977,8 @@ def test_refresh_tree_safe_fails_closed_before_tree_refresh_work() -> None:
         "RescanDir(",
         "BuildDirEntryList(",
         "RestorePanelViewportSnapshot(",
-        "DisplayTree(",
-        "DisplayFileWindow(",
+        "RestoreTreeState(",
+        "GetAvailBytes(",
     ]
 
     assert validation in body
@@ -6246,7 +6259,7 @@ def test_file_window_mode_resets_commit_through_appstate_helpers() -> None:
     find_start = ctrl_file.index("\nstatic int FindDirIndexInVolume(", handle_start)
     handle_body = ctrl_file[handle_start:find_start]
     owner_start = ctrl_file.index("\nstatic BOOL JumpToOwnerDirectory(", find_start)
-    draw_prompt_start = ctrl_file.index("\nstatic void DrawFileListJumpPrompt(", owner_start)
+    draw_prompt_start = ctrl_file.index("\nstatic void ListJump(", owner_start)
     owner_body = ctrl_file[owner_start:draw_prompt_start]
 
     flag_write = re.compile(
@@ -6267,7 +6280,7 @@ def test_file_window_mode_resets_commit_through_appstate_helpers() -> None:
         )
         assert re.search(
             r"AppStateCommitDirEntryFileShape\(\s*"
-            r"(?:dir_entry|owner_dir),\s*FALSE\s*\)",
+            r"(?:dir_entry,\s*FALSE|owner_dir,\s*big_file_view)\s*\)",
             body,
         )
 
@@ -6323,13 +6336,12 @@ def test_active_panel_session_commits_through_appstate_helper() -> None:
         "AppStateMirrorActivePanelFocus(ctx)"
     )
 
-    preview_start = ctrl_file_ops.index("BOOL handle_file_window_preview_action(")
-    preview_body = ctrl_file_ops[preview_start:]
-    preview_commit = "AppStateCommitActivePanel(ctx, ctx->preview_return_panel)"
-    assert preview_commit in preview_body
-    assert preview_body.index(preview_commit) < preview_body.index(
-        "AppStateCommitPanelFocus(ctx, ctx->active, ctx->preview_return_focus)"
-    )
+    # Closing preview restores the active pane's own return state; it no longer
+    # transfers the session to the panel that originally opened the layer.
+    preview_body = Path("src/ui/preview_transition.c").read_text(encoding="utf-8")
+    assert "const PanelPreviewState *state = &ctx->active->preview;" in preview_body
+    assert "AppStateCommitPanelFocus(ctx, ctx->active, state->return_focus)" in preview_body
+    assert "AppStateCommitActivePanel(" not in preview_body
 
     init_view_start = init_source.index("void InitView(")
     init_view_end = init_source.index("\nvoid CoreMainOps_Register(", init_view_start)
@@ -6545,11 +6557,11 @@ def test_fixed_column_width_commits_through_appstate_helper() -> None:
         assert not re.search(r"\bctx->fixed_col_width\s*=[^=]", source)
 
     assert "AppStateCommitFixedColumnWidth(ctx, 0)" in init_source
-    assert "AppStateCommitFixedColumnWidth(ctx, fixed_col_width)" in ctrl_file
-    assert "AppStateCommitFixedColumnWidth(ctx, fixed_col_width)" in ctrl_file_ops
-    assert "AppStateCommitFixedColumnWidth(ctx, *saved_fixed_width_ptr)" in (
-        ctrl_file_ops
-    )
+    assert "Preview_InitializeFileWindow(ctx, dir_entry)" in ctrl_file
+    preview_transition = Path("src/ui/preview_transition.c").read_text(encoding="utf-8")
+    assert "AppStateCommitFixedColumnWidth(ctx, state->saved_fixed_width)" in preview_transition
+    assert "AppStateCommitFixedColumnWidth(ctx, width)" in preview_transition
+    assert not re.search(r"\bctx->fixed_col_width\s*=[^=]", preview_transition)
     for source in [ctrl_dir, ctrl_file_ops]:
         assert "ResolveCompactFileWidth(" in source
 
@@ -6851,7 +6863,7 @@ def test_active_window_handles_sync_through_appstate_helper() -> None:
         assert helper_body.index(validation) < helper_body.index(assignment)
 
     assert "AppStateSyncActiveWindowHandles(ctx)" in init_source
-    assert "AppStateSyncActiveWindowHandles(ctx)" in ctrl_file_ops
+    assert "AppStateSyncActiveWindowHandles(ctx)" in Path("src/ui/preview_transition.c").read_text(encoding="utf-8")
     assert "AppStateSyncActiveWindowHandles(ctx)" in dir_ops
     for source in [init_source, ctrl_file_ops, dir_ops]:
         assert "ctx->ctx_dir_window = ctx->active->pan_dir_window;" not in source
@@ -6932,7 +6944,10 @@ def test_preview_window_handle_lifecycle_routes_through_appstate_helper() -> Non
     assert helper_body.index(validation) < helper_body.index(assignment)
 
     assert init_source.count("AppStateSetPreviewWindowHandle(ctx, NULL)") >= 2
-    assert "AppStateSetPreviewWindowHandle(ctx, preview_window)" in init_source
+    assert "AppStateSetPanelPreviewWindow(ctx, panel, window)" in init_source
+    assert "AppStateSetPanelPreviewWindow(ctx, preview_panels[index], NULL)" in init_source
+    assert "panel->pan_preview_window = window;" in helper
+    assert "ctx->ctx_preview_window = ctx->preview_mode ? ctx->active->pan_preview_window : NULL;" in helper
     assert not re.search(r"\bctx->ctx_preview_window\s*=[^=]", init_source)
 
 
@@ -7560,12 +7575,11 @@ def test_preview_modal_state_routes_through_appstate_helper() -> None:
     assert "AppStateCommitPreviewMode(ctx, FALSE)" in init_source
     assert "AppStateCommitPreviewMode(ctx, FALSE)" in ctrl_dir
     assert 'include "ytnova_appstate_focus.h"' in ctrl_file_ops
-    assert re.search(
-        r"AppStateCommitPreviewReturn\(\s*ctx,\s*ctx->active,\s*"
-        r"AppStateResolveActivePanelFocus\(ctx\)\s*\)",
-        ctrl_file_ops,
-    )
-    assert "AppStateCommitPreviewMode(ctx, !ctx->preview_mode)" in ctrl_file_ops
+    preview_transition = Path("src/ui/preview_transition.c").read_text(encoding="utf-8")
+    assert "ViewFocus focus = AppStateResolveActivePanelFocus(ctx);" in preview_transition
+    assert "AppStateCommitPreviewReturn(ctx, ctx->active, focus)" in preview_transition
+    assert "AppStateCommitPreviewMode(ctx, TRUE)" in preview_transition
+    assert "AppStateCommitPreviewMode(ctx, FALSE)" in preview_transition
     assert 'include "ytnova_appstate_focus.h"' in dir_ops
     assert re.search(
         r"AppStateCommitPreviewReturn\(\s*ctx,\s*ctx->active,\s*"
@@ -7958,9 +7972,9 @@ def test_panel_file_viewport_commits_route_through_appstate_helper() -> None:
     build_start = file_list.index("\nvoid BuildFileEntryList(", display_start)
     display_body = file_list[display_start:build_start]
     assert not direct_viewport_write.search(display_body)
-    assert (
-        "AppStateCommitPanelFileViewport(panel, render_start, render_cursor)"
-        in display_body
+    assert not re.search(
+        r"\bAppStateCommit[A-Za-z0-9_]*\s*\(",
+        display_body,
     )
 
     rebuild_start = ctrl_file_ops.index(
@@ -8551,31 +8565,31 @@ def test_dir_nav_dir_entry_viewports_commit_through_appstate_helper() -> None:
 def test_dir_tag_dir_entry_viewports_commit_through_appstate_helper() -> None:
     dir_tags = Path("src/ui/dir_tags.c").read_text(encoding="utf-8")
     mutation = re.compile(
-        r"\bdir_entry->(?:cursor_pos|start_file)\s*(?:[+*/%-]?=|\+\+|--)"
+        r"->(?:cursor_pos|start_file)\s*(?:[+*/%-]?=|\+\+|--)"
     )
     helper_call = re.compile(
-        r"AppStateCommitDirEntryFileViewport\(\s*dir_entry,\s*0,\s*(-?1|0)\s*\)"
+        r"AppStateCommitDirEntryFileViewport\(\s*(?:directory|dir_entry),\s*0,\s*(-?1|0)\s*\)"
     )
+    assert not mutation.search(dir_tags)
 
     expectations = {
-        "HandleTagDir": "-1",
-        "HandleTagAllDirs": "-1",
+        "RefreshDirectoryTags": "-1",
+        "HandleTagDir": None,
+        "HandleTagAllDirs": None,
         "HandleInvertDirTags": "-1",
         "HandleDirTaggedOnlyToggle": "0",
     }
-    for function_name, cursor_pos in expectations.items():
-        function_start = dir_tags.index(f"{function_name}(")
-        candidates = [
-            candidate
-            for marker in ["\nvoid ", "\nstatic void ", "\nBOOL "]
-            if (candidate := dir_tags.find(marker, function_start + 1)) >= 0
-        ]
-        next_function = min(candidates) if candidates else len(dir_tags)
-        function_body = dir_tags[function_start:next_function]
-        assert not mutation.search(function_body)
-        matches = helper_call.findall(function_body)
-        assert matches == [cursor_pos]
 
+    for function_name, cursor_pos in expectations.items():
+        start = dir_tags.index(f"{function_name}(")
+        following = dir_tags[start + 1 :]
+        next_definition = re.search(r"\n(?:static )?(?:void|BOOL) ", following)
+        body = following[:next_definition.start()] if next_definition else following
+        if cursor_pos is None:
+            assert re.search(r"\bRefreshDirectoryTags\(\s*ctx,\s*p,\s*dir_entry\s*\)", body)
+            assert not helper_call.search(body)
+        else:
+            assert helper_call.findall(body) == [cursor_pos]
 
 def test_panel_file_anchor_clears_route_through_appstate_helper() -> None:
     header = Path("include/ytnova_appstate_panel.h").read_text(encoding="utf-8")
@@ -9033,7 +9047,7 @@ def test_panel_tree_viewport_commits_route_through_appstate_helper() -> None:
     assert "AppStateCommitPanelTreeViewport(ctx->active, i, 0)" in handle_dir_body
 
     jump_start = ctrl_dir.index("static void DirListJump(", handle_dir_end)
-    jump_end = ctrl_dir.index("\nstatic void DrawDirListJumpPrompt(", jump_start)
+    jump_end = len(ctrl_dir)
     jump_body = ctrl_dir[jump_start:jump_end]
     assert not re.search(
         r"\bctx->active->(?:disp_begin_pos|cursor_pos)\s*=(?!=)",
@@ -9051,7 +9065,7 @@ def test_panel_tree_viewport_commits_route_through_appstate_helper() -> None:
     )
 
     owner_start = ctrl_file.index("static BOOL JumpToOwnerDirectory(")
-    owner_end = ctrl_file.index("\nstatic void DrawFileListJumpPrompt(", owner_start)
+    owner_end = ctrl_file.index("\nstatic void ListJump(", owner_start)
     owner_body = ctrl_file[owner_start:owner_end]
     assert not re.search(
         r"\bpanel->(?:disp_begin_pos|cursor_pos)\s*=(?!=)",
@@ -9348,7 +9362,7 @@ def test_panel_volume_binding_commits_route_through_appstate_helper() -> None:
 
     owner_jump_start = ctrl_file.index("static BOOL JumpToOwnerDirectory(")
     owner_jump_end = ctrl_file.index(
-        "\nstatic void DrawFileListJumpPrompt(", owner_jump_start
+        "\nstatic void ListJump(", owner_jump_start
     )
     owner_jump_body = ctrl_file[owner_jump_start:owner_jump_end]
     assert not re.search(r"\bpanel->vol\s*=(?!=)", owner_jump_body)
@@ -9360,12 +9374,17 @@ def test_panel_volume_binding_commits_route_through_appstate_helper() -> None:
     log_start = log_source.index("int LogDisk(")
     log_end = log_source.index("\nint GetNewLogPath(", log_start)
     log_body = log_source[log_start:log_end]
-    assert not re.search(r"\bpanel->vol\s*=(?!=)", log_body)
-    for volume_expr in ("found_vol", "NULL", "old_vol", "loaded_vol"):
+    failure_start = log_source.index("static BOOL RestoreFailedLogUI(")
+    failure_end = log_source.index("static int LoadLogPath(", failure_start)
+    failure_body = log_source[failure_start:failure_end]
+    assert not re.search(r"\bpanel->vol\s*=(?!=)", log_body + failure_body)
+    for volume_expr in ("found_vol", "NULL", "loaded_vol"):
         assert re.search(
             rf"AppStateCommitPanelVolume\(\s*panel,\s*{volume_expr}\s*\)",
             log_body,
         )
+    assert "RestoreFailedLogUI(ctx, panel, reuse_vol, old_vol)" in log_body
+    assert re.search(r"AppStateCommitPanelVolume\(\s*panel,\s*old_vol\s*\)", failure_body)
 
     init_start = init_source.index("int Init(")
     init_body = init_source[init_start:]
@@ -9429,7 +9448,7 @@ def test_volume_generation_commits_route_through_appstate_helper() -> None:
     assert "AppStateCommitVolumeGeneration(panel->vol)" in visibility
     assert "p->vol->volume_generation++;" not in dir_ops
     assert "ctx->active->vol->volume_generation++;" not in dir_ops
-    assert dir_ops.count("AppStateCommitVolumeGeneration(") == 4
+    assert dir_ops.count("AppStateCommitVolumeGeneration(") == 5
 
 
 def test_volume_helpers_validate_generation_domain_before_writes() -> None:
@@ -9645,6 +9664,8 @@ def test_directory_log_flag_commits_route_through_appstate_helper() -> None:
     helper = Path("src/ui/appstate_volume.c").read_text(encoding="utf-8")
     dir_ops = Path("src/ui/dir_ops.c").read_text(encoding="utf-8")
     ctrl_file_ops = Path("src/ui/ctrl_file_ops.c").read_text(encoding="utf-8")
+    log_source = Path("src/cmd/log.c").read_text(encoding="utf-8")
+    relog_source = Path("src/ui/relog_state.c").read_text(encoding="utf-8")
 
     assert "BOOL AppStateCommitDirEntryLogFlag(" in header
     assert 'include "ytnova_appstate_volume.h"' in dir_ops
@@ -9666,7 +9687,19 @@ def test_directory_log_flag_commits_route_through_appstate_helper() -> None:
     assert not direct_log_flag_write.search(dir_ops)
     assert not direct_log_flag_write.search(ctrl_file_ops)
     assert dir_ops.count("AppStateCommitDirEntryLogFlag(") >= 6
-    assert ctrl_file_ops.count("AppStateCommitDirEntryLogFlag(") >= 1
+    assert "LogDiskFromPrompt(ctx, ctx->active, new_log_path)" in ctrl_file_ops
+    prompt_start = log_source.index("LogPathOutcome LogDiskFromPrompt(")
+    prompt_end = log_source.index("int LogArchiveFile(", prompt_start)
+    prompt_body = log_source[prompt_start:prompt_end]
+    assert not direct_log_flag_write.search(prompt_body)
+    assert 'include "ytnova_appstate_volume.h"' in relog_source
+    accepted_start = relog_source.index("BOOL Relog_MarkAcceptedFileRequest(")
+    accepted_end = relog_source.index("BOOL Relog_IsCurrentPath(", accepted_start)
+    accepted_body = relog_source[accepted_start:accepted_end]
+    assert not direct_log_flag_write.search(accepted_body)
+    assert "panel->saved_focus != FOCUS_FILE" in accepted_body
+    assert "AppStateCommitDirEntryLogFlag(directory, TRUE)" in accepted_body
+    assert prompt_body.index("GetNewLogPath(") < prompt_body.index("Relog_MarkAcceptedFileRequest(") < prompt_body.index("result = LoadLogPath(")
 
 
 def test_directory_matching_payload_commits_route_through_appstate_helper() -> None:
@@ -9691,13 +9724,15 @@ def test_directory_matching_payload_commits_route_through_appstate_helper() -> N
         assert assignment in helper_body
         assert helper_body.index(validation) < helper_body.index(assignment)
 
-    apply_start = filter_core.index("void FsApplyFilter(")
-    apply_body = filter_core[apply_start:]
+    apply_start = filter_core.index("void FsApplyFilespec(")
+    wrapper_start = filter_core.index("\nvoid FsApplyFilter(", apply_start)
+    apply_body = filter_core[apply_start:wrapper_start]
     direct_matching_write = re.compile(
         r"->(?:matching_files|matching_bytes)\s*(?:[+*/%-]?=|\+\+|--)"
     )
     assert not direct_matching_write.search(apply_body)
     assert "AppStateCommitDirEntryMatchingPayload(" in apply_body
+    assert "FsApplyFilespec(dir_entry, s->file_spec);" in filter_core[wrapper_start:]
 
 
 def test_directory_tagged_payload_commits_route_through_appstate_helper() -> None:
@@ -9763,22 +9798,23 @@ def test_ui_tag_payload_commits_route_through_appstate_helper() -> None:
     assert 'include "ytnova_appstate_volume.h"' in dir_tags
     assert 'include "ytnova_appstate_volume.h"' in file_tags
 
+    assert not direct_tagged_write.search(dir_tags)
+
+    single = dir_tags.index("void HandleTagDir(")
+    all_dirs = dir_tags.index("void HandleTagAllDirs(")
+    invert = dir_tags.index("static void HandleInvertDirTags(")
+    tagged_only = dir_tags.index("static void HandleDirTaggedOnlyToggle(")
+    for body in (
+        dir_tags[single:all_dirs],
+        dir_tags[all_dirs:invert],
+    ):
+        assert re.search(r"\bSetMatchingDirectoryTags\(", body)
+
+    shared = dir_tags.index("static void SetMatchingDirectoryTags(")
+    refresh = dir_tags.index("static void RefreshDirectoryTags(")
     dir_tag_bodies = [
-        dir_tags[
-            dir_tags.index("void HandleTagDir(") : dir_tags.index(
-                "\nvoid HandleTagAllDirs"
-            )
-        ],
-        dir_tags[
-            dir_tags.index("void HandleTagAllDirs(") : dir_tags.index(
-                "\nstatic void HandleInvertDirTags"
-            )
-        ],
-        dir_tags[
-            dir_tags.index("static void HandleInvertDirTags(") : dir_tags.index(
-                "\nstatic void HandleDirTaggedOnlyToggle"
-            )
-        ],
+        dir_tags[shared:refresh],
+        dir_tags[invert:tagged_only],
     ]
     file_tag_bodies = [
         file_tags[
@@ -9792,7 +9828,6 @@ def test_ui_tag_payload_commits_route_through_appstate_helper() -> None:
     for tag_body in dir_tag_bodies + file_tag_bodies:
         assert not direct_tagged_write.search(tag_body)
         assert "AppStateCommitDirEntryTaggedPayload(" in tag_body
-
 
 def test_file_tag_payload_commits_route_through_appstate_helper() -> None:
     ctrl_file_ops = Path("src/ui/ctrl_file_ops.c").read_text(encoding="utf-8")
@@ -9829,7 +9864,7 @@ def test_tree_restore_tagged_payload_commits_route_through_appstate_helper() -> 
 
     restore_start = tree_utils.index("void RestoreTreeState(")
     restore_body = tree_utils[
-        restore_start : tree_utils.index("\nvoid ApplyFilterToTree", restore_start)
+        restore_start : tree_utils.index("\nvoid ApplyFilespecToTree", restore_start)
     ]
     direct_tagged_write = re.compile(
         r"->(?:tagged_files|tagged_bytes)\s*(?:[+*/%-]?=|\+\+|--)"
@@ -9878,8 +9913,8 @@ def test_mutation_count_payload_commits_route_through_appstate_helpers() -> None
         r"\s*(?:[+*/%-]?=|\+\+|--)"
     )
     migrated_functions = [
-        ("src/cmd/copy.c", "int CopyFile(", "\nint CopyFileContent("),
-        ("src/cmd/move.c", "int MoveFile(", "\nstatic int Move("),
+        ("src/cmd/copy.c", "CopyOutcome CopyFileDetailed(", "\nint CopyFile("),
+        ("src/cmd/move.c", "static int MoveLogDestination(", "\nstatic int MoveFileDetailed("),
     ]
 
     for path, start_marker, end_marker in migrated_functions:
@@ -10067,10 +10102,9 @@ def test_compatibility_shim_boundaries_fail_closed_before_legacy_writes() -> Non
     assert "AppStateMirrorActivePanelFocus(ctx)" in dir_ops
 
     assert not re.search(r"\bctx->focused_window\s*=[^=]", ctrl_file_ops)
-    assert (
-        "AppStateCommitPanelFocus(ctx, ctx->active, ctx->preview_return_focus)"
-        in ctrl_file_ops
-    )
+    preview_transition = Path("src/ui/preview_transition.c").read_text(encoding="utf-8")
+    assert "AppStateCommitPanelFocus(ctx, ctx->active, state->return_focus)" in preview_transition
+    assert not re.search(r"\bctx->focused_window\s*=[^=]", preview_transition)
 
     commit_start = focus_helper.index("BOOL AppStateCommitPanelFocus(")
     commit_end = focus_helper.index("\nBOOL AppStateCommitPanelFileShape(", commit_start)
@@ -10111,7 +10145,7 @@ def test_render_footer_focus_reads_project_from_panel_state() -> None:
 
     for source in [display, error, file_list]:
         assert 'include "ytnova_appstate_focus.h"' in source
-        assert "AppStateResolveActivePanelFocus(ctx)" in source
+        assert ("panel->saved_focus" if source == file_list else "AppStateResolveActivePanelFocus(ctx)") in source
         assert "ctx->focused_window" not in source
 
     assert "ResolveFooterCommandList(" in display
@@ -11027,7 +11061,7 @@ int main(void) {
 def test_get_event_or_key_event_boundary_routes_synthetic_events() -> None:
     source = Path("src/ui/key_engine.c").read_text(encoding="utf-8")
     start = source.index("int GetEventOrKey(")
-    end = source.index("\nint UI_AskConflict(", start)
+    end = source.index("\n}\n", start) + len("\n}\n")
     body = source[start:end]
 
     resize_blocks = re.findall(

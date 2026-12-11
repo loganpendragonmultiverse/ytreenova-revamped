@@ -46,6 +46,11 @@ void Watcher_SetDir(ViewContext *ctx, const char *path) {
     ctx->current_wd = -1;
   }
 
+  if (!*path) {
+    ctx->current_watch_path[0] = '\0';
+    return;
+  }
+
   /* Add new watch */
   /*
    * Monitor for:
@@ -105,9 +110,10 @@ BOOL Watcher_ProcessEvents(ViewContext *ctx) {
         continue;
       }
 
-      /* Check for relevant events that require a UI refresh */
-      if (event->mask & (IN_CREATE | IN_DELETE | IN_MOVE | IN_CLOSE_WRITE |
-                         IN_MOVED_FROM | IN_MOVED_TO)) {
+      /* A replaced watch can still have queued events from the old pane. */
+      if (event->wd == ctx->current_wd &&
+          (event->mask & (IN_CREATE | IN_DELETE | IN_MOVE | IN_CLOSE_WRITE |
+                          IN_MOVED_FROM | IN_MOVED_TO))) {
         valid_event = TRUE;
       }
     }
