@@ -154,7 +154,13 @@ static int create_archive_stage(const char *destination, char *stage,
 
 static int publish_archive_stage(const char *stage, const char *destination,
                                  const struct stat *replace) {
+  char parent[PATH_LENGTH + 1];
+  const char *stage_slash = strrchr(stage, FILE_SEPARATOR_CHAR);
+  const char *target_slash = strrchr(destination, FILE_SEPARATOR_CHAR);
+  const char *stage_name = stage_slash ? stage_slash + 1 : stage;
+  const char *target_name = target_slash ? target_slash + 1 : destination;
   struct stat current;
+  int parent_fd, target_fd, result;
 
   if (!replace) {
     if (link(stage, destination) == 0)
@@ -162,15 +168,33 @@ static int publish_archive_stage(const char *stage, const char *destination,
     return errno == EEXIST ? ARCHIVE_DESTINATION_CHANGED : -1;
   }
 
-  if (lstat(destination, &current) != 0 || !S_ISREG(current.st_mode) ||
-      current.st_dev != replace->st_dev || current.st_ino != replace->st_ino ||
-      current.st_size != replace->st_size ||
-      current.st_mtim.tv_sec != replace->st_mtim.tv_sec ||
-      current.st_mtim.tv_nsec != replace->st_mtim.tv_nsec)
-    return ARCHIVE_DESTINATION_CHANGED;
-  if (access(destination, W_OK) != 0)
+  if (stage_slash)
+    (void)snprintf(parent, sizeof(parent), "%.*s",
+                   (int)(stage_name - stage), stage);
+  else {
+    parent[0] = '.';
+    parent[1] = '\0';
+  }
+  parent_fd = open(parent, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+  if (parent_fd < 0)
     return -1;
-  return rename(stage, destination) == 0 ? 0 : -1;
+  target_fd = openat(parent_fd, target_name,
+                     O_WRONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+  if (target_fd < 0) {
+    result = (errno == ENOENT || errno == ELOOP) ? ARCHIVE_DESTINATION_CHANGED : -1;
+  } else {
+    if (fstat(target_fd, &current) != 0 || !S_ISREG(current.st_mode) ||
+        current.st_dev != replace->st_dev || current.st_ino != replace->st_ino ||
+        current.st_size != replace->st_size ||
+        current.st_mtim.tv_sec != replace->st_mtim.tv_sec ||
+        current.st_mtim.tv_nsec != replace->st_mtim.tv_nsec)
+      result = ARCHIVE_DESTINATION_CHANGED;
+    else
+      result = renameat(parent_fd, stage_name, parent_fd, target_name);
+    close(target_fd);
+  }
+  close(parent_fd);
+  return result;
 }
 
 int Archive_CreateChecked(

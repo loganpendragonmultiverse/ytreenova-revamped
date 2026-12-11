@@ -171,6 +171,21 @@ def test_new_archive_does_not_replace_target_created_during_write(
     assert not list(tmp_path.glob(".ytnova-*"))
 
 
+def test_archive_overwrite_stops_when_another_writer_updates_target(
+    archive_backend_driver, tmp_path
+):
+    source = tmp_path / "source.txt"
+    source.write_bytes(b"payload")
+    target = tmp_path / "target.zip"
+    target.write_bytes(b"original")
+
+    rc = _run_backend(archive_backend_driver, "--overwrite-race", [target, source])
+
+    assert rc == ARCHIVE_DESTINATION_CHANGED
+    assert target.read_bytes() == b"originalother writer"
+    assert not list(tmp_path.glob(".ytnova-*"))
+
+
 def test_archive_add_tree_reports_progress_during_single_entry_rewrite(
     archive_backend_driver, tmp_path
 ):

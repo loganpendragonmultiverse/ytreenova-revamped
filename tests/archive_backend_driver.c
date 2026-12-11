@@ -41,6 +41,11 @@ static unsigned int progress_items;
 static long long progress_total_bytes;
 static unsigned int progress_total_items;
 
+typedef struct {
+  const char *path;
+  const char *mode;
+} CompetingArchiveWrite;
+
 static int CountProgress(int status, const char *message, long long bytes_delta,
                          unsigned int items_delta, void *user_data) {
   (void)message;
@@ -59,16 +64,18 @@ static int CountProgress(int status, const char *message, long long bytes_delta,
 static int InterruptArchiveCreate(int status, const char *message,
                                   long long bytes_delta, unsigned int items_delta,
                                   void *user_data) {
-  const char *competing_destination = user_data;
+  const CompetingArchiveWrite *competing_write = user_data;
 
   (void)message;
   (void)bytes_delta;
   (void)items_delta;
   if (status != ARCHIVE_STATUS_PROGRESS)
     return ARCHIVE_CB_CONTINUE;
-  if (!competing_destination)
+  if (!competing_write)
     return ARCHIVE_CB_ABORT;
-  FILE *competing = fopen(competing_destination, "wx");
+  if (progress_count++ != 0)
+    return ARCHIVE_CB_CONTINUE;
+  FILE *competing = fopen(competing_write->path, competing_write->mode);
   if (competing) {
     fputs("other writer", competing);
     fclose(competing);
@@ -83,12 +90,15 @@ int main(int argc, char **argv) {
   int rc;
 
   if (argc == 4 && (!strcmp(argv[1], "--publish-race") ||
+                    !strcmp(argv[1], "--overwrite-race") ||
                     !strcmp(argv[1], "--cancel-create"))) {
     const char *paths[] = {argv[3]};
-    void *competing = !strcmp(argv[1], "--publish-race") ? argv[2] : NULL;
+    CompetingArchiveWrite competing = {
+        argv[2], !strcmp(argv[1], "--publish-race") ? "wx" : "ab"};
+    void *race = !strcmp(argv[1], "--cancel-create") ? NULL : &competing;
 
     rc = Archive_CreateFromPathsWithProgress(argv[2], paths, NULL, 1,
-                                             InterruptArchiveCreate, competing);
+                                             InterruptArchiveCreate, race);
     printf("%d\n", rc);
     return 0;
   }
