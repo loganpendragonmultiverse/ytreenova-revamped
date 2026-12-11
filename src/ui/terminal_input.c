@@ -22,6 +22,9 @@
 
 static const char kitty_probe_request[] = "\033[>1u\033[?u\033[c";
 static const char kitty_pop_request[] = "\033[<u";
+#ifdef NCURSES_VERSION
+static const char shift_f8_sequence[] = "\033[19;2~";
+#endif
 
 static int TerminalInputWriteAll(const char *data, size_t length) {
   size_t written = 0;
@@ -274,6 +277,12 @@ int TerminalInputStart(ViewContext *ctx) {
     return -1;
   if (ctx->terminal_input_session_active)
     return 0;
+
+#ifdef NCURSES_VERSION
+  if (ctx->curses_screen != NULL && key_defined(shift_f8_sequence) == 0 &&
+      define_key(shift_f8_sequence, KEY_F(20)) == ERR)
+    return -1;
+#endif
 
   ctx->terminal_input_active = FALSE;
   if (TerminalInputProbe(ctx, &probe_attempted)) {
