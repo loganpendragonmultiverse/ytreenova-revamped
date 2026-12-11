@@ -89,7 +89,7 @@ static int CaptureSnapshotFds(int **fds_out, size_t *count_out) {
   if (!directory)
     return -1;
   for (;;) {
-    struct dirent *entry;
+    const struct dirent *entry;
     char *end;
     long number;
     errno = 0;
@@ -143,17 +143,18 @@ static int CaptureSnapshotFds(int **fds_out, size_t *count_out) {
 }
 #endif
 
-static int CaptureCloseInherited(void) {
+/* Child-only setup owns failure termination before exec can inherit any FD. */
+static void CaptureCloseInherited(void) {
 #if defined(__linux__)
 #if defined(SYS_close_range) && defined(_GNU_SOURCE)
   if (syscall(SYS_close_range, STDERR_FILENO + 1U, ~0U, 0) == 0)
-    return 0;
+    return;
 #endif
   int *fds = NULL;
   size_t count = 0;
   int error = 0;
   if (CaptureSnapshotFds(&fds, &count) != 0)
-    return -1;
+    _exit(127);
   /* No opens occur between snapshot and closure. Retrying close after EINTR
    * cannot close a reused descriptor in this single-threaded child. */
   for (size_t index = 0; index < count; ++index) {
@@ -165,20 +166,19 @@ static int CaptureCloseInherited(void) {
       error = errno;
   }
   free(fds);
-  errno = error;
-  return error ? -1 : 0;
+  if (error)
+    _exit(127);
 #elif defined(__FreeBSD__) || defined(__sun)
   closefrom(STDERR_FILENO + 1);
-  return 0;
 #elif defined(__OpenBSD__) || defined(__NetBSD__)
   int status;
   do {
     status = closefrom(STDERR_FILENO + 1);
   } while (status < 0 && errno == EINTR);
-  return status == 0 || errno == EBADF ? 0 : -1;
+  if (status != 0 && errno != EBADF)
+    _exit(127);
 #else
-  errno = ENOSYS;
-  return -1;
+  _exit(127);
 #endif
 }
 
@@ -193,8 +193,7 @@ static void CaptureChild(const RuntimeCaptureRequest *request, int output_fd) {
       dup2(output_fd, STDOUT_FILENO) < 0 ||
       dup2(null_fd, STDERR_FILENO) < 0)
     _exit(127);
-  if (CaptureCloseInherited() != 0)
-    _exit(127);
+  CaptureCloseInherited();
   if (request->working_directory && *request->working_directory &&
       chdir(request->working_directory) != 0)
     _exit(127);
