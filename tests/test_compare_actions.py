@@ -9,6 +9,7 @@ from helpers_ui import (
     assert_file_tag_state as _assert_file_tag_state,
     footer_lines as _footer_lines,
     footer_text as _footer_text,
+    line_marks_file_as_tagged,
     screen_text as _screen_text,
 )
 from tui_harness import YtreeNovaTUI
@@ -991,3 +992,62 @@ def test_directory_compare_recalls_accepted_options_after_restart(ytnova_binary,
         assert reopened.wait_for_text(selected_options)
     finally:
         reopened.quit()
+
+
+def test_directory_compare_distinguishes_current_directory_and_logged_tree(
+    ytnova_binary, tmp_path
+):
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    for root, content in ((source, "original"), (target, "changed and longer")):
+        (root / "branch").mkdir(parents=True)
+        (root / "root.txt").write_text(content)
+        (root / "branch" / "nested.txt").write_text(content)
+    (source / ".ytnova").write_text(
+        "[GLOBAL]\nTREEDEPTH=3\nCOMPARE_REMEMBER_OPTIONS=0\nAUTO_REFRESH=0\n"
+    )
+
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(source))
+    try:
+        assert tui.wait_for_text("root.txt")
+        _open_directory_compare_prompt(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.CTRL_U + str(target) + Keys.ENTER,
+            lambda lines: any("Tagged different: 1" in line for line in lines),
+        ), _screen_text(tui)
+        assert tui.wait_for_condition(
+            lambda lines: any(line_marks_file_as_tagged(line, "root.txt") for line in lines)
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.DOWN, lambda lines: any("nested.txt" in line for line in lines)
+        )
+        _assert_file_tag_state(tui, "nested.txt", False)
+        assert tui.send_and_wait_for_condition(
+            Keys.UP, lambda lines: any("root.txt" in line for line in lines)
+        )
+
+        _open_directory_compare_prompt(tui)
+        _cycle_directory_compare_scope(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.CTRL_U + str(target) + Keys.ENTER,
+            lambda lines: any("Tagged different: 1" in line and
+                              "skipped unlogged" in line for line in lines),
+        ), _screen_text(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.DOWN, lambda lines: any("nested.txt" in line for line in lines)
+        )
+        _assert_file_tag_state(tui, "nested.txt", True)
+
+        (source / "branch" / "new.txt").write_text("created before refresh")
+        assert tui.send_and_wait_for_condition(
+            Keys.F5, lambda lines: any("new.txt" in line for line in lines)
+        ), _screen_text(tui)
+        _assert_file_tag_state(tui, "nested.txt", True)
+
+        _open_directory_compare_prompt(tui)
+        assert tui.send_and_wait_for_condition(
+            Keys.ESC, lambda lines: all("COMPARE TARGET [" not in line for line in lines)
+            and any("nested.txt" in line for line in lines)
+        ), _screen_text(tui)
+    finally:
+        tui.quit()

@@ -149,6 +149,7 @@ extern int EnsureDirectoryExists(ViewContext *ctx, char *dir_path,
                                  ChoiceCallback choice_cb);
 
 /* mkfile.c */
+extern int MakeLink(DirEntry *dir, const char *target, const char *name, BOOL hard);
 extern int MakeFile(ViewContext *ctx, DirEntry *dir_entry, const char *name,
                     Statistic *s, int *overwrite_mode,
                     ChoiceCallback choice_cb);

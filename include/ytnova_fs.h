@@ -84,6 +84,10 @@ extern unsigned int Archive_ProbeCapabilities(const char *archive_path);
 extern int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
                                int out_fd, ArchiveProgressCallback cb,
                                void *user_data);
+extern int ExtractArchiveRegularFile(const char *archive_path,
+                                      const char *entry_path, int out_fd,
+                                      ArchiveProgressCallback cb,
+                                      void *user_data);
 extern int ExtractArchiveNode(const char *archive_path, const char *entry_path,
                               const char *dest_path, ArchiveProgressCallback cb,
                               void *user_data);

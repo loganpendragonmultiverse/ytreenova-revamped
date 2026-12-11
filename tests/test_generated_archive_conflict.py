@@ -127,3 +127,46 @@ def test_generated_archive_move_retries_without_replacing_late_member(
         assert _read_archive(archive) == {**contents, member: PAYLOAD}
     finally:
         tui.quit()
+
+@pytest.mark.parametrize("logged", [False, True], ids=["unlogged", "logged"])
+def test_generated_archive_to_disk_copy_keeps_existing_file(
+    ytnova_binary, tmp_path, logged
+):
+    source_dir = tmp_path / "source"
+    source_dir.mkdir()
+    target = (source_dir if logged else tmp_path) / "target"
+    target.mkdir()
+    archive = source_dir / "source.tar"
+    _write_archive(archive, {"entry.txt": PAYLOAD})
+    existing = target / "entry.txt"
+    existing.write_bytes(b"original disk destination")
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(source_dir))
+    try:
+        _enter_archive_from_selected_file(tui)
+        _begin_unlogged(tui, "copy", target)
+        assert tui.wait_for_text("Overwrite")
+        _generated_prompt(tui)
+        assert tui.wait_for_text("entry.1.txt")
+        competitor = target / "entry.1.txt"
+        competitor.write_bytes(b"concurrent creation")
+
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text("That filename already exists")
+        assert competitor.read_bytes() == b"concurrent creation"
+        assert _read_archive(archive) == {"entry.txt": PAYLOAD}
+        tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text("Overwrite")
+        _generated_prompt(tui)
+        assert tui.wait_for_text("entry.2.txt")
+
+        generated = target / "entry.2.txt"
+        assert tui.send_and_wait_for_condition(
+            Keys.ENTER, lambda _: generated.exists()
+        )
+        assert generated.read_bytes() == PAYLOAD
+        assert existing.read_bytes() == b"original disk destination"
+        assert competitor.read_bytes() == b"concurrent creation"
+        assert _read_archive(archive) == {"entry.txt": PAYLOAD}
+        assert not list(target.glob(".ytnova-copy-*"))
+    finally:
+        tui.quit()

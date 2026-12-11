@@ -121,3 +121,35 @@ def test_tab_completes_command_argument_without_replacing_other_text(
         tui.send_keystroke(Keys.ESC)
     finally:
         tui.quit()
+
+
+@pytest.mark.parametrize(("argument", "literal_name"), [
+    ("'./space", "space name.txt"),
+    ("./'space", "'space name.txt"),
+    ('./"space', '"space name.txt'),
+    ("./space\\ na", "space\\ name.txt"),
+])
+def test_tab_keeps_user_quoted_or_escaped_command_text(
+    argument, literal_name, tmp_path, ytnova_binary
+):
+    (tmp_path / "space name.txt").write_text("unused")
+    command = "cat " + argument
+    whole_command_directory = tmp_path / command.rsplit("/", 1)[0]
+    whole_command_directory.mkdir()
+    (whole_command_directory / literal_name).write_text("unused")
+    tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(tmp_path))
+    try:
+        assert tui.send_and_wait_for_condition(
+            "x", lambda lines: any("COMMAND (" in line for line in lines)
+        )
+        assert tui.send_and_wait_for_condition(
+            "\x0b" + command, lambda lines: any(command + "_" in line for line in lines)
+        )
+        tui.send_keystroke(Keys.TAB)
+        assert any(command + "_" in line for line in tui.get_screen_dump())
+        assert tui.send_and_wait_for_condition(
+            Keys.ESC, lambda lines: all("COMMAND (" not in line for line in lines)
+            and any("J compare" in line for line in lines)
+        )
+    finally:
+        tui.quit()

@@ -45,6 +45,7 @@ class Keys:
     RENAME = "r"
     DELETE = "d"
     MAKE_FILE = "n"
+    MAKE_LINK = "N"
     PATHCOPY = "Y"
     DIR_PATHCOPY = "\x19"
 

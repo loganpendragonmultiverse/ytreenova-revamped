@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.3.0
+
+- Press F3 in Output to select Catalog. Export the selected file name, matching tagged paths, or the logged directory hierarchy to a file or printer command.
+- Press Shift+N to create a symbolic or hard link in the tree or file view. In Showall and Global, the highlighted file's directory is the destination.
+- Press `G` when copying a regular archive member to an existing filesystem filename to choose another name. If that new name is taken before publication, the conflict prompt returns with both existing entries intact.
+- Use `[` and `]` to change Compact file column widths and single-pane F7 file-list width. Reset Compact columns with `{` or `}` and the F7 list with `0`.
+- Keep the inactive F7 target after a shared-volume refresh, and select a surviving file if the previous target disappears. Follow the focused directory with the filesystem watcher when changing F7 panes.
+- Keep F1 working for comparison help while restoring compatibility with Cppcheck 2.13.
+- Keep recursive directory-comparison tags visible and associated with the active pane after refresh.
+- Preserve manually typed quotes, escapes, and shell operators when Tab is pressed in an Execute or Pipe command.
+
 ## 4.0.0
 
 - Set `PREVIEW_HELPER` to an executable path for bounded, pane-local F7 text rendering. The built-in preview remains available when the helper cannot render a file.

@@ -830,6 +830,7 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       if (!ctx->is_split_screen || !ctx->active) ctx->show_stats = !ctx->show_stats;
       (void)AppStateMarkResizeRequest(ctx);
       break;
+    case ACTION_CMD_MKLINK:
     case ACTION_VIEW_PREVIEW: {
       DirWindowDispatchResult panel_result =
           HandleDirWindowPanelAction(ctx, action, &dir_entry, &s, &start_vol,
@@ -1088,7 +1089,6 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       if (HandleDirMakeFile(ctx, dir_entry))
         need_dsp_help = TRUE;
       break;
-
     case ACTION_CMD_M:
       HandleDirMakeDirectory(ctx, dir_entry, s);
       need_dsp_help = TRUE;

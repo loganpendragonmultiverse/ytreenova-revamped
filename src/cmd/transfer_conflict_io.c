@@ -92,6 +92,45 @@ static int PublishGeneratedTransfer(ViewContext *ctx,
   return result;
 }
 
+typedef struct {
+  ViewContext *ctx;
+  const TransferEndpoint *source;
+} GeneratedArchiveTransfer;
+
+static int WriteGeneratedArchiveTransfer(FILE *output, void *data) {
+  GeneratedArchiveTransfer *transfer = data;
+  ViewContext *ctx = transfer->ctx;
+  const TransferEndpoint *source = transfer->source;
+
+  errno = 0;
+  if (ExtractArchiveRegularFile(source->archive_path, source->member_path,
+                                fileno(output), ctx->hook_archive_callback,
+                                ctx) == 0)
+    return 0;
+  if (errno != ECANCELED)
+    errno = EIO;
+  return -1;
+}
+
+static int PublishGeneratedArchiveTransfer(ViewContext *ctx,
+                                           const TransferEndpoint *source,
+                                           const char *destination) {
+  GeneratedArchiveTransfer transfer = {ctx, source};
+  BOOL owns_progress = !ctx->progress.active && ctx->hook_progress_start &&
+                       ctx->hook_progress_finish;
+
+  if (owns_progress)
+    ctx->hook_progress_start(ctx, "ARCHIVE COPY", source->identity, destination,
+                             source->metadata.st_size, 1);
+  int result = AtomicFileWriteNew(destination, WriteGeneratedArchiveTransfer,
+                                  &transfer);
+  int failure_errno = errno;
+  if (owns_progress)
+    ctx->hook_progress_finish(ctx);
+  errno = failure_errno;
+  return result;
+}
+
 static int RemoveGeneratedSource(const TransferEndpoint *source) {
   struct stat current;
   int fd = open(source->disk_path, O_RDONLY | O_NONBLOCK | O_NOFOLLOW);
@@ -120,8 +159,9 @@ int ResolveDiskTransferConflict(ViewContext *ctx, const Statistic *stats,
     MESSAGE(ctx, "Cannot resolve transfer conflict endpoints");
     return CONFLICT_ABORT;
   }
+  BOOL archive_source = request.source.kind == TRANSFER_ENDPOINT_ARCHIVE;
   request.alternate_name =
-      request.source.kind == TRANSFER_ENDPOINT_DISK &&
+      (!archive_source || options->operation == GENERATED_COPY) &&
               request.source.metadata_known && request.destination.metadata_known &&
               S_ISREG(request.source.metadata.st_mode) &&
               S_ISREG(request.destination.metadata.st_mode)
@@ -144,7 +184,10 @@ int ResolveDiskTransferConflict(ViewContext *ctx, const Statistic *stats,
       MESSAGE(ctx, "Generated destination is too long");
       continue;
     }
-    if (PublishGeneratedTransfer(ctx, &request.source, selected) == 0) {
+    int result = archive_source
+                     ? PublishGeneratedArchiveTransfer(ctx, &request.source, selected)
+                     : PublishGeneratedTransfer(ctx, &request.source, selected);
+    if (result == 0) {
       if (options->operation == GENERATED_MOVE &&
           RemoveGeneratedSource(&request.source) != 0) {
         MESSAGE(ctx, "Generated copy saved. Could not remove the source");

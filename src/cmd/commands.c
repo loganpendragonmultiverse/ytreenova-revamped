@@ -35,7 +35,7 @@ typedef struct {
 
 /* Use the curses F1 key value without expanding KEY_F in the compare
  * binding parser's conditional, which crashes Cppcheck 2.13. */
-enum { COMPARE_F1_KEY = KEY_F0 + 1 };
+enum { COMPARE_HELP_F1 = KEY_F0 + 1 };
 
 typedef struct {
   const char *action_id;
@@ -48,7 +48,7 @@ static const CompareBindingSpec kCompareBindings[COMPARE_BINDING_COUNT] = {
     [COMPARE_BINDING_NEXT] = {"ACTION_COMPARE_NEXT_CHANGE", 'n', "n", N_("next change")},
     [COMPARE_BINDING_PREVIOUS] = {"ACTION_COMPARE_PREVIOUS_CHANGE", 'p', "p", N_("previous change")},
     [COMPARE_BINDING_LAYOUT] = {"ACTION_COMPARE_LAYOUT", 'o', "o", N_("layout")},
-    [COMPARE_BINDING_HELP] = {"ACTION_HELP", COMPARE_F1_KEY, "F1", N_("help")},
+    [COMPARE_BINDING_HELP] = {"ACTION_HELP", COMPARE_HELP_F1, "F1", N_("help")},
     [COMPARE_BINDING_QUIT] = {"ACTION_QUIT", 'q', "q", N_("quit")},
 };
 
@@ -63,6 +63,7 @@ static const CommandActionSpec kCommandActions[] = {
     COMMAND_ACTION("dir", ACTION_LOG, 'l'),
     COMMAND_ACTION("dir", ACTION_CMD_M, 'm'),
     COMMAND_ACTION("dir", ACTION_CMD_MKFILE, 'n'),
+    COMMAND_ACTION("dir", ACTION_CMD_MKLINK, 'N'),
     COMMAND_ACTION("dir", ACTION_CMD_P, 'p'),
     COMMAND_ACTION("dir", ACTION_QUIT, 'q'),
     COMMAND_ACTION("dir", ACTION_CMD_R, 'r'),
@@ -107,6 +108,7 @@ static const CommandActionSpec kCommandActions[] = {
     COMMAND_ACTION("file", ACTION_CMD_M, 'm'),
     COMMAND_ACTION("file", ACTION_CMD_TAGGED_M, 0x0E),
     COMMAND_ACTION("file", ACTION_CMD_MKFILE, 'n'),
+    COMMAND_ACTION("file", ACTION_CMD_MKLINK, 'N'),
     COMMAND_ACTION("file", ACTION_CMD_P, 'p'),
     COMMAND_ACTION("file", ACTION_QUIT, 'q'),
     COMMAND_ACTION("file", ACTION_CMD_R, 'r'),
@@ -272,6 +274,11 @@ static int IsLegacyStarterCommandRow(const char *action_id, int binding_key,
       strcmp(label, "Write") == 0)
     return 1;
 
+  if (strcmp(action_id, "ACTION_CMD_MKFILE") == 0 && binding_key == 'N' &&
+      strcmp(shown, "N") == 0 && (strcmp(label, "Newfile") == 0 ||
+                                  strcmp(label, "Neue Datei") == 0))
+    return 1;
+
   return 0;
 }
 
@@ -280,7 +287,7 @@ static int CompareBindingKey(int key) {
 }
 
 static BOOL ValidCompareBindingKey(int key) {
-  if (key == COMPARE_F1_KEY || key == KEY_F(CUSTOM_F11) ||
+  if (COMPARE_HELP_F1 == key || key == KEY_F(CUSTOM_F11) ||
       key == KEY_F(CUSTOM_F12))
     return TRUE;
   return key >= ' ' && key <= '~' &&
@@ -665,7 +672,7 @@ static int ProcessCommandsColumns(ViewContext *ctx, char *context_column,
       binding_token = TrimInPlace(binding_token);
       if (!strcmp(context_name, COMPARE_COMMAND_CONTEXT)) {
         binding_key = binding_token && !strcasecmp(binding_token, "F1")
-                          ? COMPARE_F1_KEY : BindingTokenToKeyCode(binding_token);
+                          ? COMPARE_HELP_F1 : BindingTokenToKeyCode(binding_token);
         if (StoreCompareBinding(ctx, action_id, binding_key, shown_column,
                                 label_column) != 0) {
           *line_error = 1;

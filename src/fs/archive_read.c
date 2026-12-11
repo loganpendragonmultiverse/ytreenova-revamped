@@ -7,7 +7,9 @@
 
 #include "ytnova_fs.h"
 #include "ytnova_appstate_volume.h"
+#include <errno.h>
 #include <limits.h>
+#include <stdint.h>
 #include <stdarg.h>
 
 #define ARCHIVE_READ_BLOCK_SIZE 10240
@@ -273,14 +275,56 @@ static mode_t ArchiveEntryFileType(struct archive *archive,
   return type;
 }
 
+static int WriteArchiveRegularBlock(int fd, const void *buffer, size_t size,
+                                    la_int64_t offset, la_int64_t entry_size) {
+  const char *bytes = buffer;
+  off_t position = (off_t)offset;
+
+  if (offset < 0 || offset > entry_size ||
+      (uintmax_t)size > (uintmax_t)(entry_size - offset) ||
+      (la_int64_t)position != offset || lseek(fd, position, SEEK_SET) != position)
+    return -1;
+
+  while (size > 0) {
+    ssize_t count = write(fd, bytes, size);
+    if (count < 0 && errno == EINTR)
+      continue;
+    if (count <= 0)
+      return -1;
+    bytes += count;
+    size -= (size_t)count;
+  }
+  return 0;
+}
+
+static int FinishArchiveRegularFile(int fd, struct archive_entry *entry) {
+  la_int64_t archive_size = archive_entry_size(entry);
+  off_t file_size = (off_t)archive_size;
+  struct timespec times[2] = {
+      {archive_entry_atime(entry), archive_entry_atime_nsec(entry)},
+      {archive_entry_mtime(entry), archive_entry_mtime_nsec(entry)},
+  };
+
+  if (archive_size < 0 || (la_int64_t)file_size != archive_size ||
+      ftruncate(fd, file_size) != 0 ||
+      fchmod(fd, archive_entry_perm(entry) & (S_IRWXU | S_IRWXG | S_IRWXO)) != 0)
+    return -1;
+  if (!archive_entry_atime_is_set(entry))
+    times[0].tv_nsec = UTIME_OMIT;
+  if (!archive_entry_mtime_is_set(entry))
+    times[1].tv_nsec = UTIME_OMIT;
+  return futimens(fd, times);
+}
+
 /*
  * Uses libarchive to find a specific entry within an archive and write its
  * contents to the provided output file descriptor.
  * Returns 0 on success, -1 on failure.
  */
-int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
-                        int out_fd, ArchiveProgressCallback cb,
-                        void *user_data) {
+static int ExtractArchiveEntryToFd(const char *archive_path,
+                                   const char *entry_path, int out_fd,
+                                   ArchiveProgressCallback cb, void *user_data,
+                                   BOOL regular_only) {
   struct archive *a;
   struct archive_entry *entry;
   int r;
@@ -333,16 +377,21 @@ int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
     if (strcmp(canonical_entry_path, canonical_member_path) == 0) {
       la_int64_t entry_size = archive_entry_size(entry);
 
+      if (regular_only && (ArchiveEntryFileType(a, entry) != AE_IFREG ||
+                           archive_entry_hardlink(entry) || entry_size < 0))
+        break;
       found = 1;
       if (cb && cb(ARCHIVE_STATUS_TOTAL, NULL,
                    entry_size > 0 ? (long long)entry_size : 0, 1,
                    user_data) == ARCHIVE_CB_ABORT) {
         found = 0;
+        errno = ECANCELED;
         break;
       }
       if (cb && cb(ARCHIVE_STATUS_PROGRESS, NULL, 0, 1, user_data) ==
                     ARCHIVE_CB_ABORT) {
         found = 0;
+        errno = ECANCELED;
         break;
       }
       while ((r = archive_read_data_block(a, &buff, &size, &offset)) ==
@@ -351,15 +400,20 @@ int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
                      user_data) == ARCHIVE_CB_ABORT) {
           REPORT_ERROR(cb, user_data, "Operation Interrupted");
           found = 0;
+          errno = ECANCELED;
           break;
         }
-        if (write(out_fd, buff, size) != (ssize_t)size) {
+        if (regular_only
+                ? WriteArchiveRegularBlock(out_fd, buff, size, offset, entry_size) != 0
+                : write(out_fd, buff, size) != (ssize_t)size) {
           found = 0; /* Write error */
           break;
         }
       }
       if (r != ARCHIVE_EOF && r != ARCHIVE_OK && found)
         found = 0; /* Read error or interrupt */
+      if (found && regular_only && FinishArchiveRegularFile(out_fd, entry) != 0)
+        found = 0;
       break;       /* Stop searching */
     }
 
@@ -370,13 +424,30 @@ int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
               ARCHIVE_CB_ABORT) {
         REPORT_ERROR(cb, user_data, "Operation Interrupted");
         found = 0;
+        errno = ECANCELED;
         break;
       }
     }
   }
 
+  int saved_errno = errno;
   archive_read_free(a);
+  errno = saved_errno;
   return (found) ? 0 : -1;
+}
+
+int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
+                        int out_fd, ArchiveProgressCallback cb,
+                        void *user_data) {
+  return ExtractArchiveEntryToFd(archive_path, entry_path, out_fd, cb, user_data,
+                                 FALSE);
+}
+
+int ExtractArchiveRegularFile(const char *archive_path, const char *entry_path,
+                              int out_fd, ArchiveProgressCallback cb,
+                              void *user_data) {
+  return ExtractArchiveEntryToFd(archive_path, entry_path, out_fd, cb, user_data,
+                                 TRUE);
 }
 
 int ExtractArchiveNode(const char *archive_path, const char *entry_path,
@@ -651,6 +722,11 @@ failed:
 
 #else
 /* Dummy implementations if libarchive is not available */
+int ExtractArchiveRegularFile(const char *archive_path, const char *entry_path,
+                              int out_fd, ArchiveProgressCallback cb,
+                              void *user_data) {
+  return -1;
+}
 int ExtractArchiveEntry(const char *archive_path, const char *entry_path,
                         int out_fd, ArchiveProgressCallback cb,
                         void *user_data) {

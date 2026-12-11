@@ -178,6 +178,7 @@ Prompt-spezifische Syntax und Bereichsregeln gehören zum jeweiligen Befehlsthem
 #### Gemeinsame Helfer
 
 * **Up**: Prompt-Historie öffnen oder durchlaufen, wenn die Oberfläche eine Historie führt.
+* **Tab**: In Execute und Pipe ein einfaches Pfadargument an der Cursorposition vervollständigen. Bei Bedarf wird das Ergebnis in Anführungszeichen gesetzt. Bei eingegebenen Anführungszeichen, Backslash-Escapes oder Shell-Operatoren bleibt die Befehlszeile unverändert.
 * **F2**: Browser oder Picker öffnen, wenn der aktuelle Prompt ihn unterstützt. In `Log Path:` wechselt `F2` zwischen der eingestellten Tiefe und Nur Wurzel. `F3` öffnet die Verzeichnisauswahl. `Tab` vervollständigt den aktuellen Pfadbestandteil unabhängig von Groß- und Kleinschreibung.
 * **F1**: Syntax- oder Bereichsregeln für genau diesen Prompt anzeigen.
 
@@ -196,6 +197,7 @@ Die Trennung bleibt absichtlich bestehen, weil Name/Muster und Ziel zwei verschi
 Mit `COMPARE_REMEMBER_OPTIONS=1` bleiben die zuletzt bestätigten Vergleichsoptionen für Verzeichnisse erhalten. Die Zielabfrage bleibt bei jedem Vergleich erhalten.
 
 Überschreibkonflikte zeigen Größen- und Zeitinformationen, damit du neuer/älter oder größer/kleiner beurteilen kannst.
+Wenn beim Kopieren einer regulären Datei aus einem Archiv ein Namenskonflikt auftritt, wähle mit `G` einen anderen Namen. Wird er vor Abschluss der Kopie belegt, wähle einen neuen Namen.
 
 #### Zielarten
 
@@ -301,6 +303,7 @@ Er besitzt Verzeichnisnavigation, Baumaufbau und verzeichnisbezogene Befehle.
 
 * **Darstellung und Bereich**: `1..9 view` ändert die Paneldarstellung. `0` ist auf Dateisystemen ohne Funktion; `F6` blendet die Statistik ein oder aus. `Filter`, `Showall`, `Global` und `Jump` ändern den projizierten oder sichtbaren Teil.
 * **Dateisystemänderungen**: `Attributes`, `Rename`, `Delete`, `Makedir`, `New File` und `Log` ändern Metadaten oder fügen geloggte Wurzeln hinzu.
+* **Link erstellen**: `N` legt einen symbolischen oder harten Link an. Als Ziel ist das ausgewählte Verzeichnis oder die ausgewählte Datei vorgegeben. Vor dem Bearbeiten wählt `s` oder `h` den Typ; `F3` wechselt ihn jederzeit während der Zieleingabe. `Ctrl+U` leert das vorgegebene Ziel. Nach Enter einen neuen Namen eingeben. In File, Showall und Global wird der Link im Verzeichnis der markierten Datei erstellt. Relative Ziele werden von dort aufgelöst. Vorhandene Einträge bleiben erhalten. Kleines `n` erstellt weiterhin eine leere Datei.
 * **Arbeitsmengensteuerung**: `Tag`, `Untag` und `Invert Tags` definieren die Menge für spätere Sammelbefehle.
 * **Transfer und Export**: `Copy`, `MoveDir`, `Output`, `Pipe` und `Archive` arbeiten auf dem gewählten Zweig oder dem getaggten Satz.
 * **Sync und Pathcopy**. `Y` zeigt eine Vorschau für eine einseitige Aktualisierung eines vorhandenen lokalen Zielverzeichnisses mit rsync. Enter übernimmt, Esc bricht ab. Die Verzeichnisse müssen verschieden sein und dürfen nicht ineinanderliegen. Up ruft frühere Ziele auf, P heftet ein Ziel in der Liste an. Zusätzliche Zieldateien bleiben erhalten. `Ctrl+Y` kopiert das Verzeichnis mit seinem Pfad relativ zur Volume-Wurzel.
@@ -331,7 +334,7 @@ Er besitzt Dateinavigation, dateibezogene Befehle, Tag-Aktionen und Export-Einst
 * **Markierte Dateien umbenennen**. `Ctrl+R` zeigt unter Linux und auf unterstützten FreeBSD-Systemen eine Vorschau für reguläre Dateien, wenn das Dateisystem atomares Umbenennen ohne Ersetzen unterstützt. Außer Platzhaltern sind `@number:item-#.*`, `@lower:*` und `@upper:*` verfügbar. `@replace:alt:neu` ersetzt Text. `@keep:regex` behält den ersten nichtleeren Treffer eines erweiterten POSIX-Ausdrucks und `@remove:regex` entfernt ihn. Y übernimmt, N überspringt, A übernimmt den Rest, Esc beendet.
 * **Arbeitsmengensteuerung**: `Tag`, `Untag`, `Tag all`, `Untag all` und `Invert Tags` bauen oder leeren den Satz für spätere Sammelbefehle.
 * **Listensteuerung**: `Filter`, `Sort`, `Jump` und `Dotfiles` ändern die Projektion der sichtbaren Liste. Der Filterprompt besitzt weiter den Tagged-only-Schalter auf `Tab`. Im Sortiermenü schaltet `I` die Beachtung der Groß- und Kleinschreibung um, `O` wechselt die Sortierrichtung. `SORT_CASE_SENSITIVE=1` aktiviert die Beachtung der Groß- und Kleinschreibung für neu eingelesene Volumes.
-* **Metadaten und Erzeugung**: `Attributes`, `Rename`, `Delete` und `New File` ändern Dateistatus. `Log` öffnet `Log Path:` mit dem gewählten Pfad und akzeptiert nur Verzeichnisse und erkannte Archivdateien.
+* **Metadaten und Erzeugung**: `Attributes`, `Rename`, `Delete` `New File` und `Create Link` ändern Dateistatus. `Log` öffnet `Log Path:` mit dem gewählten Pfad und akzeptiert nur Verzeichnisse und erkannte Archivdateien.
 * **Export und Shell-Handoff**: `Output`, `Pipe`, `Execute` und `Archive` exportieren die aktuelle Datei oder den markierten Satz. `Execute` expandiert `{}` für eine Datei; `C-x` wiederholt den Befehl pro markierter Datei.
 * **Oberflächenwechsel**: `Compare`, `Search tagged`, `Volume` und `Quit` verzweigen in andere Arbeitsabläufe.
 
@@ -697,7 +700,7 @@ Es behält Einzel-Volume-Bereich und entfernt nur die Verzeichnisgrenzen.
 * **Bereich**: Showall flacht genau ein geloggtes Volume zu einer Dateiliste ab und überschreitet keine andere Volume-Wurzel.
 * **Rückweg**: `Esc` kehrt zum Ausgangsverzeichnis zurück; `\` springt zum Besitzerverzeichnis der gewählten Datei innerhalb desselben Volumes.
 * **Listensteuerung**: `Sort`, `Filter`, `Jump` und `Dotfiles` arbeiten auf dem aggregierten Showall-Ergebnis. Der Filterprompt behält den Tagged-only-Schalter auf `Tab`.
-* **Befehlsfamilie**: Showall benutzt die File-Mode-Befehlsoberfläche mit `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Pipe`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump` und `Dotfiles`; nur der Bereich ist flach und einzelvolumig.
+* **Befehlsfamilie**: Showall benutzt die File-Mode-Befehlsoberfläche mit `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Create Link`, `Pipe`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump` und `Dotfiles`; nur der Bereich ist flach und einzelvolumig.
 
 ## topic:global
 
@@ -738,7 +741,7 @@ Die Vorschau besitzt das Scrollen, während die darunterliegende Auswahl weiter 
 
 #### Vorschau-Befehlsfamilien
 
-* **File-Mode-Wiederverwendung**: Preview behält die dateifokussierte Befehlsfamilie mit `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Invert Tags`, `Compare`, `Move`, `New File`, `Rename`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump` und `Dotfiles`.
+* **File-Mode-Wiederverwendung**: Preview behält die dateifokussierte Befehlsfamilie mit `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Invert Tags`, `Compare`, `Move`, `New File`, `Create Link`, `Rename`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump` und `Dotfiles`.
 * **Tagged- und Sammelverhalten**: `C-k` kopiert weiter den markierten Satz, `C-s` startet weiter Search Tagged, ohne die Vorschau zu verlassen.
 * **Applications-Handoff**: `F9` öffnet das Applications-Menü aus der Vorschau heraus.
 
@@ -781,7 +784,7 @@ Die Split-Directory-Seite verbindet die gemeinsamen Split-Regeln mit der aktiven
 
 #### Split-Directory-Befehle
 
-Das aktive Split-Directory-Panel benutzt dieselben Befehlsfamilien wie Directory Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Filter`, `Global`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Makedir`, `New File`, `Pipe`, `Rename`, `Showall`, `Tag`, `Untag`, `MoveDir`, `Output`, `Execute`, `Archive`, `Sync`, `Pathcopy`, `Jump` und `Dotfiles`.
+Das aktive Split-Directory-Panel benutzt dieselben Befehlsfamilien wie Directory Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Filter`, `Global`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Makedir`, `New File`, `Create Link`, `Pipe`, `Rename`, `Showall`, `Tag`, `Untag`, `MoveDir`, `Output`, `Execute`, `Archive`, `Sync`, `Pathcopy`, `Jump` und `Dotfiles`.
 Der Unterschied zum Ein-Panel-Directory-Mode liegt nur in der Zielvorbelegung auf das inaktive Panel; `Filter` besitzt weiterhin den Tagged-only-Schalter auf `Tab`.
 
 ## topic:f8-file
@@ -803,7 +806,7 @@ Die Split-File-Seite verbindet die gemeinsamen Split-Regeln mit der aktiven File
 
 #### Split-File-Befehle
 
-Das aktive Split-File-Panel benutzt dieselben Befehlsfamilien wie File Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Pipe`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump` und `Dotfiles`.
+Das aktive Split-File-Panel benutzt dieselben Befehlsfamilien wie File Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Edit`, `Filter`, `Hex`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Move`, `New File`, `Create Link`, `Pipe`, `Rename`, `Sort`, `Tag`, `Untag`, `View`, `Output`, `Execute`, `Pathcopy`, `Archive`, `Jump` und `Dotfiles`.
 Der Unterschied zum Ein-Panel-File-Mode liegt nur in der Zielvorbelegung auf das inaktive Panel; `Filter` besitzt weiterhin den Tagged-only-Schalter auf `Tab`.
 
 ## topic:history-dialog

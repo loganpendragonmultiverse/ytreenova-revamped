@@ -1640,6 +1640,11 @@ HandleDirWindowPanelAction(ViewContext *ctx, YtreeNovaAction action,
   }
 
   switch (action) {
+  case ACTION_CMD_MKLINK:
+    if (UI_CreateLink(ctx, *dir_entry_ptr, NULL))
+      RefreshView(ctx, *dir_entry_ptr);
+    *need_dsp_help_ptr = TRUE;
+    return DIR_WINDOW_DISPATCH_HANDLED;
   case ACTION_VIEW_PREVIEW: {
     const YtreeNovaPanel *saved_panel = ctx->active;
 

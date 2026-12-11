@@ -1,3 +1,6 @@
 # False-positive handoff references to a historical AppState refresh event label.
 09615cc198c020025d20123d9095398f5bfb5062:.agent/handoffs/prompt.1.5.txt:generic-api-key:12
 09615cc198c020025d20123d9095398f5bfb5062:.agent/handoffs/report.1.5.txt:generic-api-key:6
+
+# Historical comparison of ncurses key codes in the 4.1 development commit.
+da6087946c7cc10a3ce7cf3bf575c297b2b601bc:src/cmd/commands.c:generic-api-key:283

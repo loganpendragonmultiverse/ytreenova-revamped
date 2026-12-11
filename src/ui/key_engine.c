@@ -919,8 +919,9 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   case YTNOVA_KEY_CTRL_M:
     return AppStateValidatedKeyAction(ACTION_CMD_TAGGED_M);
   case 'n':
-  case 'N':
     return AppStateValidatedKeyAction(ACTION_CMD_MKFILE);
+  case 'N':
+    return AppStateValidatedKeyAction(ACTION_CMD_MKLINK);
   case 'o':
     return AppStateValidatedKeyAction(ctx && ctx->preview_mode && ctx->is_split_screen ? ACTION_PREVIEW_ORIENTATION : ACTION_CMD_PRINT);
   case 'O':

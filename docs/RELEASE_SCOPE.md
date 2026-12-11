@@ -65,6 +65,23 @@ Start from `v4.0.0` at `254bb5801365f4d8b7f9c5982bf9c418fab99dd4` and work in re
 | R43-04 | Finish transfer parity, copy path options and portable rename behavior. | Cover alternate names for archive-to-disk conflicts, late collisions, ancestor-relative copy and unlogged source rules. Use native no-replace rename where supported and preserve the original when the operation is unavailable. |
 | R43-05 | Verify remaining comparison, nested archive and completion cases. | Confirm recursive and nonrecursive `J`, saved compare options and nested traversal on the current build. Cover missing cancellation, selection return and cleanup cases. Preserve simple Tab completion and specify behavior for quoted or escaped arguments. |
 
+#### Implementation checkpoint
+
+- R43-01 implemented. Shift+N creates symbolic or hard links in the tree
+  or file view and uses the highlighted file's owning directory in aggregate
+  file views. The destination must be a new name in that directory.
+- R43-02 implemented and tested. Catalog works across filesystem and archive
+  trees and writes to a file or a printer command. Twelve focused Linux Output
+  tests passed, including existing content export.
+- R43-04 in progress. Generated alternate names now work for regular archive
+  members copied to disk, including late destination collisions. Thirty-nine
+  unprivileged Linux transfer tests passed. Archive-to-disk Move, broader path
+  options, and portable rename remain open.
+- R43-03 remains open. Existing two-panel archive selection remains available.
+- R43-05 in progress. The existing nested archive scenarios passed. Execute and
+  Pipe preserve already typed shell syntax on Tab. Directory comparison now
+  records recursive tags in the active pane and repaints its file rows at once.
+
 ### 4.5.0 â€” Recoverable sync, extensions and final verification
 
 | ID | Work | Completion check |
@@ -127,9 +144,9 @@ after partial failure and native verification depends on available platforms.
 
 ```yaml
 baseline: v4.0.0
-next_release: 4.1.0
-work_package: R41-01
-status: open
+next_release: 4.3.0
+work_package: R41-01 through R43-05
+status: in progress
 commit: null
 verification: []
 remaining: []
@@ -141,13 +158,15 @@ The [README limitations](../README.md#known-limitations) describe the native pla
 FreeBSD evidence is retained; it does not certify the final composition or all
 BSD systems. OmniOS remains unverified. GitHub release assets are limited to the source archive and its checksum. Native binaries, installers, and distribution packages are outside this project’s release scope.
 
-Publishing requires a clean build and installed-command checks, the applicable
-security/static/runtime/sanitizer/deep-runtime checks, complete pytest and the
-required hosted Linux matrix, branch freshness and a human maintainer approval.
-The exact protected-main commit must then be tagged, its source archive and
-checksum verified after download, and its GitHub release reconciled with the
-Forge listing and information page. A candidate artifact or branch push does
-not establish that those gates passed.
+The maintainer authorizes publication. Open a release PR into `main`, verify
+branch freshness and the project's required GitHub checks, and use squash
+merge, as in Tabitha Workspaces. GitHub requires zero approving reviews and
+resolved review conversations. Run the source build, installed-command
+checks, and applicable test gates against the release candidate.
+
+Tag the resulting protected-main commit. Verify the downloaded source
+archive and checksum, then reconcile the GitHub release with the Forge
+listing and information page.
 
 The detailed commit/test provenance is in the
 [release checkpoint ledger](checkpoints/remote-release.md). Unfinished items

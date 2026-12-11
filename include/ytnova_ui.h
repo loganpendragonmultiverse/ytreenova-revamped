@@ -115,6 +115,7 @@ extern int KeyF2Get(ViewContext *ctx, YtreeNovaPanel *panel, char *path);
 extern int RefreshDirWindow(ViewContext *ctx, YtreeNovaPanel *p);
 extern int ScanSubTree(ViewContext *ctx, DirEntry *dir_entry, Statistic *s);
 extern void ToggleDotFiles(ViewContext *ctx, YtreeNovaPanel *p);
+extern BOOL UI_CreateLink(ViewContext *ctx, DirEntry *dir, const FileEntry *selected);
 extern BOOL HandleDirMakeFile(ViewContext *ctx, DirEntry *dir_entry);
 extern void HandleDirMakeDirectory(ViewContext *ctx, DirEntry *dir_entry,
                                    Statistic *s);

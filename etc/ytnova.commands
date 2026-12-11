@@ -53,7 +53,8 @@ I | I | Invert | ACTION_INVERT |
 J | J | Compare | ACTION_COMPARE_DIR |
 L | L | Log | ACTION_LOG |
 M | M | Makedir | ACTION_CMD_M |
-N | N | Newfile | ACTION_CMD_MKFILE |
+n | n | Newfile | ACTION_CMD_MKFILE |
+N | N | Create Link | ACTION_CMD_MKLINK |
 P | P | Pipe | ACTION_CMD_P |
 Q | Q | Quit | ACTION_QUIT |
 R | R | Rename | ACTION_CMD_R |
@@ -103,7 +104,8 @@ J | J | Compare | ACTION_COMPARE_FILE |
 L | L | Log | ACTION_LOG |
 M | M | Move | ACTION_CMD_M |
 Ctrl+N | ^N | Move tagged | ACTION_CMD_TAGGED_M |
-N | N | Newfile | ACTION_CMD_MKFILE |
+n | n | Newfile | ACTION_CMD_MKFILE |
+N | N | Create Link | ACTION_CMD_MKLINK |
 P | P | Pipe | ACTION_CMD_P |
 Q | Q | Quit | ACTION_QUIT |
 R | R | Rename | ACTION_CMD_R |

@@ -915,6 +915,14 @@ static BOOL HandleFileWindowPanelDispatchAction(
   *handled_ptr = TRUE;
   dir_entry = *dir_entry_ptr;
   switch (action) {
+  case ACTION_CMD_MKLINK:
+    if (UI_CreateLink(ctx, dir_entry, GetActivePanelSelectedFile(ctx, dir_entry))) {
+      RebuildActiveFileListAfterMutation(ctx, dir_entry);
+      UI_RefreshSyncPanels(ctx, dir_entry);
+      maybe_change_x_step = TRUE;
+    }
+    need_dsp_help = TRUE;
+    break;
   case ACTION_CMD_MKFILE:
     if (ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE) {
       char file_name[PATH_LENGTH * 2 + 1];

@@ -1089,6 +1089,10 @@ msgstr ""
 msgid "Page break"
 msgstr ""
 
+#: src/ui/print_controller.c:91
+msgid "Catalog"
+msgstr ""
+
 #: src/ui/print_controller.c:88
 msgid "Raw"
 msgstr ""

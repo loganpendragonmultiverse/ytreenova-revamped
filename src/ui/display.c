@@ -356,8 +356,10 @@ static const FooterCommandSpec dir_footer_standard_specs[] = {
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Log", "L", NULL, "ACTION_LOG"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Makedir", "M", NULL,
                   "ACTION_CMD_M"),
-    FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Newfile", "N", NULL,
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "new file", "n", NULL,
                   "ACTION_CMD_MKFILE"),
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "create link", "N", NULL,
+                  "ACTION_CMD_MKLINK"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Pipe", "P", NULL,
                   "ACTION_CMD_P"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Output", "O", NULL,
@@ -511,8 +513,10 @@ static const FooterCommandSpec file_footer_standard_specs[] = {
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Log", "L", NULL, "ACTION_LOG"),
     FOOTER_ACTIONS(UI_COMMAND_LAYOUT_ALT_MNEMONIC, "move", "M", "^N",
                    "ACTION_CMD_M", "ACTION_CMD_TAGGED_M"),
-    FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Newfile", "N", NULL,
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "new file", "n", NULL,
                   "ACTION_CMD_MKFILE"),
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "create link", "N", NULL,
+                  "ACTION_CMD_MKLINK"),
     FOOTER_ACTIONS(UI_COMMAND_LAYOUT_ALT_MNEMONIC, "Pipe", "P", "^P",
                    "ACTION_CMD_P", "ACTION_CMD_TAGGED_P"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Quit", "Q", NULL,
@@ -622,8 +626,10 @@ static const FooterCommandSpec preview_footer_specs[] = {
                   "ACTION_COMPARE_FILE"),
     FOOTER_ACTIONS(UI_COMMAND_LAYOUT_ALT_MNEMONIC, "move", "M", "^N",
                    "ACTION_CMD_M", "ACTION_CMD_TAGGED_M"),
-    FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Newfile", "N", NULL,
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "new file", "n", NULL,
                   "ACTION_CMD_MKFILE"),
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_KEY_PREFIX, "create link", "N", NULL,
+                  "ACTION_CMD_MKLINK"),
     FOOTER_ACTIONS(UI_COMMAND_LAYOUT_ALT_MNEMONIC, "Rename", "R", "^R",
                    "ACTION_CMD_R", "ACTION_CMD_TAGGED_R"),
     FOOTER_ACTIONS(UI_COMMAND_LAYOUT_ALT_MNEMONIC, "Tag", "T", "^T",
@@ -1242,6 +1248,7 @@ static BOOL ArchiveFileFooterActionApplicable(const char *action_id) {
          strcmp(action_id, "ACTION_CMD_TAGGED_A") != 0 &&
          strcmp(action_id, "ACTION_CMD_E") != 0 &&
          strcmp(action_id, "ACTION_CMD_MKFILE") != 0 &&
+         strcmp(action_id, "ACTION_CMD_MKLINK") != 0 &&
          strcmp(action_id, "ACTION_CMD_X") != 0 &&
          strcmp(action_id, "ACTION_CMD_TAGGED_X") != 0 &&
          strcmp(action_id, "ACTION_CMD_I") != 0;
@@ -1537,6 +1544,7 @@ static const HelpLabelOverrideSpec dir_help_label_specs[] = {
     {"Log", "ACTION_LOG"},
     {"Makedir", "ACTION_CMD_M"},
     {"New File", "ACTION_CMD_MKFILE"},
+    {"Create Link", "ACTION_CMD_MKLINK"},
     {"Pipe", "ACTION_CMD_P"},
     {"Output", "ACTION_CMD_PRINT"},
     {"Quit", "ACTION_QUIT"},
@@ -1600,6 +1608,7 @@ static const HelpLabelOverrideSpec file_help_label_specs[] = {
     {"Log", "ACTION_LOG"},
     {"Move", "ACTION_CMD_M"},
     {"New File", "ACTION_CMD_MKFILE"},
+    {"Create Link", "ACTION_CMD_MKLINK"},
     {"Pipe", "ACTION_CMD_P"},
     {"Quit", "ACTION_QUIT"},
     {"Rename", "ACTION_CMD_R"},
@@ -1659,6 +1668,7 @@ static const HelpLabelOverrideSpec preview_help_label_specs[] = {
     {"Compare", "ACTION_COMPARE_FILE"},
     {"Move", "ACTION_CMD_M"},
     {"New File", "ACTION_CMD_MKFILE"},
+    {"Create Link", "ACTION_CMD_MKLINK"},
     {"Rename", "ACTION_CMD_R"},
     {"Tag", "ACTION_TAG"},
     {"Untag", "ACTION_UNTAG"},

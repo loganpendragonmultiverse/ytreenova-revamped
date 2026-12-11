@@ -73,6 +73,7 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 #### Directory command families
 * **Presentation and scope**: `1..9 view` changes the panel presentation. `0` does nothing on filesystem volumes. `Filter`, `Showall`, `Global`, and `Jump` change which projected file set or visible subset you are inspecting.
 * **Filesystem changes**: `Attributes`, `Rename`, `Delete`, `Makedir`, and `New File` change metadata or create/remove entries. `Log` adds or reloads a logged root.
+* **Create Link**: Press `N` to create a symbolic or hard link. The target starts with the selected directory or file. Press `s` or `h` before editing to choose a type, or `F3` at any time while entering the target. Press Enter and provide a new name in the selected directory. In File, Showall and Global views, the link is created in the highlighted file’s directory. Relative targets are resolved from that directory. A destination that already exists is preserved. Lowercase `n` still creates an empty file.
 * **Working-set control**: `Tag`, `Untag`, and `I` / `Invert Tags` define the set that later bulk commands consume. `I` flips tags only on filter-matching visible files in the selected directory.
 * **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command. For a single directory, `Archive` suggests an editable `directory.tar` filename.
 * **Sync and Pathcopy**. `Y` previews a one-way directory update to an existing local destination using optional rsync. Review the plan and press Enter to apply or Esc to cancel. The directories must be distinct and neither can contain the other. Press Up in the destination prompt to recall a recent path and P in the history list to pin it. Destination-only files stay in place. `Ctrl+Y` copies the directory with its path relative to the logged root.
@@ -284,6 +285,7 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 #### Directory command families
 * **Presentation and scope**: `1..9 view` changes the panel presentation. `0` does nothing on filesystem volumes. `Filter`, `Showall`, `Global`, and `Jump` change which projected file set or visible subset you are inspecting.
 * **Filesystem changes**: `Attributes`, `Rename`, `Delete`, `Makedir`, and `New File` change metadata or create/remove entries. `Log` adds or reloads a logged root.
+* **Create Link**: Press `N` to create a symbolic or hard link. The target starts with the selected directory or file. Press `s` or `h` before editing to choose a type, or `F3` at any time while entering the target. Press Enter and provide a new name in the selected directory. In File, Showall and Global views, the link is created in the highlighted file’s directory. Relative targets are resolved from that directory. A destination that already exists is preserved. Lowercase `n` still creates an empty file.
 * **Working-set control**: `Tag`, `Untag`, and `I` / `Invert Tags` define the set that later bulk commands consume. `I` flips tags only on filter-matching visible files in the selected directory.
 * **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command. For a single directory, `Archive` suggests an editable `directory.tar` filename.
 * **Sync and Pathcopy**. `Y` previews a one-way directory update to an existing local destination using optional rsync. Review the plan and press Enter to apply or Esc to cancel. The directories must be distinct and neither can contain the other. Press Up in the destination prompt to recall a recent path and P in the history list to pin it. Destination-only files stay in place. `Ctrl+Y` copies the directory with its path relative to the logged root.
@@ -445,6 +447,7 @@ Prompt-specific syntax and scope rules belong to the relevant command topic.
 
 #### Shared helpers
 * **Up**: Open or cycle prompt history when that prompt keeps history.
+* **Tab**: In Execute and Pipe, complete a plain path argument at the cursor and quote the result when needed. If you enter quotes, backslash escapes, or shell operators, Tab leaves the command text as typed.
 * **F2**: Open a browser or picker when the current prompt supports browsing. In `Log Path:`, `F2` switches between configured tree depth and Root only. Use `F3` to browse and `Tab` to complete the current path component without matching case.
 * **F1**: Show syntax or scope rules that matter only to the current prompt.
 ### Copy/Move Targets
@@ -458,6 +461,7 @@ Merging them would hide meaning instead of removing friction.
 Set `COMPARE_REMEMBER_OPTIONS=1` to retain the last accepted directory compare scope, basis and result tag. Each run still asks for a target.
 
 Overwrite conflicts compare size/time so you can judge newer/older and bigger/smaller.
+When copying a regular archive member to a filesystem directory, press `G` at the conflict prompt to choose another name. If that name is taken before the copy finishes, choose a different name.
 
 #### Target forms
 Use a directory path when you want the original names preserved under another directory.

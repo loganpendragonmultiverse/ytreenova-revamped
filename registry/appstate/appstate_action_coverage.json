@@ -2569,6 +2569,54 @@
       ]
     },
     {
+      "action": "ACTION_CMD_MKLINK",
+      "transition_id": "transition.filesystem-mutation-result.mkdir-copy-delete",
+      "category": "filesystem_mutation_result",
+      "owner": "Volume(shared topology) plus YtreeNovaPanel(active) for active selection",
+      "declared_write_set": [
+        "volume.dir_tree",
+        "volume.payload_cache",
+        "volume.volume_generation",
+        "panel.restore_snapshot",
+        "panel.panel_generation",
+        "ctx.message_state"
+      ],
+      "owner_field_refs": [
+        "volume.dir_tree",
+        "volume.payload_cache",
+        "volume.volume_generation",
+        "panel.restore_snapshot",
+        "panel.panel_generation",
+        "ctx.message_state"
+      ],
+      "boundary_status": "covered_by_transition_record",
+      "migration_notes": [
+        "Runtime action coverage is validated through the shared filesystem-mutation-result transition record; per-operation command metadata remains a future refinement."
+      ],
+      "transition_sequence_refs": [
+        "sequence.filesystem-mutation-result"
+      ],
+      "dispatch_surface_refs": [
+        "surface.filesystem-mutation-result"
+      ],
+      "invariant_refs": [
+        "invariant.blocked-transition-determinism"
+      ],
+      "generation_domain_refs": [
+        "generation.panel.local-authority",
+        "generation.volume.shared-authority",
+        "identity.directory.stable-key",
+        "identity.file.stable-key",
+        "state.topology.volume",
+        "state.file-payload.volume"
+      ],
+      "diff_harness_refs": [
+        "harness.transition-before-after-snapshot",
+        "harness.generation-mismatch-check",
+        "harness.blocked-transition-no-unrelated-mutation"
+      ]
+    },
+    {
       "action": "ACTION_CMD_TAGGED_A",
       "transition_id": "transition.filesystem-mutation-result.mkdir-copy-delete",
       "category": "filesystem_mutation_result",

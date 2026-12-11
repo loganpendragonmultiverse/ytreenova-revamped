@@ -80,6 +80,7 @@ static YtreeNovaAction FilterPreviewAction(YtreeNovaAction action) {
   case ACTION_CMD_M:
   case ACTION_CMD_TAGGED_M:
   case ACTION_CMD_MKFILE:
+  case ACTION_CMD_MKLINK:
   case ACTION_CMD_R:
   case ACTION_CMD_TAGGED_R:
   case ACTION_TAG:
@@ -672,6 +673,7 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
     case ACTION_CMD_E:
     case ACTION_COMPARE_FILE:
     case ACTION_CMD_MKFILE:
+    case ACTION_CMD_MKLINK:
     case ACTION_CMD_S:
     case ACTION_FILTER:
     case ACTION_LOG:

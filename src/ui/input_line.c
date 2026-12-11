@@ -511,21 +511,21 @@ static BOOL PromptSessionApplyCommandMatch(PromptSession *session,
   return TRUE;
 }
 
-static BOOL PromptSessionCompleteCommandArgument(PromptSession *session) {
+static void PromptSessionCompleteCommandArgument(PromptSession *session) {
   char token[PATH_LENGTH + 1];
   size_t cursor = VisualPositionToBytePosition(session->buffer, session->p);
   size_t start = cursor;
   size_t end = cursor;
   char *match;
 
-  /* Use the existing whole-field behavior for compound or quoted commands. */
+  /* Leave shell syntax intact. Whole-field path completion cannot parse it. */
   if (strpbrk(session->buffer, "\\'\"`$|&;<>#()"))
-    return FALSE;
+    return;
   while (start > 0 && !isspace((unsigned char)session->buffer[start - 1]))
     --start;
   if (cursor == start || cursor - start > PATH_LENGTH ||
       session->buffer[start] == '-')
-    return TRUE;
+    return;
   while (session->buffer[end] && !isspace((unsigned char)session->buffer[end]))
     ++end;
 
@@ -535,7 +535,6 @@ static BOOL PromptSessionCompleteCommandArgument(PromptSession *session) {
   if (match && !PromptSessionApplyCommandMatch(session, start, end, token, match))
     UI_Beep(session->ctx, FALSE);
   free(match);
-  return TRUE;
 }
 
 static BOOL PromptSessionHandleHistoryKey(PromptSession *session) {
@@ -559,9 +558,10 @@ static BOOL PromptSessionHandleHistoryKey(PromptSession *session) {
       session->accept_special_term = TRUE;
       return TRUE;
     }
-    if ((session->history_type == HST_EXEC || session->history_type == HST_PIPE) &&
-        PromptSessionCompleteCommandArgument(session))
+    if (session->history_type == HST_EXEC || session->history_type == HST_PIPE) {
+      PromptSessionCompleteCommandArgument(session);
       return TRUE;
+    }
     {
       char *match = GetMatches(session->ctx, session->buffer,
                                session->history_type == HST_LOG);

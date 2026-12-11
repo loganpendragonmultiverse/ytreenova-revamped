@@ -102,6 +102,31 @@ msgstr "Seitenumbruch"
 msgid "Raw"
 msgstr "Roh"
 
+msgid "Catalog"
+msgstr "Katalog"
+
+msgid "LINK TARGET [%s]:"
+msgstr "LINKZIEL [%s]:"
+
+msgid "symbolic link"
+msgstr "symbolischer Link"
+
+msgid "hard link"
+msgstr "harter Link"
+
+msgid "LINK NAME:"
+msgstr "LINKNAME:"
+
+msgid "Link destination already exists"
+msgstr "Der Linkname ist bereits vergeben"
+
+msgid "Enter a name within the selected directory"
+msgstr "Einen Namen im gewählten Verzeichnis eingeben"
+
+#, c-format
+msgid "Cannot create link*%s"
+msgstr "Link konnte nicht erstellt werden*%s"
+
 msgctxt "runtime-help.footer"
 msgid "open"
 msgstr "oeffnen"
@@ -174,6 +199,22 @@ msgstr "OK"
 msgctxt "prompt.hints"
 msgid "cancel"
 msgstr "abbrechen"
+
+msgctxt "prompt.hints"
+msgid "symbolic"
+msgstr "symbolisch"
+
+msgctxt "prompt.hints"
+msgid "hard"
+msgstr "hart"
+
+msgctxt "prompt.hints"
+msgid "type"
+msgstr "Typ"
+
+msgctxt "prompt.hints"
+msgid "clear"
+msgstr "löschen"
 
 msgctxt "applications-menu.commands"
 msgid "help"
