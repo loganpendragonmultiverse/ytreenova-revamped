@@ -189,6 +189,7 @@ def _event(
         "filesystem_mutation_result": "filesystem_mutation_result",
         "watcher_live_refresh": "refresh_rebuild",
         "command_completion": "command_completion",
+        "metadata_preparation": "command_completion",
         "modal_completion": "modal_action",
         "volume_lifecycle": "volume_operation",
         "render_reflow": "render_reflow",

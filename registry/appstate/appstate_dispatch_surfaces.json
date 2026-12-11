@@ -420,6 +420,40 @@
       "transition_sequence_refs": [
         "sequence.search-jump"
       ]
+    },
+    {
+      "surface_id": "surface.fileinfo-summary-preparation",
+      "category": "command_completion_dispatch",
+      "source_path": "src/ui/fileinfo_summary.c",
+      "entry_symbol_or_path": "FileInfoSummaryPrepare",
+      "transition_id": "transition.command-completion.fileinfo-summary",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.fileinfo_summary_cache"
+      ],
+      "migration_notes": [
+        "The input owner emits only an idle opportunity token; dedicated controller dispatch invokes this owner before user-command decoding."
+      ],
+      "transition_sequence_refs": [
+        "sequence.fileinfo-summary-preparation"
+      ]
+    },
+    {
+      "surface_id": "surface.fileinfo-summary-invalidation",
+      "category": "command_completion_dispatch",
+      "source_path": "src/ui/fileinfo_summary.c",
+      "entry_symbol_or_path": "FileInfoSummaryInvalidate",
+      "transition_id": "transition.command-completion.fileinfo-summary",
+      "boundary_status": "covered_by_transition_record",
+      "allowed_direct_writes": [
+        "panel.fileinfo_summary_cache"
+      ],
+      "migration_notes": [
+        "Release only the targeted pane cache through the metadata owner; no helper, selection write or generation advance is needed."
+      ],
+      "transition_sequence_refs": [
+        "sequence.fileinfo-summary-preparation"
+      ]
     }
   ]
 }

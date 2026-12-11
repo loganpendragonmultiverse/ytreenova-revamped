@@ -349,6 +349,29 @@
       "migration_notes": [
         "Blocked outcomes are cross-cutting across all registered transition and dispatch surfaces but are listed explicitly here for guard traceability."
       ]
+    },
+    {
+      "invariant_id": "invariant.fileinfo-summary-cache",
+      "category": "render_projection_read_only",
+      "owner_region": "render/projection/invalidation state",
+      "protected_fields": [
+        "panel.fileinfo_summary_cache",
+        "panel.panel_generation",
+        "volume.volume_generation"
+      ],
+      "transition_ids": [
+        "transition.command-completion.fileinfo-summary"
+      ],
+      "dispatch_surface_ids": [
+        "surface.fileinfo-summary-preparation",
+        "surface.fileinfo-summary-invalidation"
+      ],
+      "failure_mode": "Fail if paint runs helpers or changes caches, panes share owned resources, stale requests publish, or metadata changes canonical authority.",
+      "enforcement_status": "covered_by_runtime_registry",
+      "test_strategy": "Observe helper counts through the terminal and compare pane authority and cache ownership across preparation, cancellation and repaint.",
+      "migration_notes": [
+        "Cache state is derived and does not grant restore or selection authority."
+      ]
     }
   ]
 }

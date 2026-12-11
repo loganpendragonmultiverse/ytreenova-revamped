@@ -324,6 +324,39 @@
       "migration_notes": [
         "Focused terminal tests exercise layer order, independent scrolling, focus, orientation, swap, resize and return identity."
       ]
+    },
+    {
+      "harness_id": "harness.fileinfo-summary-cache",
+      "check_category": "declared_write_set_diff",
+      "snapshot_phases": [
+        "before_guard",
+        "after_allowed_or_blocked_result"
+      ],
+      "snapshot_regions": [
+        "panel-local state",
+        "render/projection/invalidation state"
+      ],
+      "transition_ids": [
+        "transition.command-completion.fileinfo-summary"
+      ],
+      "owner_field_refs": [
+        "panel.fileinfo_summary_cache",
+        "panel.panel_generation",
+        "volume.volume_generation"
+      ],
+      "invariant_ids": [
+        "invariant.fileinfo-summary-cache"
+      ],
+      "generation_domain_ids": [
+        "generation.panel.local-authority",
+        "generation.volume.shared-authority"
+      ],
+      "expected_behavior": "Only the requested pane caches change; selection, scroll, focus, mode and canonical generations remain unchanged.",
+      "failure_mode": "Provider execution during paint, cross-pane cache aliasing, stale publication or reordered pending input fails the contract.",
+      "enforcement_status": "covered_by_runtime_registry",
+      "migration_notes": [
+        "Runtime and terminal tests exercise helper counts, cancellation, repaint, retarget and fallback."
+      ]
     }
   ]
 }

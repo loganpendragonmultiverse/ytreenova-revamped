@@ -166,6 +166,7 @@ static const char *const kAppStateRequiredEventClasses[] = {
   "modal_completion",
   "volume_lifecycle",
   "render_reflow",
+  "metadata_preparation",
 };
 
 static const char *const kAppStateRequiredEventIds[] = {
@@ -178,6 +179,7 @@ static const char *const kAppStateRequiredEventIds[] = {
   "event.modal-completion",
   "event.volume-lifecycle",
   "event.render-reflow",
+  "event.fileinfo-summary-preparation",
 };
 
 static const char *const kAppStateRequiredTransitionIds[] = {
@@ -197,6 +199,7 @@ static const char *const kAppStateRequiredTransitionIds[] = {
   "transition.keybinding.preview-state",
   "transition.refresh-rebuild.explicit-log",
   "transition.keybinding.selection-seek",
+  "transition.command-completion.fileinfo-summary",
 };
 
 static const char *const kAppStateRequiredOwnerFieldIds[] = {
@@ -227,6 +230,7 @@ static const char *const kAppStateRequiredOwnerFieldIds[] = {
   "volume.payload_cache",
   "volume.volume_generation",
   "panel.preview_state",
+  "panel.fileinfo_summary_cache",
 };
 
 static const char *const kAppStateRequiredGenerationDomainIds[] = {
@@ -266,6 +270,8 @@ static const char *const kAppStateRequiredDispatchSurfaceIds[] = {
   "surface.panel-anchor-rebind",
   "surface.preview-layer-dispatch",
   "surface.explicit-log-transaction",
+  "surface.fileinfo-summary-preparation",
+  "surface.fileinfo-summary-invalidation",
 };
 
 static const char *const kAppStateRequiredInvariantIds[] = {
@@ -277,6 +283,7 @@ static const char *const kAppStateRequiredInvariantIds[] = {
   "invariant.shared-state-panel-local-isolation",
   "invariant.stale-snapshot-fail-closed",
   "invariant.blocked-transition-determinism",
+  "invariant.fileinfo-summary-cache",
 };
 
 static const char *const kAppStateRequiredDiffHarnessIds[] = {
@@ -286,6 +293,7 @@ static const char *const kAppStateRequiredDiffHarnessIds[] = {
   "harness.generation-mismatch-check",
   "harness.blocked-transition-no-unrelated-mutation",
   "harness.preview-pane-state",
+  "harness.fileinfo-summary-cache",
 };
 
 static const char *const kAppStateRequiredTransitionSequenceScenarioIds[] = {
@@ -308,6 +316,7 @@ static const char *const kAppStateRequiredTransitionSequenceScenarioIds[] = {
   "sequence.render-reflow-projection",
   "sequence.volume-menu-select",
   "sequence.preview-layer-composition",
+  "sequence.fileinfo-summary-preparation",
 };
 
 static int StringListContains(const char *const *values, size_t count,

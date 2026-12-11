@@ -6,6 +6,7 @@
  ***************************************************************************/
 
 #define NO_YTNOVA_MACROS
+#include "ytnova_fileinfo_summary.h"
 #include "watcher.h"
 #include "ytnova_appstate_actions.h"
 #include "ytnova_appstate_render.h"
@@ -775,6 +776,12 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       /* LF to CR normalization is now handled by GetKeyAction */
     }
 
+    if (ch == FILEINFO_SUMMARY_EVENT) {
+      if (FileInfoSummaryPrepare(ctx).published_changed)
+        RefreshView(ctx, dir_entry);
+      continue;
+    }
+
     if (IsUserActionDefined(ctx)) { /* User commands take precedence */
       ch = DirUserMode(ctx, dir_entry, ch, &ctx->active->vol->vol_stats);
     }
@@ -1109,6 +1116,7 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
       need_dsp_help = TRUE;
       break;
     case ACTION_REFRESH: /* Rescan */
+      FileInfoSummaryInvalidate(ctx->active);
       dir_entry = RefreshTreeSafe(ctx, ctx->active, dir_entry);
       RefreshView(ctx, dir_entry);
       need_dsp_help = TRUE;

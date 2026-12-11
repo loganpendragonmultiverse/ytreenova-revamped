@@ -8,7 +8,7 @@
 #include "ytnova_appstate_panel.h"
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
-#include "ytnova_runtime_launch.h"
+#include "ytnova_fileinfo_summary.h"
 #include "ytnova_ui.h"
 
 #include <ctype.h>
@@ -189,53 +189,6 @@ static void BuildBasicSummaryDetail(const ViewContext *ctx,
   (void)snprintf(buffer, buffer_size, " [%s %s]", type_summary, size_buf);
 }
 
-static BOOL BuildFileCommandDetail(const FileEntry *fe_ptr, char *buffer,
-                                   size_t buffer_size) {
-  char path[PATH_LENGTH + 1];
-  char quoted_path[(PATH_LENGTH * 4) + 3];
-  char command[(PATH_LENGTH * 4) + 32];
-  char *command_output = NULL;
-  char output[160];
-  char normalized[128];
-  char *line_break;
-
-  if (!buffer || buffer_size == 0)
-    return FALSE;
-
-  buffer[0] = '\0';
-  if (!fe_ptr)
-    return FALSE;
-
-  GetFileNamePath((FileEntry *)fe_ptr, path);
-  path[PATH_LENGTH] = '\0';
-  if (!Path_ShellQuote(path, quoted_path, sizeof(quoted_path)))
-    return FALSE;
-  if (snprintf(command, sizeof(command), "file -b -- %s 2>/dev/null",
-               quoted_path) >= (int)sizeof(command))
-    return FALSE;
-
-  if (RuntimeLaunchCaptureShellOutput(command, NULL, &command_output) != 0)
-    return FALSE;
-
-  line_break = strchr(command_output, '\n');
-  if (line_break != NULL)
-    *line_break = '\0';
-  if (snprintf(output, sizeof(output), "%s", command_output) >=
-      (int)sizeof(output)) {
-    free(command_output);
-    return FALSE;
-  }
-  free(command_output);
-
-  NormalizeOverlayText((const unsigned char *)output, strlen(output),
-                       normalized, sizeof(normalized));
-  if (normalized[0] == '\0')
-    return FALSE;
-
-  snprintf(buffer, buffer_size, " [%s]", normalized);
-  return TRUE;
-}
-
 static void FormatBinarySize(const ViewContext *ctx, long long value,
                              char *buffer, size_t buffer_size) {
   char temp[64];
@@ -320,7 +273,7 @@ static void BuildOverlayDetail(const ViewContext *ctx,
     return;
 
   if (panel->fileinfo_overlay_mode == FILEINFO_OVERLAY_SUMMARY) {
-    if (BuildFileCommandDetail(fe_ptr, buffer, buffer_size))
+    if (FileInfoSummaryDescribe(ctx, panel, fe_ptr, buffer, buffer_size))
       return;
     BuildBasicSummaryDetail(ctx, panel, fe_ptr, type_of_file, buffer,
                             buffer_size);

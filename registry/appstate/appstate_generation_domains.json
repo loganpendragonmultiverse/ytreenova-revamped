@@ -29,7 +29,8 @@
         "transition.rebuild-rebind-callback.panel-anchor",
         "transition.keybinding.swap-panels",
         "transition.refresh-rebuild.explicit-log",
-        "transition.keybinding.selection-seek"
+        "transition.keybinding.selection-seek",
+        "transition.command-completion.fileinfo-summary"
       ],
       "advances_on_transition_ids": [
         "transition.keybinding.navigate-tree",
@@ -71,7 +72,8 @@
         "transition.refresh-rebuild.watcher-live-refresh",
         "transition.volume-operation.release-cycle",
         "transition.filesystem-mutation-result.mkdir-copy-delete",
-        "transition.refresh-rebuild.explicit-log"
+        "transition.refresh-rebuild.explicit-log",
+        "transition.command-completion.fileinfo-summary"
       ],
       "advances_on_transition_ids": [
         "transition.refresh-rebuild.manual-refresh",
@@ -85,7 +87,8 @@
       "restore_boundary": "Refresh/rebuild and mutation-result commits advance volume generation before panel restore consumers can observe the changed volume.",
       "enforcement_status": "covered_by_runtime_registry",
       "migration_notes": [
-        "Runtime volume_generation domain metadata is registered and validated against Volume topology and payload commits."
+        "Runtime volume_generation domain metadata is registered and validated against Volume topology and payload commits.",
+        "Metadata summary preparation is projection-only and never advances volume generation."
       ]
     },
     {

@@ -6,6 +6,7 @@
  ***************************************************************************/
 
 #define NO_YTNOVA_MACROS
+#include "ytnova_fileinfo_summary.h"
 #include "ytnova_appstate_actions.h"
 #include "ytnova_appstate_render.h"
 #include "ytnova_appstate_focus.h"
@@ -1007,6 +1008,7 @@ static BOOL HandleFileWindowPanelDispatchAction(
     break;
 
   case ACTION_REFRESH:
+    FileInfoSummaryInvalidate(ctx->active);
     dir_entry = RefreshFileView(ctx, dir_entry);
     need_dsp_help = TRUE;
     break;

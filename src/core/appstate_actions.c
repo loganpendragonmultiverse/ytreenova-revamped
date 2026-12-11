@@ -11,7 +11,149 @@
 enum {
   APPSTATE_ACTION_TRANSITION_COUNT = ACTION_USER_CMD + 1,
   APPSTATE_ACTION_COVERAGE_COUNT = ACTION_USER_CMD + 1,
-  APPSTATE_EVENT_COVERAGE_COUNT = 9
+  APPSTATE_EVENT_COVERAGE_COUNT = 10
+};
+
+static const char *const kAppStateOwnerFieldInvariantChecks99[] = {
+  "invariant.fileinfo-summary-cache",
+};
+static const char *const kAppStateTransitionSideEffects99[] = {
+  "Bounded read-only metadata helper execution outside paint; pane-owned cache allocation and cleanup.",
+};
+static const char *const kAppStateTransitionWriteSet99[] = {
+  "panel.fileinfo_summary_cache",
+};
+static const char *const kAppStateEventCoverageOwnerFieldRefs99[] = {
+  "panel.fileinfo_summary_cache",
+};
+static const char *const kAppStateEventCoverageTriggerPaths99[] = {
+  "Idle tree input boundary",
+  "Idle file input boundary",
+  "Explicit summary mode or refresh cache reset",
+  "Disabled or hidden pane cache cleanup",
+  "Shutdown before volume release",
+};
+static const char *const kAppStateEventCoverageTransitionSequenceRefs99[] = {
+  "sequence.fileinfo-summary-preparation",
+};
+static const char *const kAppStateEventCoverageDispatchSurfaceRefs99[] = {
+  "surface.fileinfo-summary-preparation",
+  "surface.fileinfo-summary-invalidation",
+};
+static const char *const kAppStateEventCoverageInvariantRefs99[] = {
+  "invariant.fileinfo-summary-cache",
+};
+static const char *const kAppStateEventCoverageGenerationDomainRefs99[] = {
+  "generation.panel.local-authority",
+  "generation.volume.shared-authority",
+};
+static const char *const kAppStateEventCoverageDiffHarnessRefs99[] = {
+  "harness.fileinfo-summary-cache",
+};
+static const char *const kAppStateEventCoverageMigrationNotes99[] = {
+  "Preparation polls readiness without consuming keys and never runs from a render or file-list function.",
+};
+static const char *const kAppStateDispatchSurfaceAllowedDirectWrites99[] = {
+  "panel.fileinfo_summary_cache",
+};
+static const char *const kAppStateDispatchSurfaceTransitionSequenceRefs99[] = {
+  "sequence.fileinfo-summary-preparation",
+};
+static const char *const kAppStateDispatchSurfaceMigrationNotes99[] = {
+  "The input owner emits only an idle opportunity token; dedicated controller dispatch invokes this owner before user-command decoding.",
+};
+static const char *const kAppStateDiffHarnessSnapshotPhases99[] = {
+  "before_guard",
+  "after_allowed_or_blocked_result",
+};
+static const char *const kAppStateDiffHarnessSnapshotRegions99[] = {
+  "panel-local state",
+  "render/projection/invalidation state",
+};
+static const char *const kAppStateDiffHarnessTransitionIds99[] = {
+  "transition.command-completion.fileinfo-summary",
+};
+static const char *const kAppStateDiffHarnessOwnerFieldRefs99[] = {
+  "panel.fileinfo_summary_cache",
+  "panel.panel_generation",
+  "volume.volume_generation",
+};
+static const char *const kAppStateDiffHarnessInvariantIds99[] = {
+  "invariant.fileinfo-summary-cache",
+};
+static const char *const kAppStateDiffHarnessGenerationDomainIds99[] = {
+  "generation.panel.local-authority",
+  "generation.volume.shared-authority",
+};
+static const char *const kAppStateDiffHarnessMigrationNotes99[] = {
+  "Runtime and terminal tests exercise helper counts, cancellation, repaint, retarget and fallback.",
+};
+static const char *const kAppStateTransitionSequenceStepEventCoverageRefs99_0[] = {
+  "event.fileinfo-summary-preparation",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds99_0[] = {
+  "invariant.fileinfo-summary-cache",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds99_0[] = {
+  "harness.fileinfo-summary-cache",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations99_0[] = {
+  {"generation.panel.local-authority", "Validate captured generation and never advance canonical authority for derived metadata."},
+  {"generation.volume.shared-authority", "Validate captured generation and never advance canonical authority for derived metadata."},
+};
+static const char *const kAppStateTransitionSequenceStepEventCoverageRefs99_1[] = {
+  "event.fileinfo-summary-preparation",
+};
+static const char *const kAppStateTransitionSequenceStepInvariantIds99_1[] = {
+  "invariant.fileinfo-summary-cache",
+};
+static const char *const kAppStateTransitionSequenceStepDiffHarnessIds99_1[] = {
+  "harness.fileinfo-summary-cache",
+};
+static const AppStateTransitionSequenceGenerationExpectationMetadata kAppStateTransitionSequenceStepGenerationExpectations99_1[] = {
+  {"generation.panel.local-authority", "Validate captured generation and never advance canonical authority for derived metadata."},
+  {"generation.volume.shared-authority", "Validate captured generation and never advance canonical authority for derived metadata."},
+};
+static const AppStateTransitionSequenceNoUnrelatedMutationMetadata kAppStateTransitionSequenceStepNoUnrelatedMutation99_1 = {"harness.fileinfo-summary-cache", "Discard obsolete provider text without changing canonical state or untargeted caches; valid targeted cohorts may record basic fallback."};
+static const AppStateTransitionSequenceStepMetadata kAppStateTransitionSequenceSteps99[] = {
+  {1,
+   "idle-publish",
+   "transition.command-completion.fileinfo-summary",
+   NULL,
+   "event.fileinfo-summary-preparation",
+   NULL,
+   0,
+   kAppStateTransitionSequenceStepEventCoverageRefs99_0,
+   sizeof(kAppStateTransitionSequenceStepEventCoverageRefs99_0) / sizeof(kAppStateTransitionSequenceStepEventCoverageRefs99_0[0]),
+   "allowed",
+   kAppStateTransitionSequenceStepInvariantIds99_0,
+   sizeof(kAppStateTransitionSequenceStepInvariantIds99_0) / sizeof(kAppStateTransitionSequenceStepInvariantIds99_0[0]),
+   kAppStateTransitionSequenceStepDiffHarnessIds99_0,
+   sizeof(kAppStateTransitionSequenceStepDiffHarnessIds99_0) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds99_0[0]),
+   kAppStateTransitionSequenceStepGenerationExpectations99_0,
+   sizeof(kAppStateTransitionSequenceStepGenerationExpectations99_0) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations99_0[0]),
+   NULL,
+   NULL,
+   NULL},
+  {2,
+   "stale-or-cancelled",
+   "transition.command-completion.fileinfo-summary",
+   NULL,
+   "event.fileinfo-summary-preparation",
+   NULL,
+   0,
+   kAppStateTransitionSequenceStepEventCoverageRefs99_1,
+   sizeof(kAppStateTransitionSequenceStepEventCoverageRefs99_1) / sizeof(kAppStateTransitionSequenceStepEventCoverageRefs99_1[0]),
+   "blocked",
+   kAppStateTransitionSequenceStepInvariantIds99_1,
+   sizeof(kAppStateTransitionSequenceStepInvariantIds99_1) / sizeof(kAppStateTransitionSequenceStepInvariantIds99_1[0]),
+   kAppStateTransitionSequenceStepDiffHarnessIds99_1,
+   sizeof(kAppStateTransitionSequenceStepDiffHarnessIds99_1) / sizeof(kAppStateTransitionSequenceStepDiffHarnessIds99_1[0]),
+   kAppStateTransitionSequenceStepGenerationExpectations99_1,
+   sizeof(kAppStateTransitionSequenceStepGenerationExpectations99_1) / sizeof(kAppStateTransitionSequenceStepGenerationExpectations99_1[0]),
+   &kAppStateTransitionSequenceStepNoUnrelatedMutation99_1,
+   NULL,
+   NULL},
 };
 
 static const char *const kAppStateDispatchSurfaceTransitionSequenceRefs21[] = {
@@ -526,6 +668,22 @@ static const char *const kAppStateOwnerFieldInvariantChecks22[] = {
   "invariant.shared-state-panel-local-isolation",
 };
 
+static const char *const kAppStateInvariantProtectedFields99[] = {
+  "panel.fileinfo_summary_cache",
+  "panel.panel_generation",
+  "volume.volume_generation",
+};
+static const char *const kAppStateInvariantTransitionIds99[] = {
+  "transition.command-completion.fileinfo-summary",
+};
+static const char *const kAppStateInvariantDispatchSurfaceIds99[] = {
+  "surface.fileinfo-summary-preparation",
+  "surface.fileinfo-summary-invalidation",
+};
+static const char *const kAppStateInvariantMigrationNotes99[] = {
+  "Cache state is derived and does not grant restore or selection authority.",
+};
+
 static const AppStateOwnerFieldMetadata kAppStateOwnerFields[] = {
   {"ctx.active",
    "ctx/session state",
@@ -744,6 +902,14 @@ static const AppStateOwnerFieldMetadata kAppStateOwnerFields[] = {
    "covered_by_runtime_registry",
    kAppStateOwnerFieldInvariantChecks0,
    sizeof(kAppStateOwnerFieldInvariantChecks0) / sizeof(kAppStateOwnerFieldInvariantChecks0[0])},
+  {"panel.fileinfo_summary_cache",
+   "render/projection/invalidation state",
+   "FileInfo summary event owner",
+   "YtreeNovaPanel.summary_cache and summary_cache_unavailable",
+   "Only summary preparation, explicit summary refresh or mode changes, and shutdown may publish or release derived cache resources; no selection or canonical generation writes.",
+   "covered_by_runtime_registry",
+   kAppStateOwnerFieldInvariantChecks99,
+   sizeof(kAppStateOwnerFieldInvariantChecks99) / sizeof(kAppStateOwnerFieldInvariantChecks99[0])},
 };
 
 static const char *const kAppStateGenerationDomainIdentityFields0[] = {
@@ -829,6 +995,7 @@ static const char *const kAppStateGenerationDomainCoverageTransitionIds0[] = {
   "transition.keybinding.swap-panels",
   "transition.refresh-rebuild.explicit-log",
   "transition.keybinding.selection-seek",
+  "transition.command-completion.fileinfo-summary",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds1[] = {
   "transition.refresh-rebuild.manual-refresh",
@@ -836,6 +1003,7 @@ static const char *const kAppStateGenerationDomainCoverageTransitionIds1[] = {
   "transition.volume-operation.release-cycle",
   "transition.filesystem-mutation-result.mkdir-copy-delete",
   "transition.refresh-rebuild.explicit-log",
+  "transition.command-completion.fileinfo-summary",
 };
 static const char *const kAppStateGenerationDomainCoverageTransitionIds2[] = {
   "transition.refresh-rebuild.manual-refresh",
@@ -991,6 +1159,7 @@ static const char *const kAppStateGenerationDomainMigrationNotes0[] = {
 };
 static const char *const kAppStateGenerationDomainMigrationNotes1[] = {
   "Runtime volume_generation domain metadata is registered and validated against Volume topology and payload commits.",
+  "Metadata summary preparation is projection-only and never advances volume generation.",
 };
 static const char *const kAppStateGenerationDomainMigrationNotes2[] = {
   "Directory identity runtime metadata is registered with volume.volume_generation as the authoritative invalidation owner for topology changes.",
@@ -1573,6 +1742,25 @@ static const AppStateDiffHarnessMetadata kAppStateDiffHarnesses[] = {
    kAppStateDiffHarnessMigrationNotes4,
    sizeof(kAppStateDiffHarnessMigrationNotes4) / sizeof(kAppStateDiffHarnessMigrationNotes4[0])},
   {"harness.preview-pane-state", "transition_before_after_snapshot", kAppStateDiffHarnessSnapshotPhases5, sizeof(kAppStateDiffHarnessSnapshotPhases5) / sizeof(kAppStateDiffHarnessSnapshotPhases5[0]), kAppStateDiffHarnessSnapshotRegions5, sizeof(kAppStateDiffHarnessSnapshotRegions5) / sizeof(kAppStateDiffHarnessSnapshotRegions5[0]), kAppStateDiffHarnessTransitionIds5, sizeof(kAppStateDiffHarnessTransitionIds5) / sizeof(kAppStateDiffHarnessTransitionIds5[0]), kAppStateDiffHarnessOwnerFieldRefs5, sizeof(kAppStateDiffHarnessOwnerFieldRefs5) / sizeof(kAppStateDiffHarnessOwnerFieldRefs5[0]), kAppStateDiffHarnessInvariantIds5, sizeof(kAppStateDiffHarnessInvariantIds5) / sizeof(kAppStateDiffHarnessInvariantIds5[0]), kAppStateDiffHarnessGenerationDomainIds5, sizeof(kAppStateDiffHarnessGenerationDomainIds5) / sizeof(kAppStateDiffHarnessGenerationDomainIds5[0]), "Snapshot both pane inspection states around preview keys; only the targeted pane or explicitly composed layers may change.", "Reject state leakage, lost target identity, stale cache reuse or unclassified mutations.", "covered_by_runtime_registry", kAppStateDiffHarnessMigrationNotes5, sizeof(kAppStateDiffHarnessMigrationNotes5) / sizeof(kAppStateDiffHarnessMigrationNotes5[0])},
+  {"harness.fileinfo-summary-cache",
+   "declared_write_set_diff",
+   kAppStateDiffHarnessSnapshotPhases99,
+   sizeof(kAppStateDiffHarnessSnapshotPhases99) / sizeof(kAppStateDiffHarnessSnapshotPhases99[0]),
+   kAppStateDiffHarnessSnapshotRegions99,
+   sizeof(kAppStateDiffHarnessSnapshotRegions99) / sizeof(kAppStateDiffHarnessSnapshotRegions99[0]),
+   kAppStateDiffHarnessTransitionIds99,
+   sizeof(kAppStateDiffHarnessTransitionIds99) / sizeof(kAppStateDiffHarnessTransitionIds99[0]),
+   kAppStateDiffHarnessOwnerFieldRefs99,
+   sizeof(kAppStateDiffHarnessOwnerFieldRefs99) / sizeof(kAppStateDiffHarnessOwnerFieldRefs99[0]),
+   kAppStateDiffHarnessInvariantIds99,
+   sizeof(kAppStateDiffHarnessInvariantIds99) / sizeof(kAppStateDiffHarnessInvariantIds99[0]),
+   kAppStateDiffHarnessGenerationDomainIds99,
+   sizeof(kAppStateDiffHarnessGenerationDomainIds99) / sizeof(kAppStateDiffHarnessGenerationDomainIds99[0]),
+   "Only the requested pane caches change; selection, scroll, focus, mode and canonical generations remain unchanged.",
+   "Provider execution during paint, cross-pane cache aliasing, stale publication or reordered pending input fails the contract.",
+   "covered_by_runtime_registry",
+   kAppStateDiffHarnessMigrationNotes99,
+   sizeof(kAppStateDiffHarnessMigrationNotes99) / sizeof(kAppStateDiffHarnessMigrationNotes99[0])},
 };
 
 static const char *const kAppStateTransitionSequenceStepInvariantIds0_0[] = {
@@ -2974,6 +3162,13 @@ static const AppStateTransitionSequenceMetadata kAppStateTransitionSequences[] =
    kAppStateTransitionSequenceSteps14,
    sizeof(kAppStateTransitionSequenceSteps14) / sizeof(kAppStateTransitionSequenceSteps14[0])},
   {"sequence.preview-layer-composition", "directory_file_transition", "file_small_big_transitions", "Compose preview and split in either order, keeping pane identities, inspection state and deterministic layer removal.", "covered_by_runtime_registry", kAppStateTransitionSequenceSteps18, sizeof(kAppStateTransitionSequenceSteps18) / sizeof(kAppStateTransitionSequenceSteps18[0])},
+  {"sequence.fileinfo-summary-preparation",
+   "display_mode",
+   "render_reflow_projection",
+   "Prepare opportunistic pane summaries only after higher-priority input; paint reads immutable results and stale completions fail closed.",
+   "covered_by_runtime_registry",
+   kAppStateTransitionSequenceSteps99,
+   sizeof(kAppStateTransitionSequenceSteps99) / sizeof(kAppStateTransitionSequenceSteps99[0])},
 };
 static const char *const kAppStateDispatchSurfaceMigrationNotes0[] = {
   "Current input polling and key normalization feed controller dispatch; AppState mutation remains in downstream handlers until runtime transition objects are introduced.",
@@ -3238,6 +3433,9 @@ static const char *const kAppStateDispatchSurfaceMigrationNotes34[] = {
   "The selection-seek input owner publishes its own selection before painting; tree focus preserves frozen file authority.",
 };
 
+static const char *const kAppStateDispatchSurfaceMigrationNotes100[] = {
+  "Release only the targeted pane cache through the metadata owner; no helper, selection write or generation advance is needed.",
+};
 static const AppStateDispatchSurfaceMetadata kAppStateDispatchSurfaces[] = {
   {"surface.directory-end-seek",
    "directory_window_action_dispatch",
@@ -3504,6 +3702,30 @@ static const AppStateDispatchSurfaceMetadata kAppStateDispatchSurfaces[] = {
    sizeof(kAppStateDispatchSurfaceMigrationNotes12) / sizeof(kAppStateDispatchSurfaceMigrationNotes12[0])},
   {"surface.preview-layer-dispatch", "key_decode_input_dispatch", "src/ui/preview_transition.c", "Preview_HandleAction", "transition.keybinding.preview-state", "covered_by_transition_record", NULL, 0, kAppStateDispatchSurfaceTransitionSequenceRefs21, sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs21) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs21[0]), kAppStateDispatchSurfaceMigrationNotes21, sizeof(kAppStateDispatchSurfaceMigrationNotes21) / sizeof(kAppStateDispatchSurfaceMigrationNotes21[0])},
   {"surface.explicit-log-transaction", "refresh_rebuild_rebind", "src/cmd/log.c", "LogDiskFromPrompt", "transition.refresh-rebuild.explicit-log", "covered_by_transition_record", kAppStateDispatchSurfaceAllowedDirectWrites22, sizeof(kAppStateDispatchSurfaceAllowedDirectWrites22) / sizeof(kAppStateDispatchSurfaceAllowedDirectWrites22[0]), kAppStateDispatchSurfaceTransitionSequenceRefs22, sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs22) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs22[0]), kAppStateDispatchSurfaceMigrationNotes22, sizeof(kAppStateDispatchSurfaceMigrationNotes22) / sizeof(kAppStateDispatchSurfaceMigrationNotes22[0])},
+  {"surface.fileinfo-summary-preparation",
+   "command_completion_dispatch",
+   "src/ui/fileinfo_summary.c",
+   "FileInfoSummaryPrepare",
+   "transition.command-completion.fileinfo-summary",
+   "covered_by_transition_record",
+   kAppStateDispatchSurfaceAllowedDirectWrites99,
+   sizeof(kAppStateDispatchSurfaceAllowedDirectWrites99) / sizeof(kAppStateDispatchSurfaceAllowedDirectWrites99[0]),
+   kAppStateDispatchSurfaceTransitionSequenceRefs99,
+   sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs99) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs99[0]),
+   kAppStateDispatchSurfaceMigrationNotes99,
+   sizeof(kAppStateDispatchSurfaceMigrationNotes99) / sizeof(kAppStateDispatchSurfaceMigrationNotes99[0])},
+  {"surface.fileinfo-summary-invalidation",
+   "command_completion_dispatch",
+   "src/ui/fileinfo_summary.c",
+   "FileInfoSummaryInvalidate",
+   "transition.command-completion.fileinfo-summary",
+   "covered_by_transition_record",
+   kAppStateDispatchSurfaceAllowedDirectWrites99,
+   sizeof(kAppStateDispatchSurfaceAllowedDirectWrites99) / sizeof(kAppStateDispatchSurfaceAllowedDirectWrites99[0]),
+   kAppStateDispatchSurfaceTransitionSequenceRefs99,
+   sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs99) / sizeof(kAppStateDispatchSurfaceTransitionSequenceRefs99[0]),
+   kAppStateDispatchSurfaceMigrationNotes100,
+   sizeof(kAppStateDispatchSurfaceMigrationNotes100) / sizeof(kAppStateDispatchSurfaceMigrationNotes100[0])},
 };
 static const char *const kAppStateInvariantProtectedFields0[] = {
   "ctx.active",
@@ -3965,6 +4187,20 @@ static const AppStateInvariantMetadata kAppStateInvariants[] = {
    kAppStateInvariantMigrationNotes7,
    sizeof(kAppStateInvariantMigrationNotes7) /
        sizeof(kAppStateInvariantMigrationNotes7[0])},
+  {"invariant.fileinfo-summary-cache",
+   "render_projection_read_only",
+   "render/projection/invalidation state",
+   kAppStateInvariantProtectedFields99,
+   sizeof(kAppStateInvariantProtectedFields99) / sizeof(kAppStateInvariantProtectedFields99[0]),
+   kAppStateInvariantTransitionIds99,
+   sizeof(kAppStateInvariantTransitionIds99) / sizeof(kAppStateInvariantTransitionIds99[0]),
+   kAppStateInvariantDispatchSurfaceIds99,
+   sizeof(kAppStateInvariantDispatchSurfaceIds99) / sizeof(kAppStateInvariantDispatchSurfaceIds99[0]),
+   "Fail if paint runs helpers or changes caches, panes share owned resources, stale requests publish, or metadata changes canonical authority.",
+   "covered_by_runtime_registry",
+   "Observe helper counts through the terminal and compare pane authority and cache ownership across preparation, cancellation and repaint.",
+   kAppStateInvariantMigrationNotes99,
+   sizeof(kAppStateInvariantMigrationNotes99) / sizeof(kAppStateInvariantMigrationNotes99[0])},
 };
 
 static const char *const kAppStateTransitionSideEffects0[] = {
@@ -4297,6 +4533,23 @@ static const AppStateTransitionMetadata kAppStateTransitions[] = {
    kAppStateTransitionSideEffects12, sizeof(kAppStateTransitionSideEffects12) / sizeof(kAppStateTransitionSideEffects12[0]),
    "layout,tree_view,file_view,stats,footer", "covered_by_transition_record", "Capture both bound panes before prompting; cancel restores original keys without a topology-generation advance; same-path success rebinds fresh identities; other accepted paths use generic volume loading.",
    kAppStateTransitionWriteSet12, sizeof(kAppStateTransitionWriteSet12) / sizeof(kAppStateTransitionWriteSet12[0])},
+  {"transition.command-completion.fileinfo-summary",
+   "command_completion",
+   "A pane owns derived metadata resources or a visible summary needs preparation.",
+   "idle:metadata_prepare",
+   "Release targets only owned cache resources. Provider preparation requires idle input, matching pane mode and generations, and current source stat fingerprints.",
+   "Release owned metadata resources, publish bounded valid summaries, or retain basic fallback for failed providers.",
+   "Discard obsolete results and retain selection, focus, topology and all canonical generations.",
+   "Visible summaries use immutable cached metadata and render without launching providers.",
+   "FileInfo summary event owner",
+   "No canonical panel or volume generation changes; captured generations only reject stale publication.",
+   kAppStateTransitionSideEffects99,
+   sizeof(kAppStateTransitionSideEffects99) / sizeof(kAppStateTransitionSideEffects99[0]),
+   "file_view_when_detail_changed",
+   "covered_by_transition_record",
+   "Helper completion is derived metadata; queued input and refresh remain owned by the existing input scheduler.",
+   kAppStateTransitionWriteSet99,
+   sizeof(kAppStateTransitionWriteSet99) / sizeof(kAppStateTransitionWriteSet99[0])},
 };
 
 static const AppStateActionTransitionMetadata
@@ -4969,6 +5222,31 @@ static const AppStateEventCoverageMetadata
    sizeof(kAppStateEventCoverageDiffHarnessRefs7) / sizeof(kAppStateEventCoverageDiffHarnessRefs7[0]),
    kAppStateEventCoverageMigrationNotes8,
    sizeof(kAppStateEventCoverageMigrationNotes8) / sizeof(kAppStateEventCoverageMigrationNotes8[0])},
+  {"event.fileinfo-summary-preparation",
+   "metadata_preparation",
+   "transition.command-completion.fileinfo-summary",
+   "command_completion",
+   "Idle metadata opportunity from the main input scheduler",
+   "FileInfo summary event owner",
+   kAppStateTransitionWriteSet99,
+   sizeof(kAppStateTransitionWriteSet99) / sizeof(kAppStateTransitionWriteSet99[0]),
+   kAppStateEventCoverageOwnerFieldRefs99,
+   sizeof(kAppStateEventCoverageOwnerFieldRefs99) / sizeof(kAppStateEventCoverageOwnerFieldRefs99[0]),
+   "covered_by_transition_record",
+   kAppStateEventCoverageTriggerPaths99,
+   sizeof(kAppStateEventCoverageTriggerPaths99) / sizeof(kAppStateEventCoverageTriggerPaths99[0]),
+   kAppStateEventCoverageTransitionSequenceRefs99,
+   sizeof(kAppStateEventCoverageTransitionSequenceRefs99) / sizeof(kAppStateEventCoverageTransitionSequenceRefs99[0]),
+   kAppStateEventCoverageDispatchSurfaceRefs99,
+   sizeof(kAppStateEventCoverageDispatchSurfaceRefs99) / sizeof(kAppStateEventCoverageDispatchSurfaceRefs99[0]),
+   kAppStateEventCoverageInvariantRefs99,
+   sizeof(kAppStateEventCoverageInvariantRefs99) / sizeof(kAppStateEventCoverageInvariantRefs99[0]),
+   kAppStateEventCoverageGenerationDomainRefs99,
+   sizeof(kAppStateEventCoverageGenerationDomainRefs99) / sizeof(kAppStateEventCoverageGenerationDomainRefs99[0]),
+   kAppStateEventCoverageDiffHarnessRefs99,
+   sizeof(kAppStateEventCoverageDiffHarnessRefs99) / sizeof(kAppStateEventCoverageDiffHarnessRefs99[0]),
+   kAppStateEventCoverageMigrationNotes99,
+   sizeof(kAppStateEventCoverageMigrationNotes99) / sizeof(kAppStateEventCoverageMigrationNotes99[0])},
 };
 
 static const char *const kAppStateActionCoverageMigrationNotes0[] = {

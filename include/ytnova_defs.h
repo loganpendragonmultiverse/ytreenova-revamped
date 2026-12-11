@@ -916,6 +916,8 @@ typedef struct {
   unsigned int max_visual_filename_len;
   unsigned int max_visual_linkname_len;
   unsigned int max_visual_userview_len;
+  BOOL summary_cache_unavailable;
+  struct FileInfoSummaryCache *summary_cache; /* Derived, owned by the pane. */
   PanelGitStatusEntry *git_status_entries;
   unsigned int git_status_entry_count;
   FileEntry *git_status_first_file;

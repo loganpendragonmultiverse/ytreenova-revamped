@@ -8,6 +8,7 @@
 #define NO_YTNOVA_MACROS
 
 #ifndef YTNOVA_H
+#include "ytnova_fileinfo_summary.h"
 #include "../../include/ytnova.h"
 #endif
 
@@ -422,6 +423,12 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
       ch = (ctx->resize_request) ? -1 : GetEventOrKey(ctx);
       if (ch == LF)
         ch = CR;
+    }
+
+    if (ch == FILEINFO_SUMMARY_EVENT) {
+      if (FileInfoSummaryPrepare(ctx).published_changed)
+        RefreshView(ctx, dir_entry);
+      continue;
     }
 
     /* Re-check safety after blocking Getch */

@@ -5,6 +5,7 @@
  *
  ***************************************************************************/
 
+#include "ytnova_fileinfo_summary.h"
 #include "sort.h"
 #include "watcher.h"
 #include "ytnova_appstate_focus.h"
@@ -293,6 +294,7 @@ void UI_CoreQuitCloseWatcher(ViewContext *ctx) { Watcher_Close(ctx); }
 
 void UI_CoreQuitCleanupVolumeTree(ViewContext *ctx) {
   Preview_Cleanup(ctx);
+  FileInfoSummaryCleanup(ctx);
   Volume_FreeAll(ctx);
   FreeDirEntryList(ctx);
 }

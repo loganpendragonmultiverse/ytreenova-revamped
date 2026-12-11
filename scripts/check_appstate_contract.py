@@ -82,6 +82,7 @@ REQUIRED_ACTION_FIELDS = {
 }
 
 REQUIRED_EVENT_CLASSES = {
+    "metadata_preparation",
     "terminal_resize_signal",
     "refresh_rebuild",
     "rebuild_rebind_callback",

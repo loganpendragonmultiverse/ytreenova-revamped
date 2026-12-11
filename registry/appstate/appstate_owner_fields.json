@@ -326,6 +326,17 @@
         "invariant.inactive-panel-frozen",
         "invariant.shared-state-panel-local-isolation"
       ]
+    },
+    {
+      "field": "panel.fileinfo_summary_cache",
+      "owner_region": "render/projection/invalidation state",
+      "canonical_owner": "FileInfo summary event owner",
+      "runtime_carrier": "YtreeNovaPanel.summary_cache and summary_cache_unavailable",
+      "mutation_rule": "Only summary preparation, explicit summary refresh or mode changes, and shutdown may publish or release derived cache resources; no selection or canonical generation writes.",
+      "migration_status": "covered_by_runtime_registry",
+      "invariant_checks": [
+        "invariant.fileinfo-summary-cache"
+      ]
     }
   ]
 }

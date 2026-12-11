@@ -6,6 +6,7 @@
  * to input_line.c (UI_ReadString).
  ***************************************************************************/
 
+#include "ytnova_fileinfo_summary.h"
 #include "watcher.h"
 #include "terminal_input.h"
 #include "ytnova_appstate_actions.h"
@@ -1122,11 +1123,13 @@ int GetEventOrKey(ViewContext *ctx) {
 
     /* Setup timeout for 500ms for clock update */
     tv.tv_sec = 0;
-    tv.tv_usec = 500000;
+    tv.tv_usec = FileInfoSummaryPending(ctx) ? 0 : 500000;
 
     int result = select(max_fd + 1, &fds, NULL, NULL, &tv);
 
     if (result == 0) {
+      if (FileInfoSummaryPending(ctx))
+        return FILEINFO_SUMMARY_EVENT;
       /* Timeout: Update Clock */
       if (ctx) {
         ClockHandler(ctx, 0);

@@ -5,6 +5,7 @@
  *
  ***************************************************************************/
 
+#include "ytnova_fileinfo_summary.h"
 #include "ytnova_appstate_layout.h"
 #include "ytnova_appstate_mode.h"
 #include "ytnova_appstate_panel.h"
@@ -152,6 +153,7 @@ static BOOL ApplyFileProjectionToggleSelection(ViewContext *ctx,
   case 7:
     return SelectVisibleOverlayMode(ctx, panel, FILEINFO_OVERLAY_RICH);
   case 8:
+    FileInfoSummaryInvalidate(panel);
     return SelectVisibleOverlayMode(ctx, panel, FILEINFO_OVERLAY_SUMMARY);
   case 9:
     if (!is_disk_scope || !dir_entry || dir_entry->global_flag ||

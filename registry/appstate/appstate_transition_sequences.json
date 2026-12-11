@@ -1749,6 +1749,77 @@
           }
         }
       ]
+    },
+    {
+      "scenario_id": "sequence.fileinfo-summary-preparation",
+      "category": "display_mode",
+      "flow": "render_reflow_projection",
+      "description": "Prepare opportunistic pane summaries only after higher-priority input; paint reads immutable results and stale completions fail closed.",
+      "coverage_status": "covered_by_runtime_registry",
+      "steps": [
+        {
+          "ordinal": 1,
+          "step_id": "idle-publish",
+          "transition_id": "transition.command-completion.fileinfo-summary",
+          "stimulus": {
+            "event_id": "event.fileinfo-summary-preparation"
+          },
+          "action_coverage_refs": [],
+          "event_coverage_refs": [
+            "event.fileinfo-summary-preparation"
+          ],
+          "expected_result": "allowed",
+          "invariant_ids": [
+            "invariant.fileinfo-summary-cache"
+          ],
+          "diff_harness_ids": [
+            "harness.fileinfo-summary-cache"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Validate captured generation and never advance canonical authority for derived metadata."
+            },
+            {
+              "domain_id": "generation.volume.shared-authority",
+              "expectation": "Validate captured generation and never advance canonical authority for derived metadata."
+            }
+          ]
+        },
+        {
+          "ordinal": 2,
+          "step_id": "stale-or-cancelled",
+          "transition_id": "transition.command-completion.fileinfo-summary",
+          "stimulus": {
+            "event_id": "event.fileinfo-summary-preparation"
+          },
+          "action_coverage_refs": [],
+          "event_coverage_refs": [
+            "event.fileinfo-summary-preparation"
+          ],
+          "expected_result": "blocked",
+          "invariant_ids": [
+            "invariant.fileinfo-summary-cache"
+          ],
+          "diff_harness_ids": [
+            "harness.fileinfo-summary-cache"
+          ],
+          "generation_domain_expectations": [
+            {
+              "domain_id": "generation.panel.local-authority",
+              "expectation": "Validate captured generation and never advance canonical authority for derived metadata."
+            },
+            {
+              "domain_id": "generation.volume.shared-authority",
+              "expectation": "Validate captured generation and never advance canonical authority for derived metadata."
+            }
+          ],
+          "no_unrelated_mutation": {
+            "diff_harness_id": "harness.fileinfo-summary-cache",
+            "expectation": "Discard obsolete provider text without changing canonical state or untargeted caches; valid targeted cohorts may record basic fallback."
+          }
+        }
+      ]
     }
   ],
   "contract": "AppState transition sequence coverage",

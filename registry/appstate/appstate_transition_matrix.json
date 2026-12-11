@@ -416,6 +416,27 @@
       "render_invalidation": "tree_view,file_view,footer",
       "boundary_status": "covered_by_transition_record",
       "notes_follow_up": "File selection seek is settled by its input owner before paint; tree summary painting preserves frozen file authority."
+    },
+    {
+      "id": "transition.command-completion.fileinfo-summary",
+      "category": "command_completion",
+      "source_state": "A pane owns derived metadata resources or a visible summary needs preparation.",
+      "event": "idle:metadata_prepare",
+      "guard": "Release targets only owned cache resources. Provider preparation requires idle input, matching pane mode and generations, and current source stat fingerprints.",
+      "allowed_result": "Release owned metadata resources, publish bounded valid summaries, or retain basic fallback for failed providers.",
+      "blocked_result": "Discard obsolete results and retain selection, focus, topology and all canonical generations.",
+      "target_state": "Visible summaries use immutable cached metadata and render without launching providers.",
+      "owner": "FileInfo summary event owner",
+      "declared_write_set": [
+        "panel.fileinfo_summary_cache"
+      ],
+      "generation_effect": "No canonical panel or volume generation changes; captured generations only reject stale publication.",
+      "side_effects": [
+        "Bounded read-only metadata helper execution outside paint; pane-owned cache allocation and cleanup."
+      ],
+      "render_invalidation": "file_view_when_detail_changed",
+      "boundary_status": "covered_by_transition_record",
+      "notes_follow_up": "Helper completion is derived metadata; queued input and refresh remain owned by the existing input scheduler."
     }
   ]
 }

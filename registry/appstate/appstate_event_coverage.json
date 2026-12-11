@@ -11,7 +11,8 @@
     "command_completion",
     "modal_completion",
     "volume_lifecycle",
-    "render_reflow"
+    "render_reflow",
+    "metadata_preparation"
   ],
   "events": [
     {
@@ -459,6 +460,48 @@
       ],
       "diff_harness_refs": [
         "harness.render-projection-read-only-diff"
+      ]
+    },
+    {
+      "event_id": "event.fileinfo-summary-preparation",
+      "event_class": "metadata_preparation",
+      "transition_id": "transition.command-completion.fileinfo-summary",
+      "category": "command_completion",
+      "source": "Idle metadata opportunity from the main input scheduler",
+      "owner": "FileInfo summary event owner",
+      "declared_write_set": [
+        "panel.fileinfo_summary_cache"
+      ],
+      "owner_field_refs": [
+        "panel.fileinfo_summary_cache"
+      ],
+      "boundary_status": "covered_by_transition_record",
+      "trigger_paths": [
+        "Idle tree input boundary",
+        "Idle file input boundary",
+        "Explicit summary mode or refresh cache reset",
+        "Disabled or hidden pane cache cleanup",
+        "Shutdown before volume release"
+      ],
+      "migration_notes": [
+        "Preparation polls readiness without consuming keys and never runs from a render or file-list function."
+      ],
+      "transition_sequence_refs": [
+        "sequence.fileinfo-summary-preparation"
+      ],
+      "dispatch_surface_refs": [
+        "surface.fileinfo-summary-preparation",
+        "surface.fileinfo-summary-invalidation"
+      ],
+      "invariant_refs": [
+        "invariant.fileinfo-summary-cache"
+      ],
+      "generation_domain_refs": [
+        "generation.panel.local-authority",
+        "generation.volume.shared-authority"
+      ],
+      "diff_harness_refs": [
+        "harness.fileinfo-summary-cache"
       ]
     }
   ]
