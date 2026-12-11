@@ -16060,8 +16060,8 @@
     {
       "disposition": "out_of_scope",
       "evidence": "while request in self._keyboard_probe_buffer:",
-      "id": "polling-or-retry-loop:tests/tui_harness.py:102:c08772cbd612f0e2",
-      "line": 102,
+      "id": "polling-or-retry-loop:tests/tui_harness.py:197:113b0fbc65830504",
+      "line": 197,
       "owner": "terminal protocol parsing",
       "path": "tests/tui_harness.py",
       "pattern_id": "polling-or-retry-loop",
@@ -16072,8 +16072,8 @@
     {
       "disposition": "retained",
       "evidence": "while self.keyboard_probe_count < count:",
-      "id": "polling-or-retry-loop:tests/tui_harness.py:133:d2b2a17d0c37e26f",
-      "line": 133,
+      "id": "polling-or-retry-loop:tests/tui_harness.py:228:47c398f91d169fab",
+      "line": 228,
       "owner": "waiting and navigation remediation",
       "path": "tests/tui_harness.py",
       "pattern_id": "polling-or-retry-loop",
@@ -16084,8 +16084,8 @@
     {
       "disposition": "retained",
       "evidence": "while True:",
-      "id": "polling-or-retry-loop:tests/tui_harness.py:159:854fdfcf867a993f",
-      "line": 159,
+      "id": "polling-or-retry-loop:tests/tui_harness.py:254:b8830f6abd9756e3",
+      "line": 254,
       "owner": "waiting and navigation remediation",
       "path": "tests/tui_harness.py",
       "pattern_id": "polling-or-retry-loop",
