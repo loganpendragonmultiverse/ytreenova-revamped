@@ -5,7 +5,6 @@ import uuid
 import pytest
 from helpers_ui import line_marks_file_as_tagged
 from test_panel_isolation import _select_tree_stats_marker
-from test_terminal_frames import frame_tracer
 from tui_harness import YtreeNovaTUI
 from ytnova_keys import Keys
 

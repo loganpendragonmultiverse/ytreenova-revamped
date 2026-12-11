@@ -160,3 +160,30 @@ A new exact source freeze must be transferred back for native build and runtime
 verification. This first header repair alone is not a native build/test pass.
 Guest preparation and checksums remain in the separate native-verification
 workspace; host packages/network configuration and public releases are unchanged.
+
+## Relog and archive cache integration
+
+Integrated same-path relog as `37323b3` and its const runtime-port follow-up as
+`a1cacfc`; archive replacement cache upsert is `f94a93e5059f1c9f52aa117301fa339f9d77172e`.
+A clean Linux build passed with the documented extracted dependency flags.
+The shared function-scoped committed-frame fixture now comes from conftest, so
+the redundant relog test import was removed. All 1374 resilience records retain
+identical non-location classifications. Independent integration review passed:
+registry JSON and runtime metadata match the audited relog worker exactly,
+archive transfer hooks remain present, and the relog committed-frame case passed
+in 5.87 seconds. Combined focused runtime checks passed **888 tests in 172.48 seconds**
+(`/tmp/ytnova-relog-cache-focused.log`). The exact whole-tree static gate and
+complete suite remain required after projection integration.
+
+Live GitHub recheck: PR 6 remains open/blocked at
+`5573a4b7dd259116e4e2fdd43c40da7f7935d3bf`; protected main remains
+`a88c008238b9d5446ca3d21d0d78b7276b1226d5`. Full pytest, static analyzer and
+coverage checks on that existing release candidate are failing. The public
+v2.0.0 release and its source/checksum asset identities are unchanged. No new
+remote mutation has occurred.
+
+FreeBSD preliminary source `f993424` built and staged with native packager
+include/library flags and `-lintl`. Its staged runtime matrix passed 14 cases
+and failed two resize/swap cases; diagnosis is active. This is not final-version
+or complete platform evidence. Exact commands and logs are in the isolated
+native verification ledger.
