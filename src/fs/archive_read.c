@@ -257,6 +257,17 @@ static void ArchiveRecalculateSysStatsWithBoundary(ViewContext *ctx,
       (cb)(ARCHIVE_STATUS_WARNING, _msg, 0, 0, (user_data));                   \
   } while (0)
 
+static mode_t ArchiveEntryFileType(struct archive *archive,
+                                    struct archive_entry *entry) {
+  mode_t type = archive_entry_filetype(entry);
+
+  /* AR members are files even when headers carry only permission bits. */
+  if (type == 0 &&
+      (archive_format(archive) & ARCHIVE_FORMAT_BASE_MASK) == ARCHIVE_FORMAT_AR)
+    return AE_IFREG;
+  return type;
+}
+
 /*
  * Uses libarchive to find a specific entry within an archive and write its
  * contents to the provided output file descriptor.
@@ -443,7 +454,7 @@ int ExtractArchiveNode(const char *archive_path, const char *entry_path,
         found = 0;
         break;
       }
-      mode_t type = archive_entry_filetype(entry);
+      mode_t type = ArchiveEntryFileType(a, entry);
 
       if (type == AE_IFLNK) {
         const char *target = archive_entry_symlink(entry);
@@ -607,12 +618,12 @@ int ExtractArchiveTree(const char *archive_path, const char *tree_path,
         ArchiveEnsureParentDirectories(output_path) != 0)
       goto failed;
     found = 1;
-    if (archive_entry_filetype(entry) == AE_IFDIR) {
+    if (ArchiveEntryFileType(archive, entry) == AE_IFDIR) {
       if (mkdir(output_path, ARCHIVE_EXTRACT_DIR_MODE) != 0 && errno != EEXIST)
         goto failed;
       continue;
     }
-    if (archive_entry_filetype(entry) != AE_IFREG)
+    if (ArchiveEntryFileType(archive, entry) != AE_IFREG)
       goto failed;
     fd = open(output_path, O_CREAT | O_WRONLY | O_TRUNC, 0600);
     if (fd < 0)
@@ -948,7 +959,7 @@ int TryInsertArchiveDirEntry(ViewContext *ctx, DirEntry *tree, const char *dir,
 /*
  * Copy stat data from libarchive's const struct to our mutable one.
  */
-static void copy_stat_from_entry(struct stat *dest,
+static void copy_stat_from_entry(struct stat *dest, struct archive *archive,
                                  struct archive_entry *entry) {
   const struct stat *st;
 
@@ -972,12 +983,8 @@ static void copy_stat_from_entry(struct stat *dest,
     dest->st_nlink = archive_entry_nlink(entry);
   }
 
-  /*
-   * Strictly enforce file type bits based on libarchive's explicit filetype.
-   * This prevents regular files from being misidentified as directories if
-   * the archive header's mode bits are ambiguous or non-standard.
-   */
-  switch (archive_entry_filetype(entry)) {
+  /* Normalize type bits without changing the stored permissions. */
+  switch (ArchiveEntryFileType(archive, entry)) {
   case AE_IFREG:
     dest->st_mode = (dest->st_mode & ~S_IFMT) | S_IFREG;
     break;
@@ -1054,7 +1061,7 @@ int ReadTreeFromArchive(ViewContext *ctx, DirEntry **dir_entry_ptr,
     }
     clean_path = canonical_path;
 
-    copy_stat_from_entry(&stat_buf, entry);
+    copy_stat_from_entry(&stat_buf, a, entry);
 
     if (S_ISDIR(stat_buf.st_mode)) {
       /* Safer string copy */

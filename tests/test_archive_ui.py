@@ -968,7 +968,7 @@ def test_read_only_archive_hides_mutations_and_rejects_move(ytnova_binary, tmp_p
     tui = YtreeNovaTUI(executable=ytnova_binary, cwd=str(root))
     try:
         _enter_archive_from_selected_file(tui)
-        assert tui.wait_for_content("ARCHIVE", timeout=3.0)
+        assert tui.wait_for_content("member.txt", timeout=3.0)
         footer = " ".join(_footer_lines(tui)).lower()
         assert "delete" not in footer and "rename" not in footer and "movedir" not in footer
         tui.send_keystroke(Keys.F1, wait=0.1)
