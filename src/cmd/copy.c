@@ -444,7 +444,7 @@ static int CopyWriteArchiveMember(CopyOperation *op,
 finished:
   if (extracted_from_archive)
     (void)unlink(extracted_path);
-  if (owns_progress)
+  if (owns_progress && op->ctx && op->ctx->hook_progress_finish)
     op->ctx->hook_progress_finish(op->ctx);
   return result;
 }
