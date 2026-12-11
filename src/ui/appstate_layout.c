@@ -91,6 +91,15 @@ BOOL AppStateCommitPanelWindowGeometry(
   return TRUE;
 }
 
+BOOL AppStateCommitPreviewListPercent(ViewContext *ctx, int percent) {
+  if (!AppStateValidatedGenerationDomain("reflow.layout.projection") ||
+      !AppStateValidatedOwnerField("ctx.layout") || !ctx ||
+      percent < PREVIEW_LIST_MIN_PERCENT || percent > PREVIEW_LIST_MAX_PERCENT)
+    return FALSE;
+  ctx->preview_list_percent = percent;
+  return TRUE;
+}
+
 BOOL AppStateCommitFixedColumnWidth(ViewContext *ctx, int fixed_col_width) {
   if (!AppStateValidatedGenerationDomain("reflow.layout.projection"))
     return FALSE;

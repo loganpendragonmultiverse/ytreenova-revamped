@@ -1,4 +1,5 @@
 #include "ytnova_preview.h"
+#include "watcher.h"
 #include "ytnova_appstate_actions.h"
 #include "ytnova_appstate_focus.h"
 #include "ytnova_appstate_layout.h"
@@ -31,6 +32,23 @@ BOOL Preview_InitializeSession(ViewContext *ctx, DirEntry *directory) {
   return AppStateCommitPreviewComposition(ctx, FALSE, FALSE);
 }
 
+static BOOL PreviewReturnPositionMatches(const YtreeNovaPanel *panel) {
+  const PanelPreviewState *state = &panel->preview;
+  int index = state->return_start_file + state->return_cursor;
+  char path[PATH_LENGTH + 1];
+
+  /* A scan can move the same target to a new row. Keep its live selection
+   * when the old viewport would put the cursor on a different file. */
+  if (strcmp(state->target, state->return_target) != 0 || index < 0 ||
+      !panel->file_entry_list || (unsigned int)index >= panel->file_count)
+    return FALSE;
+  const FileEntry *file = panel->file_entry_list[index].file;
+  if (!file)
+    return FALSE;
+  GetFileNamePath(file, path);
+  return strcmp(path, state->return_target) == 0;
+}
+
 static BOOL ClosePreview(ViewContext *ctx, PreviewTransitionResult *result) {
   const PanelPreviewState *state = &ctx->active->preview;
   if (!AppStateCommitPreviewMode(ctx, FALSE) ||
@@ -38,7 +56,7 @@ static BOOL ClosePreview(ViewContext *ctx, PreviewTransitionResult *result) {
       !AppStateCommitPanelFocus(ctx, ctx->active, state->return_focus) ||
       !AppStateCommitFixedColumnWidth(ctx, state->saved_fixed_width))
     return FALSE;
-  if (strcmp(state->target, state->return_target) == 0) {
+  if (PreviewReturnPositionMatches(ctx->active)) {
     (void)AppStateCommitDirEntryFileViewport(result->directory,
                                              state->return_start_file, state->return_cursor);
     (void)AppStateCommitPanelFileViewport(ctx->active,
@@ -49,7 +67,7 @@ static BOOL ClosePreview(ViewContext *ctx, PreviewTransitionResult *result) {
     if (!AppStateCommitPanelFocus(ctx, other, other->preview.return_focus) ||
         !AppStateCommitPanelFixedColumnWidth(other, other->preview.saved_fixed_width))
       return FALSE;
-    if (strcmp(other->preview.target, other->preview.return_target) == 0 &&
+    if (PreviewReturnPositionMatches(other) &&
         !AppStateCommitPanelFileViewport(other, other->preview.return_start_file,
                                           other->preview.return_cursor))
       return FALSE;
@@ -110,6 +128,15 @@ BOOL Preview_HandleAction(ViewContext *ctx, YtreeNovaAction action,
   } else if (action == ACTION_PREVIEW_FOCUS && ctx->preview_mode && ctx->is_split_screen) {
     changed = SplitTransition_PreviewFocus(ctx, &result->directory);
     result->switched_panel = changed;
+    if (changed) {
+      char path[PATH_LENGTH + 1] = "";
+      int mode = ctx->active->vol->vol_stats.log_mode;
+
+      /* The preview handoff stays in FileWindow, bypassing its watch setup. */
+      if (mode == DISK_MODE || mode == USER_MODE)
+        GetPath(result->directory, path);
+      Watcher_SetDir(ctx, path);
+    }
   } else if (action == ACTION_PREVIEW_ORIENTATION && ctx->preview_mode && ctx->is_split_screen) {
     changed = AppStateCommitPreviewComposition(ctx, ctx->preview_split_last,
                                                !ctx->preview_side_by_side);

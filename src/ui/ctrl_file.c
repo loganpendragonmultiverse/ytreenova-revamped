@@ -465,6 +465,8 @@ int HandleFileWindow(ViewContext *ctx, DirEntry *dir_entry) {
 #endif
 
     action = GetKeyAction(ctx, ch);
+    if (FileInfoHandleWidthKey(ctx, action, ch))
+      continue;
     PreviewTransitionResult preview_result = {dir_entry, FALSE, FALSE};
     if (Preview_HandleAction(ctx, action, &preview_result)) {
       dir_entry = preview_result.directory;

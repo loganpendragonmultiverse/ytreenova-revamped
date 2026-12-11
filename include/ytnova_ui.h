@@ -417,6 +417,7 @@ extern void PrintFileEntry(ViewContext *ctx, YtreeNovaPanel *panel, int entry_no
                            WINDOW *win);
 
 /* fileinfo_band.c */
+extern BOOL FileInfoHandleWidthKey(ViewContext *ctx, YtreeNovaAction action, int key);
 extern int FileInfoActionSelection(YtreeNovaAction action);
 extern BOOL FileInfoHandleDirAction(ViewContext *ctx, YtreeNovaAction action,
                                     const DirEntry *dir_entry, const Statistic *s);

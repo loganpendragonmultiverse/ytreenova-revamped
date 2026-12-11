@@ -261,7 +261,9 @@ void Layout_Recalculate(ViewContext *ctx) {
     layout.stats_width = 0;
     layout.dir_win_height = 0;
 
-    int file_list_width = COLS * 0.20;
+    int percent = ctx->preview_list_percent ? ctx->preview_list_percent
+                                            : PREVIEW_LIST_DEFAULT_PERCENT;
+    int file_list_width = COLS * percent / PREVIEW_LIST_PERCENT_SCALE;
     if (file_list_width < 16)
       file_list_width = 16;
     if (file_list_width > COLS - 4)

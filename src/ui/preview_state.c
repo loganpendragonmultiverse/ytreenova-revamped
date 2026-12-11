@@ -1,6 +1,7 @@
 #include "ytnova_preview.h"
 #include "ytnova_appstate_modal.h"
 #include "ytnova_appstate_focus.h"
+#include "ytnova_appstate_panel.h"
 #include "ytnova_fs.h"
 #include "ytnova_ui.h"
 #include "interactions_panel_paths.h"
@@ -74,6 +75,40 @@ BOOL Preview_UpdateTarget(ViewContext *ctx, YtreeNovaPanel *panel,
   char path[PATH_LENGTH + 1];
   return PreviewResolveTarget(ctx, panel, active_directory, path) &&
          PreviewCommitTarget(panel, path);
+}
+
+void Preview_RefreshPeerTarget(ViewContext *ctx, YtreeNovaPanel *peer) {
+  char fallback[PATH_LENGTH + 1];
+  char path[PATH_LENGTH + 1];
+  const char *selected = peer->preview.target;
+  const char *name = Path_LeafName(selected);
+
+  /* The restored row supplies a fallback. Keep the old target when its file
+   * still exists in the rebuilt view, even if other entries shifted that row. */
+  (void)PreviewResolveTarget(ctx, peer, NULL, fallback);
+  if (strcmp(selected, fallback) == 0)
+    return;
+  for (unsigned int index = 0; index < peer->file_count; ++index) {
+    FileEntry *file = peer->file_entry_list[index].file;
+    if (!file || strcmp(file->name, name) != 0)
+      continue;
+    GetFileNamePath(file, path);
+    if (strcmp(path, selected) != 0)
+      continue;
+    if (peer->saved_focus == FOCUS_FILE) {
+      int start = MAXIMUM(0, (int)index - peer->file_cursor_pos);
+      int cursor = (int)index - start;
+      (void)AppStateCommitPanelFileViewport(peer, start, cursor);
+      PanelPreviewState state = peer->preview;
+      if (strcmp(state.target, state.return_target) == 0) {
+        state.return_start_file = start;
+        state.return_cursor = cursor;
+        (void)AppStateCommitPanelPreview(peer, &state);
+      }
+    }
+    return;
+  }
+  (void)PreviewCommitTarget(peer, fallback);
 }
 
 BOOL Preview_PreparePanels(ViewContext *ctx, const DirEntry *active_directory) {

@@ -15,6 +15,7 @@ BOOL Preview_HandleAction(ViewContext *ctx, YtreeNovaAction action,
 BOOL Preview_UpdateTarget(ViewContext *ctx, YtreeNovaPanel *panel,
                            const DirEntry *active_directory);
 BOOL Preview_PreparePanels(ViewContext *ctx, const DirEntry *active_directory);
+void Preview_RefreshPeerTarget(ViewContext *ctx, YtreeNovaPanel *peer);
 void Preview_SetOffset(ViewContext *ctx, long offset);
 void Preview_RenderPanel(ViewContext *ctx, YtreeNovaPanel *panel);
 void Preview_RenderFrames(ViewContext *ctx);

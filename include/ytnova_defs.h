@@ -1166,6 +1166,7 @@ typedef struct _ViewContext {
   int dir_mode;
   BOOL show_stats;
   BOOL preview_mode;
+  int preview_list_percent;
   BOOL preview_split_last;
   BOOL preview_side_by_side;
   BOOL clock_print_time;

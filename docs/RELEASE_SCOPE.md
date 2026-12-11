@@ -38,6 +38,23 @@ Start from `v4.0.0` at `254bb5801365f4d8b7f9c5982bf9c418fab99dd4` and work in re
 | R41-04 | Expand named modal bindings and contextual help. | Extend beyond the shipped `[COMPARE]` bindings. Verify default keys, collision detection, terminal aliases, and agreement between active keys, the footer and F1. Update English and German help together. |
 | R41-05 | Verify redraw, progress, input priority and overlay ownership. | Exercise resize, watcher, cancel and modal return sequences. Verify keys reach the active mode and the footer returns. Profile reported slow paths and limit refactoring to measured problems or reproducible state defects. |
 
+#### Implementation checkpoint
+
+- R41-01 in progress. Cppcheck 2.13 crashes on the compare binding parser's
+  conditional use of the ncurses `KEY_F(1)` macro. Using the equivalent
+  `KEY_F0 + 1` key value at the shared compare binding preserves the default
+  and configurable F1 behavior. Strict Linux build, 48 compare and keymap
+  tests, the source quality gate and targeted Cppcheck passed. The separate
+  full hosted analyzer, coverage and sanitizer results require review.
+- R41-02 in progress. Shared-volume refresh restores a surviving inactive F7
+  file by path and falls back to the selected file when the target disappears.
+  Changing the active F7 pane moves the filesystem watch to its directory.
+  Other cross-volume, exit, and lazy-scan scenarios remain in scope.
+- R41-03 in progress. Compact file columns and the single F7 file list can be
+  resized and reset. Two Linux PTY tests, five existing Compact tests and
+  the code-quality gate passed. Viewer geometry and modal shadows remain open.
+- R41-04 and R41-05 remain open.
+
 ### 4.3.0 â€” File and directory workflows
 
 | ID | Work | Completion check |

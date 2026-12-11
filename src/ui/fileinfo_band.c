@@ -16,6 +16,74 @@
 
 #include <stdlib.h>
 
+static BOOL HandlePreviewWidthKey(ViewContext *ctx, YtreeNovaAction action,
+                                  int key) {
+  int percent;
+
+  if (!ctx->preview_mode || ctx->is_split_screen)
+    return FALSE;
+
+  percent = ctx->preview_list_percent ? ctx->preview_list_percent
+                                      : PREVIEW_LIST_DEFAULT_PERCENT;
+  if (action == ACTION_FILEINFO_0 && key == '0')
+    percent = PREVIEW_LIST_DEFAULT_PERCENT;
+  else if (action == ACTION_NONE && key == '[')
+    percent = percent - PREVIEW_LIST_PERCENT_STEP;
+  else if (action == ACTION_NONE && key == ']')
+    percent = percent + PREVIEW_LIST_PERCENT_STEP;
+  else
+    return FALSE;
+
+  if (percent < PREVIEW_LIST_MIN_PERCENT)
+    percent = PREVIEW_LIST_MIN_PERCENT;
+  if (percent > PREVIEW_LIST_MAX_PERCENT)
+    percent = PREVIEW_LIST_MAX_PERCENT;
+  if (AppStateCommitPreviewListPercent(ctx, percent))
+    (void)AppStateMarkResizeRequest(ctx);
+  return TRUE;
+}
+
+static BOOL HandleCompactColumnKey(ViewContext *ctx, int key) {
+  enum { MIN_COLUMN_WIDTH = 6, COLUMN_WIDTH_STEP = 4 };
+  YtreeNovaPanel *panel = ctx->active;
+  int width;
+
+  if (ctx->preview_mode || !panel || !panel->pan_file_window ||
+      panel->fixed_col_width <= 0)
+    return FALSE;
+  switch (key) {
+  case '[':
+    width = panel->fixed_col_width - COLUMN_WIDTH_STEP;
+    break;
+  case ']':
+    width = panel->fixed_col_width + COLUMN_WIDTH_STEP;
+    break;
+  case '{':
+  case '}':
+    width = 0;
+    break;
+  default:
+    return FALSE;
+  }
+  if (key == '[' || key == ']') {
+    int upper_width = getmaxx(panel->pan_file_window) - 1;
+    if (upper_width < 1)
+      return TRUE;
+    if (width < MIN_COLUMN_WIDTH)
+      width = MIN_COLUMN_WIDTH;
+    width = MINIMUM(width, upper_width);
+  }
+  if (width != panel->fixed_col_width &&
+      AppStateCommitFixedColumnWidth(ctx, width))
+    (void)AppStateMarkResizeRequest(ctx);
+  return TRUE;
+}
+
+BOOL FileInfoHandleWidthKey(ViewContext *ctx, YtreeNovaAction action, int key) {
+  return HandlePreviewWidthKey(ctx, action, key) ||
+         (action == ACTION_NONE && HandleCompactColumnKey(ctx, key));
+}
+
 static void SyncActivePanelFileInfoMirrors(ViewContext *ctx) {
   if (!ctx || !ctx->active)
     return;

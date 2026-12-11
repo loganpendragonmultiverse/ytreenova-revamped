@@ -14,6 +14,7 @@
 #include "ytnova_defs.h"
 
 void Watcher_Init(ViewContext *ctx);
+/* An empty path removes the current watch. */
 void Watcher_SetDir(ViewContext *ctx, const char *path);
 int Watcher_GetFD(const ViewContext *ctx);
 BOOL Watcher_ProcessEvents(ViewContext *ctx);

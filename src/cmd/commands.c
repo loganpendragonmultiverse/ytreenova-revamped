@@ -33,6 +33,10 @@ typedef struct {
 #define CUSTOM_F12 12
 #define COMPARE_COMMAND_CONTEXT "compare"
 
+/* Use the curses F1 key value without expanding KEY_F in the compare
+ * binding parser's conditional, which crashes Cppcheck 2.13. */
+enum { COMPARE_F1_KEY = KEY_F0 + 1 };
+
 typedef struct {
   const char *action_id;
   int key;
@@ -44,7 +48,7 @@ static const CompareBindingSpec kCompareBindings[COMPARE_BINDING_COUNT] = {
     [COMPARE_BINDING_NEXT] = {"ACTION_COMPARE_NEXT_CHANGE", 'n', "n", N_("next change")},
     [COMPARE_BINDING_PREVIOUS] = {"ACTION_COMPARE_PREVIOUS_CHANGE", 'p', "p", N_("previous change")},
     [COMPARE_BINDING_LAYOUT] = {"ACTION_COMPARE_LAYOUT", 'o', "o", N_("layout")},
-    [COMPARE_BINDING_HELP] = {"ACTION_HELP", KEY_F(1), "F1", N_("help")},
+    [COMPARE_BINDING_HELP] = {"ACTION_HELP", COMPARE_F1_KEY, "F1", N_("help")},
     [COMPARE_BINDING_QUIT] = {"ACTION_QUIT", 'q', "q", N_("quit")},
 };
 
@@ -276,7 +280,8 @@ static int CompareBindingKey(int key) {
 }
 
 static BOOL ValidCompareBindingKey(int key) {
-  if (key == KEY_F(1) || key == KEY_F(CUSTOM_F11) || key == KEY_F(CUSTOM_F12))
+  if (key == COMPARE_F1_KEY || key == KEY_F(CUSTOM_F11) ||
+      key == KEY_F(CUSTOM_F12))
     return TRUE;
   return key >= ' ' && key <= '~' &&
          strchr("hjkl", CompareBindingKey(key)) == NULL;
@@ -660,7 +665,7 @@ static int ProcessCommandsColumns(ViewContext *ctx, char *context_column,
       binding_token = TrimInPlace(binding_token);
       if (!strcmp(context_name, COMPARE_COMMAND_CONTEXT)) {
         binding_key = binding_token && !strcasecmp(binding_token, "F1")
-                          ? KEY_F(1) : BindingTokenToKeyCode(binding_token);
+                          ? COMPARE_F1_KEY : BindingTokenToKeyCode(binding_token);
         if (StoreCompareBinding(ctx, action_id, binding_key, shown_column,
                                 label_column) != 0) {
           *line_error = 1;

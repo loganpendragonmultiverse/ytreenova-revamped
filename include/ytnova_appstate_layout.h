@@ -37,6 +37,10 @@ BOOL AppStateCommitLayoutGeometry(ViewContext *ctx,
                                   const YtreeNovaLayout *layout);
 BOOL AppStateCommitPanelWindowGeometry(
     YtreeNovaPanel *panel, const YtreeNovaPanelWindowGeometry *geometry);
+enum { PREVIEW_LIST_DEFAULT_PERCENT = 20, PREVIEW_LIST_MIN_PERCENT = 10,
+       PREVIEW_LIST_MAX_PERCENT = 75, PREVIEW_LIST_PERCENT_STEP = 5,
+       PREVIEW_LIST_PERCENT_SCALE = 100 };
+BOOL AppStateCommitPreviewListPercent(ViewContext *ctx, int percent);
 BOOL AppStateCommitFixedColumnWidth(ViewContext *ctx, int fixed_col_width);
 BOOL AppStateCommitSmallWindowBypass(ViewContext *ctx, BOOL bypass_small_window);
 BOOL AppStateCommitFullLineHighlight(ViewContext *ctx, BOOL highlight_full_line);

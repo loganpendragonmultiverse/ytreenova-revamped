@@ -2112,6 +2112,8 @@ static void RestoreRefreshPeer(ViewContext *ctx, YtreeNovaPanel *peer,
                                               peer->file_selection_dir_path);
     DirOps_ReloadPanelFileAnchorIfMissing(ctx, peer, anchor);
   }
+  if (ctx->preview_mode)
+    Preview_RefreshPeerTarget(ctx, peer);
 }
 
 /*

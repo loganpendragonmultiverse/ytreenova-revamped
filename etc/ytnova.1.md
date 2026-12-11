@@ -86,7 +86,7 @@ It owns file navigation, file-scoped commands, tagged actions, and export entry 
 #### File navigation
 * **Presentation**: `1..9 view` stays in file mode and changes Name, Attributes, Owner, and Times plus Compact, size units, Mini preview, File detail, and the Git band where they apply. `0` does nothing on filesystem volumes.
 * **Enter**: Log the selected archive from the disk file list. For ordinary files, switch between the embedded file window and full-screen file mode.
-* **Columns**: `Left` and `Right` move across visible file columns. In single-column layouts they page backward and forward through the same list.
+* **Columns**: `Left` and `Right` move across visible file columns. In single-column layouts they page backward and forward through the same list. In Compact file lists, [ narrows the columns, ] widens them, and { or } returns to automatic sizing.
 
 #### File command families
 * **Inspection**: `View`, `Hex`, and `Edit` open the selected file through the configured pager, hex viewer, or editor.
@@ -162,7 +162,7 @@ It keeps multi-volume scope while flattening directory boundaries.
 
 #### Overview
 F7 preview overlays file preview controls on top of the underlying file-selection context.
-The preview owns scrolling while the underlying selection still owns the file target.
+The preview owns scrolling while the underlying selection still owns the file target. In single-pane preview, [ narrows the file list, ] widens it, and 0 restores the default width.
 
 #### Preview navigation
 * **Two scopes stay active**: the underlying file selection still moves with `Up`, `Down`, `PgUp`, `PgDn`, `Home`, and `End`, while the preview buffer scrolls with `Shift-Up/Shift-Down`, `Ctrl+P/Ctrl+N`, `Shift-PgUp/Shift-PgDn`, and `Shift-Home/Shift-End`.
@@ -297,7 +297,7 @@ It owns file navigation, file-scoped commands, tagged actions, and export entry 
 #### File navigation
 * **Presentation**: `1..9 view` stays in file mode and changes Name, Attributes, Owner, and Times plus Compact, size units, Mini preview, File detail, and the Git band where they apply. `0` does nothing on filesystem volumes.
 * **Enter**: Log the selected archive from the disk file list. For ordinary files, switch between the embedded file window and full-screen file mode.
-* **Columns**: `Left` and `Right` move across visible file columns. In single-column layouts they page backward and forward through the same list.
+* **Columns**: `Left` and `Right` move across visible file columns. In single-column layouts they page backward and forward through the same list. In Compact file lists, [ narrows the columns, ] widens them, and { or } returns to automatic sizing.
 
 #### File command families
 * **Inspection**: `View`, `Hex`, and `Edit` open the selected file through the configured pager, hex viewer, or editor.

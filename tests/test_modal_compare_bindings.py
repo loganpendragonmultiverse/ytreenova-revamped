@@ -1,8 +1,16 @@
+import pytest
+
 from test_integrated_compare import _open
 from ytnova_keys import Keys
 
 
-def test_compare_modal_uses_configured_actions_and_repaints_help(ytnova_binary, tmp_path):
+@pytest.mark.parametrize(
+    ("help_binding", "help_key"),
+    [("F1", Keys.F1), ("F11", "\x1b[23~")],
+)
+def test_compare_modal_uses_configured_actions_and_repaints_help(
+    ytnova_binary, tmp_path, help_binding, help_key
+):
     config = tmp_path / ".config" / "ytnova"
     config.mkdir(parents=True)
     (config / "commands.conf").write_text(
@@ -10,7 +18,7 @@ def test_compare_modal_uses_configured_actions_and_repaints_help(ytnova_binary, 
         "B | B | Next change | ACTION_COMPARE_NEXT_CHANGE |\n"
         "Y | Y | Previous change | ACTION_COMPARE_PREVIOUS_CHANGE |\n"
         "W | W | Layout | ACTION_COMPARE_LAYOUT |\n"
-        "F11 | F11 | Help | ACTION_HELP |\n"
+        f"{help_binding} | {help_binding} | Help | ACTION_HELP |\n"
         "F12 | F12 | Return | ACTION_QUIT |\n",
         encoding="utf-8",
     )
@@ -26,10 +34,10 @@ def test_compare_modal_uses_configured_actions_and_repaints_help(ytnova_binary, 
         assert tui.wait_for_text("OLD_LAST")
         tui.send_keystroke("W")
         assert tui.wait_for_text("stacked")
-        tui.send_keystroke("\x1b[23~")
+        tui.send_keystroke(help_key)
         assert tui.wait_for_text("COMPARISON HELP")
         assert tui.wait_for_text("B/Y: next/previous difference")
-        assert tui.wait_for_text("F11 or Esc")
+        assert tui.wait_for_text(f"{help_binding} or Esc")
         tui.send_keystroke(Keys.ESC)
         assert tui.wait_for_text("OLD_LAST")
         tui.send_keystroke("Y")

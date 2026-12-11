@@ -322,7 +322,7 @@ Er besitzt Dateinavigation, dateibezogene Befehle, Tag-Aktionen und Export-Einst
 
 * **Darstellung**: `1..9 view` bleibt im File Mode und schaltet Name, Attributes, Owner und Times sowie Compact, Größeneinheiten, Mini Preview, File Detail und das Git-Band um. `0` ist auf Dateisystemen ohne Funktion; `F6` blendet die Statistik ein oder aus.
 * **Enter**: Das ausgewählte Archiv aus der Dateiliste einlesen. Bei gewöhnlichen Dateien zwischen eingebettetem Dateifenster und Vollbild-Dateimodus wechseln.
-* **Spalten**: `Left` und `Right` bewegen zwischen sichtbaren Dateispalten; in Einspaltenlayouts blättern sie durch dieselbe Liste.
+* **Spalten**: `Left` und `Right` bewegen zwischen sichtbaren Dateispalten; in Einspaltenlayouts blättern sie durch dieselbe Liste. In kompakten Dateilisten verkleinert [ die Spalten, ] verbreitert sie, und { oder } stellt die automatische Breite wieder her.
 
 #### Befehlsfamilien
 
@@ -728,7 +728,7 @@ contexts: overlay.f7-dir,overlay.f7-file
 #### Überblick
 
 F7 Preview legt Vorschau-Steuerung über den darunterliegenden Dateiauswahlkontext.
-Die Vorschau besitzt das Scrollen, während die darunterliegende Auswahl weiter die Zieldatei besitzt.
+Die Vorschau besitzt das Scrollen, während die darunterliegende Auswahl weiter die Zieldatei besitzt. In der einteiligen Vorschau macht [ die Dateiliste schmaler, ] macht sie breiter und 0 stellt die Standardbreite wieder her.
 
 #### Vorschau-Navigation
 
