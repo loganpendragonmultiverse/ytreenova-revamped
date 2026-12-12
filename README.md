@@ -4,6 +4,12 @@ YtreeNova Revamped is a keyboard-first file manager for Unix-like systems. Log s
 
 Before opening an issue or suggesting a feature, please check [BUGS.md](docs/BUGS.md) and [ROADMAP.md](docs/ROADMAP.md) first, so as not to create a duplicate if it is already listed.
 
+## Current release 4.5.0
+
+- Keep the tree highlight, selected directory and file summary together when returning from Showall in a split view. Keep the other panel’s filter and directory projection independent.
+- Avoid redundant recursive scans after creating a directory or running a simple df query. File-changing commands, redirected output and unrelated watcher events still refresh the view.
+- Check split preview reentry across logged volumes and propagate sanitizer test failures through the CI logging pipeline.
+
 ## Quick links
 
 - [CHANGELOG.md](CHANGELOG.md) — Forge release history

@@ -276,11 +276,19 @@ void BuildFileEntryList(ViewContext *ctx, YtreeNovaPanel *panel) {
     dir_entry = panel->vol->dir_entry_list[idx].dir_entry;
   }
 
+  /* A file-focused peer can own Showall on the very same tree node.
+   * Its projection must not expand this tree's small file window. */
+  const YtreeNovaPanel *peer = panel == ctx->left ? ctx->right : ctx->left;
+  BOOL peer_projection = ctx->is_split_screen && panel->saved_focus == FOCUS_TREE &&
+                         peer && peer->saved_focus == FOCUS_FILE &&
+                         peer->vol == panel->vol && peer->file_dir_entry == dir_entry;
+  BOOL global = dir_entry->global_flag && !peer_projection;
+  BOOL tagged = dir_entry->tagged_flag && !peer_projection;
   const char *filespec = PanelFilespec(panel, panel->vol);
   /* Existing command handlers consume matching flags for the active panel.
      Evaluate the inactive view without overwriting that shared projection. */
   if (panel == ctx->active) {
-    if (!dir_entry->global_flag)
+    if (!global)
       FsApplyFilespec(dir_entry, filespec);
     else if (!dir_entry->global_all_volumes)
       ApplyFilespecToTree(panel->vol->vol_stats.tree, filespec);
@@ -288,15 +296,15 @@ void BuildFileEntryList(ViewContext *ctx, YtreeNovaPanel *panel) {
   }
 
   panel->file_count = 0;
-  if (dir_entry->global_flag) {
+  if (global) {
     if (dir_entry->global_all_volumes) {
-      ReadAllVolumesGlobalFileList(ctx, panel, dir_entry->tagged_flag);
+      ReadAllVolumesGlobalFileList(ctx, panel, tagged);
     } else {
-      ReadGlobalFileList(ctx, panel, dir_entry->tagged_flag,
+      ReadGlobalFileList(ctx, panel, tagged,
                          panel->vol->vol_stats.tree, filespec);
     }
   } else {
-    ReadFileList(ctx, panel, dir_entry->tagged_flag, dir_entry, filespec);
+    ReadFileList(ctx, panel, tagged, dir_entry, filespec);
   }
   Panel_Sort(panel, panel->vol->vol_stats.kind_of_sort);
 

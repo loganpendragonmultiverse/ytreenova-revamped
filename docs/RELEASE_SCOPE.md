@@ -10,6 +10,8 @@
 | 3.7.0 | Recheck sync source checksums, preserve explicitly unlogged directories through manual refresh and watcher events, fix separate tree and file view settings, and verify comparison fallback and footer restoration. |
 | 3.9.0 | Add editable alternate names for supported archive destinations, batch rename rules, conditional FreeBSD exclusive rename, both split archive roots, pinned sync destinations, remembered compare options, command argument completion, visual breadcrumbs and case-aware file sorting. |
 | 4.0.0 | Add bounded F7 renderers, tracked F9 presets, built-in comparison aliases and optional editor and pager theming. |
+| 4.3.0 | Combined reliability and file operations release with link creation, Output Catalog, alternate extraction names, adjustable columns, preview and split restoration, comparison tag retention and shell completion fixes. [Verification and report results](RELEASE_VERIFICATION_4_3.md). |
+| 4.5.0 | Keep the tree highlight, selected directory and file summary together when returning from Showall in a split view. Keep the other panel’s filter and directory projection independent. |
 
 | Original handoff | Included code | Remaining work |
 | --- | --- | --- |

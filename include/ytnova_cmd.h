@@ -112,6 +112,7 @@ extern int RemoveFile(ViewContext *ctx, FileEntry *fe_ptr, Statistic *s);
 extern int Edit(ViewContext *ctx, DirEntry *dir_entry, char *file_path);
 
 /* execute.c */
+extern BOOL ExecuteIsDiskUsageQuery(const char *command);
 extern int Execute(ViewContext *ctx, DirEntry *dir_entry,
                    const FileEntry *file_entry, const char *cmd_template,
                    Statistic *s, ArchiveProgressCallback cb);

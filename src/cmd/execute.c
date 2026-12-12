@@ -180,6 +180,35 @@ int Execute(ViewContext *ctx, DirEntry *dir_entry, const FileEntry *file_entry,
 }
 
 
+/* Only plain disk usage queries. Shell syntax, redirection,
+ * and unknown commands retain the normal post-command rescan. */
+BOOL ExecuteIsDiskUsageQuery(const char *command) {
+  const char *p;
+
+  if (!command)
+    return FALSE;
+  p = command + strspn(command, " \t");
+
+  if (strncmp(p, "df", 2) || (p[2] && p[2] != ' ' && p[2] != '\t'))
+    return FALSE;
+  p += 2;
+  p += strspn(p, " \t");
+  while (*p == '-') {
+    size_t n = strspn(p + 1, "ahHiklmPTf");
+    if (!n)
+      return FALSE;
+    p += n + 1;
+    if (*p && *p != ' ' && *p != '\t')
+      return FALSE;
+    p += strspn(p, " \t");
+  }
+  if (!strncmp(p, "{}", 2)) {
+    p += 2;
+    p += strspn(p, " \t");
+  }
+  return *p == '\0';
+}
+
 int ExecuteCommand(ViewContext *ctx, FileEntry *fe_ptr,
                    WalkingPackage *walking_package, Statistic *s) {
   char command_line[COMMAND_LINE_LENGTH + 1];
