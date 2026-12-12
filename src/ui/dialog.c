@@ -167,7 +167,9 @@ void UI_Dialog_Close(ViewContext *ctx, WINDOW *win) {
     return;
   UI_Dialog_Pop(win);
   delwin(win);
-  /* Flicker free redraw */
+  /* Invalidate terminal cells previously covered by the modal and shadow. */
+  if (ctx && ctx->ctx_border_window)
+    redrawwin(ctx->ctx_border_window);
   UI_Dialog_RefreshAll(ctx);
   doupdate();
 }
