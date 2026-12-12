@@ -318,7 +318,7 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 * **Create Link**: Press `N` to create a symbolic or hard link. The target starts with the selected directory or file. Press `s` or `h` before editing to choose a type, or `F3` at any time while entering the target. Use `Ctrl+U` to clear the prefilled path. Press Enter and provide a new name in the selected directory. In File, Showall and Global views, the link is created in the highlighted file’s directory. Relative targets are resolved from that directory. A destination that already exists is preserved. Lowercase `n` still creates an empty file.
 * **Working-set control**: `Tag`, `Untag`, and `I` / `Invert Tags` define the set that later bulk commands consume. `I` flips tags only on filter-matching visible files in the selected directory.
 * **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command. For a single directory, `Archive` suggests an editable `directory.tar` filename.
-* **Directory batches**. Press B in a filesystem tree. Add roots with A or browse with F2 in the prompt. Review with P and N, remove with R, then copy with C or create an archive with Z. Esc cancels. Relative paths start at the logged root. Overlaps are traversed once. Hidden files are included. Unlogged branches are skipped unless selected explicitly. Completed copies remain after a failure.
+* **Batch (directory batches)**. Press B in a filesystem tree. Add roots with A or browse with F2 in the prompt. Review with P and N, remove with R, then copy with C or create an archive with Z. Esc cancels. Relative paths start at the logged root. Overlaps are traversed once. Hidden files are included. Unlogged branches are skipped unless selected explicitly. Completed copies remain after a failure.
 * **Sync and Pathcopy**. `Y` previews a one-way directory update to an existing local destination using optional rsync. Review the plan and press Enter to apply or Esc to cancel. The directories must be distinct and neither can contain the other. Press Up in the destination prompt to recall a recent path and P in the history list to pin it. Destination-only files stay in place. `Ctrl+Y` copies the directory with its path relative to the logged root.
 * **Cross-surface actions**: `Compare` hands off to the compare flow, `Execute` runs a shell command with the current path, `Volume` switches logged volumes, `Dotfiles` toggles hidden entries, and `Quit` leaves ytnova.
 
@@ -810,6 +810,8 @@ The split-directory page combines split-only rules with the active directory-foo
 * **Leaving split**: `F8` returns to one-panel mode. `Tab` switches the active panel without merging state between them.
 
 #### Split directory commands
+
+* **Batch** (B) reviews multiple directory roots from the active filesystem tree.
 
 The active split-directory panel uses the same command families as Directory Mode: `1..9 view`, `Attributes`, `Copy`, `Delete`, `Filter`, `Global`, `Invert Tags`, `Compare`, `Volume`, `Log`, `Makedir`, `New File`, `Create Link`, `Pipe`, `Quit`, `Rename`, `Showall`, `Tag`, `Untag`, `MoveDir`, `Output`, `Execute`, `Archive`, `Sync`, `Pathcopy`, `Jump`, and `Dotfiles`.
 The difference from one-panel Directory Mode is only panel targeting: prompt defaults point at the inactive panel where that makes sense, and `Filter` still owns the tagged-only toggle on `Tab`.

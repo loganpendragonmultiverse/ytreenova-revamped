@@ -892,7 +892,7 @@ YtreeNovaAction GetKeyAction(const ViewContext *ctx, int ch) {
   case 'B':
     if (ctx && active_focus == FOCUS_TREE && ctx->view_mode != ARCHIVE_MODE)
       return AppStateValidatedKeyAction(ACTION_CMD_B);
-    return ACTION_NONE;
+    return AppStateValidatedKeyAction(ACTION_NONE);
   case 'c':
   case 'C':
     return AppStateValidatedKeyAction(ACTION_CMD_C);
