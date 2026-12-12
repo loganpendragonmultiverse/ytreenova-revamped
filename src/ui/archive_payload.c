@@ -113,7 +113,7 @@ static int append_expanded_entry(ArchiveExpandedEntry **head,
       return strcmp((*tail)->source_path, source_path) == 0 ? 0 : -1;
   }
 
-  node = (ArchiveExpandedEntry *)malloc(sizeof(*node));
+  node = (ArchiveExpandedEntry *)calloc(1, sizeof(*node));
   if (!node)
     return -1;
 

@@ -13,6 +13,7 @@
 | 4.3.0 | Combined reliability and file operations release with link creation, Output Catalog, alternate extraction names, adjustable columns, preview and split restoration, comparison tag retention and shell completion fixes. [Verification and report results](RELEASE_VERIFICATION_4_3.md). |
 | 4.5.0 | Keep the tree highlight, selected directory and file summary together when returning from Showall in a split view. Keep the other panel’s filter and directory projection independent. |
 | 4.8.0 | Customize volume and history actions in [VOLUME] and [HISTORY]. The footer and English and German F1 help show the configured keys. |
+| 4.9.0 | Press B in a filesystem tree to review, copy or archive multiple directories with paths relative to the logged root. Overlapping selections are traversed once. |
 
 | Original handoff | Included code | Remaining work |
 | --- | --- | --- |

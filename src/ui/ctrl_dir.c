@@ -18,6 +18,7 @@
 #include "ytnova_appstate_session.h"
 #include "ytnova_cmd.h"
 #include "ytnova_directory_sync.h"
+#include "ytnova_directory_batch.h"
 #include "ytnova_fs.h"
 #include "ytnova_panel_anchor.h"
 #include "ytnova_split_transition.h"
@@ -151,11 +152,14 @@ static int ResolveDirTargetPath(const ViewContext *ctx, DirEntry *dir_entry,
 
     GetPath(ctx->active->vol->vol_stats.tree, source_root);
     relative = paths->src_path;
-    if (strncmp(relative, source_root, strlen(source_root)) == 0) {
-      relative += strlen(source_root);
-      while (*relative == FILE_SEPARATOR_CHAR)
-        relative++;
-    }
+    if (!source_root[0] || strncmp(relative, source_root, strlen(source_root)))
+      return -1;
+    relative += strlen(source_root);
+    if (*relative && *relative != FILE_SEPARATOR_CHAR &&
+        strcmp(source_root, FILE_SEPARATOR_STRING))
+      return -1;
+    while (*relative == FILE_SEPARATOR_CHAR)
+      relative++;
     last_separator = strrchr(relative, FILE_SEPARATOR_CHAR);
     if (last_separator) {
       char relative_parent[PATH_LENGTH + 1];
@@ -165,10 +169,12 @@ static int ResolveDirTargetPath(const ViewContext *ctx, DirEntry *dir_entry,
         return -1;
       memcpy(relative_parent, relative, parent_len);
       relative_parent[parent_len] = '\0';
-      if (relative_parent[0] != '\0' &&
-          Path_Join(resolved_dir, sizeof(resolved_dir), resolved_dir,
-                    relative_parent) != 0)
-        return -1;
+      if (relative_parent[0] != '\0') {
+        char joined[PATH_LENGTH + 1];
+        if (Path_Join(joined, sizeof(joined), resolved_dir, relative_parent) != 0)
+          return -1;
+        memcpy(resolved_dir, joined, strlen(joined) + 1);
+      }
     }
   }
 
@@ -305,12 +311,6 @@ static DirEntry *HandleDirCopyMove(ViewContext *ctx, DirEntry *dir_entry,
         &dir_create_mode);
     if (ensure_result == 0)
       break;
-    if (ensure_result < 0) {
-      RefreshView(ctx, dir_entry);
-      if (need_dsp_help)
-        *need_dsp_help = TRUE;
-      return dir_entry;
-    }
     RefreshView(ctx, dir_entry);
     if (need_dsp_help)
       *need_dsp_help = TRUE;
@@ -344,7 +344,11 @@ static DirEntry *HandleDirCopyMove(ViewContext *ctx, DirEntry *dir_entry,
     return dir_entry;
   }
 
-  cmd_res = SilentSystemCall(ctx, command_line, &ctx->active->vol->vol_stats);
+  if (!move_dir && DirectoryHasExcludedBranches(dir_entry))
+    cmd_res = UI_CopyLoggedDirectory(ctx, dir_entry, paths.src_path,
+                                     paths.dest_dir_path, Path_LeafName(paths.dest_path));
+  else
+    cmd_res = SilentSystemCall(ctx, command_line, &ctx->active->vol->vol_stats);
   const char *transfer_failure = DirOps_TransferFailure(
       paths.src_path, paths.dest_path,
       move_dir ? DIR_TRANSFER_MOVE : DIR_TRANSFER_COPY, cmd_res);
@@ -1111,6 +1115,11 @@ extern int HandleDirWindow(ViewContext *ctx, const DirEntry *start_dir_entry) {
     case ACTION_CMD_G:
       HandleShowAll(ctx, FALSE, TRUE, dir_entry, &need_dsp_help, &ch,
                     ctx->active);
+      break;
+    case ACTION_CMD_B:
+      if (ctx->view_mode == DISK_MODE || ctx->view_mode == USER_MODE)
+        dir_entry = UI_DirectoryBatch(ctx, dir_entry);
+      need_dsp_help = TRUE;
       break;
     case ACTION_CMD_C:
       dir_entry = HandleDirCopyMove(ctx, dir_entry, FALSE, FALSE, &need_dsp_help);

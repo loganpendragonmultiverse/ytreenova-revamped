@@ -47,6 +47,7 @@ static const char default_commands_catalog[] =
     "[DIR]\n"
     "# binding | shown | label | action | command\n"
     "A | A | Attributes | ACTION_CMD_A |\n"
+    "B | B | Batch | ACTION_CMD_B |\n"
     "C | C | Copy | ACTION_CMD_C |\n"
     "D | D | Delete | ACTION_CMD_D |\n"
     "F | F | Filter | ACTION_FILTER |\n"

@@ -4,13 +4,14 @@ YtreeNova Revamped is a keyboard-first file manager for Unix-like systems. Log s
 
 Before opening an issue or suggesting a feature, please check [BUGS.md](docs/BUGS.md) and [ROADMAP.md](docs/ROADMAP.md) first, so as not to create a duplicate if it is already listed.
 
-## Current release 4.8.0
+## Current release 4.9.0
 
-- Customize volume and history actions in [VOLUME] and [HISTORY]. The footer and English and German F1 help show the configured keys.
-- Keep the selected volume across resize and watcher updates, and fit dialog shadows to the available space.
-- Fit Unicode paths and status text to the active viewer, including narrow terminals and independent split views.
+- Press B in a filesystem tree to review, copy or archive multiple directories with paths relative to the logged root. Overlapping selections are traversed once.
+- Use Ctrl+Y to preserve ancestor paths. Explicitly unlogged branches stay excluded unless selected directly.
+- Use G on supported archive copy and move conflicts. Preserve the source on failed publication and refuse unsupported exclusive renames.
 
 ## Quick links
+- [Directory transfer guide](docs/TRANSFERS.md)
 
 - [CHANGELOG.md](CHANGELOG.md) — Forge release history
 - [Release scope](docs/RELEASE_SCOPE.md) — what is available and what remains
@@ -110,7 +111,7 @@ Earlier development and build reports cover WSL Ubuntu 24.04.4 LTS with GCC 13.3
 ## Known limitations
 
 - Downloads contain source code and a checksum. Build the source on the target system. Final native BSD and illumos runtime verification is pending.
-- Tagged rename requires a Linux or FreeBSD system and filesystem with native atomic no-replace support. Generated copy and move names cover regular files and supported writable archive destinations. Filesystem destinations need hard-link support. Directory sync previews one-way updates and preserves destination-only files.
+- Tagged rename requires a Linux, FreeBSD or Darwin system and filesystem with native atomic no-replace support. Generated copy and move names cover regular files and supported writable archive destinations. Filesystem destinations need hard-link support. Directory sync previews one-way updates and preserves destination-only files.
 - See the [release scope](docs/RELEASE_SCOPE.md) for the tested platforms, completed work and remaining qualifications.
 
 ## Documentation Guide
