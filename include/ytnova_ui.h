@@ -233,6 +233,8 @@ extern int BuildUserFileEntry(FileEntry *fe_ptr, int filename_width,
 extern char *CTime(time_t f_time, char *buffer);
 extern char *CutFilename(char *dest, size_t capacity, const char *src, int width);
 extern char *CutName(char *dest, const char *src, unsigned int max_len);
+extern const char *UI_PathTail(char *dest, size_t capacity, const char *src,
+                               int width);
 extern char *CutPathname(char *dest, const char *src, unsigned int max_len);
 extern char *FormFilename(char *dest, char *src, unsigned int max_len);
 extern char *GetAttributes(unsigned short mode, char *buffer);
@@ -261,6 +263,9 @@ typedef struct {
   const char *secondary_key;
   const char *translation_context;
 } UICommandStripCommand;
+extern void UI_ModalCommands(const ViewContext *ctx, ModalCommandContext context,
+                             const UICommandStripCommand *defaults,
+                             UICommandStripCommand *commands, size_t count);
 typedef enum {
   UI_HELP_POPUP_TEXT,
   UI_HELP_POPUP_COMMAND_STRIP,
@@ -618,8 +623,9 @@ extern int SelectLoadedVolume(ViewContext *ctx, int *return_key);
 extern int UI_OpenApplicationsMenu(ViewContext *ctx);
 
 /* view_internal.c */
-extern int InternalView(ViewContext *ctx, char *file_path,
-                        const ViewerGeometry *geom);
+extern int InternalView(ViewContext *ctx, char *file_path);
+extern BOOL UI_OpenViewerFrame(ViewContext *ctx, ViewerGeometry *geom);
+extern void UI_CloseViewerFrame(ViewContext *ctx);
 
 /* view_preview.c */
 extern void RenderFilePreview(ViewContext *ctx, WINDOW *win, char *filename,

@@ -171,6 +171,7 @@ struct _profile_runtime_snapshot {
       archive_file_command_presentations[COMMAND_PRESENTATION_OVERRIDES_MAX];
   size_t archive_file_command_presentation_count;
   CommandPresentationOverride compare_command_bindings[COMPARE_BINDING_COUNT];
+  ModalBindings modal_bindings;
 };
 
 static const char *CurrentCommandContextName(BOOL is_dir, int view_mode) {
@@ -260,6 +261,7 @@ void FreeProfileRuntimeData(ViewContext *ctx) {
     ctx->file_command_presentation_count = 0;
     ctx->archive_file_command_presentation_count = 0;
     memset(ctx->compare_command_bindings, 0, sizeof(ctx->compare_command_bindings));
+    memset(&ctx->modal_bindings, 0, sizeof(ctx->modal_bindings));
   }
 }
 
@@ -486,6 +488,7 @@ ProfileRuntimeSnapshot *ProfileRuntimeSnapshot_Create(ViewContext *ctx) {
            sizeof(snapshot->archive_file_command_presentations));
     snapshot->archive_file_command_presentation_count =
         ctx->archive_file_command_presentation_count;
+    snapshot->modal_bindings = ctx->modal_bindings;
     memcpy(snapshot->compare_command_bindings, ctx->compare_command_bindings,
            sizeof(snapshot->compare_command_bindings));
   }
@@ -541,6 +544,7 @@ void ProfileRuntimeSnapshot_Restore(ViewContext *ctx,
            sizeof(ctx->archive_file_command_presentations));
     ctx->archive_file_command_presentation_count =
         snapshot->archive_file_command_presentation_count;
+    ctx->modal_bindings = snapshot->modal_bindings;
     memcpy(ctx->compare_command_bindings, snapshot->compare_command_bindings,
            sizeof(ctx->compare_command_bindings));
   }
@@ -601,6 +605,7 @@ void Profile_ClearCommandRuntime(ViewContext *ctx) {
   ctx->file_command_presentation_count = 0;
   ctx->archive_file_command_presentation_count = 0;
   memset(ctx->compare_command_bindings, 0, sizeof(ctx->compare_command_bindings));
+  memset(&ctx->modal_bindings, 0, sizeof(ctx->modal_bindings));
 }
 
 void ProfileRuntimeSnapshot_Free(ProfileRuntimeSnapshot *snapshot) {

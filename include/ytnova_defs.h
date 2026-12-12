@@ -1070,6 +1070,17 @@ typedef enum {
   COMPARE_BINDING_COUNT
 } CompareBindingAction;
 
+typedef enum {
+  MODAL_VOLUME,
+  MODAL_HISTORY,
+  MODAL_CONTEXT_COUNT
+} ModalCommandContext;
+
+enum { MODAL_BINDING_LIMIT = 5 };
+typedef struct {
+  CommandPresentationOverride entries[MODAL_CONTEXT_COUNT][MODAL_BINDING_LIMIT];
+} ModalBindings;
+
 typedef struct {
   int (*get_disk_parameter)(char *path, char *volume_name,
                             long long *avail_bytes, long long *capacity,
@@ -1229,6 +1240,7 @@ typedef struct _ViewContext {
       archive_file_command_presentations[COMMAND_PRESENTATION_OVERRIDES_MAX];
   size_t archive_file_command_presentation_count;
   CommandPresentationOverride compare_command_bindings[COMPARE_BINDING_COUNT];
+  ModalBindings modal_bindings;
   char *confirm_quit;
   void *file_color_rules_head;
 

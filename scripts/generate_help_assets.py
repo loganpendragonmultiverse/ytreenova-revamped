@@ -426,7 +426,7 @@ def parse_help_strip(source_text: str, *, required: bool) -> HelpStrip:
     )
 
 
-HELP_KEY_SLOT_RE = re.compile(r"\{key:(dir|file|archive_dir|archive_file|inherit):(ACTION_[A-Z_]+)\}")
+HELP_KEY_SLOT_RE = re.compile(r"\{key:(dir|file|archive_dir|archive_file|history|volume|inherit):(ACTION_[A-Z_]+)\}")
 HELP_KEY_SLOT_LIMIT = 64
 HELP_INHERITED_KEY_ACTIONS = frozenset({
     "ACTION_CMD_C", "ACTION_CMD_D", "ACTION_CMD_R", "ACTION_FILTER",
@@ -437,6 +437,7 @@ HELP_INHERITED_KEY_ACTIONS = frozenset({
 def validate_help_key_slots(topic_id: str, text: str) -> None:
     command_source = (Path(__file__).resolve().parents[1] / "src/cmd/commands.c").read_text(encoding="utf-8")
     actions = set(re.findall(r'COMMAND_ACTION\("([a-z_]+)", (ACTION_[A-Z_]+),', command_source))
+    actions.update(re.findall(r'MODAL_ACTION\("([a-z_]+)", (ACTION_[A-Z_]+),', command_source))
     slots = list(HELP_KEY_SLOT_RE.finditer(text))
     if len(slots) > HELP_KEY_SLOT_LIMIT:
         raise HelpSourceError(f"topic {topic_id!r} exceeds the key-slot limit")

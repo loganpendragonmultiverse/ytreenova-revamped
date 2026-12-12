@@ -63,6 +63,7 @@ typedef struct {
 typedef struct {
   const GeneratedHelpTopic *topic;
   const char *next_topic_id;
+  const ViewContext *invoker;
   const UIHelpLabelOverride *label_overrides;
   size_t link_command_count;
   size_t active_link_index;
@@ -446,7 +447,17 @@ static BOOL ResolveHelpKeySlot(const RuntimeHelpPopupState *state,
   size_t length;
 
   key_text[0] = '\0';
-  if (HelpSlotUsesInvokingBindings(state, slot)) {
+  if (!strcmp(slot->context, "history") || !strcmp(slot->context, "volume")) {
+    ModalCommandContext context = !strcmp(slot->context, "volume")
+                                      ? MODAL_VOLUME : MODAL_HISTORY;
+    for (size_t i = 0; i < MODAL_BINDING_LIMIT; ++i) {
+      const CommandPresentationOverride *entry = ModalCommand(state->invoker, context, i);
+      if (entry && !strcmp(entry->action_id, slot->action_id)) {
+        command.primary_key = entry->shown;
+        break;
+      }
+    }
+  } else if (HelpSlotUsesInvokingBindings(state, slot)) {
     for (size_t index = 0; index < state->label_override_count; ++index) {
       const UIHelpLabelOverride *binding = &state->label_overrides[index];
 
@@ -1034,6 +1045,7 @@ static BOOL HelpUsesDefaultKeyBindings(const RuntimeHelpPopupState *state) {
   RuntimeHelpKeySlot slot;
 
   return source != NULL && ParseHelpKeySlot(source, &slot) &&
+         strcmp(slot.context, "history") && strcmp(slot.context, "volume") &&
          !HelpSlotUsesInvokingBindings(state, &slot);
 }
 
@@ -1529,6 +1541,7 @@ int UI_ShowGeneratedContextHelpWithOverrides(
     memset(state.item_first_row, 0xFF, sizeof(state.item_first_row));
     memset(state.row_item_index, 0xFF, sizeof(state.row_item_index));
     state.topic = current_view.topic;
+    state.invoker = ctx;
     state.label_overrides = label_overrides;
     state.label_override_count = label_override_count;
     state.selected_item_index = current_view.selected_item_index;

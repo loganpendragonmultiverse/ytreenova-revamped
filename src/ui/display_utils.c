@@ -1201,6 +1201,33 @@ static size_t CommandStripClusterBytes(const char *text, size_t available,
   return count;
 }
 
+/* A cell budget is not a byte capacity. Keep the rightmost complete
+ * character clusters, including any combining marks, of long paths. */
+const char *UI_PathTail(char *dest, size_t capacity, const char *src, int width) {
+  mbstate_t state = {0};
+  size_t remaining = strlen(src);
+  int cells = StrVisualLength(src);
+
+  if (width <= 0 || !capacity)
+    return "";
+  if (cells <= width && remaining < capacity)
+    return src;
+  if (width <= 3 || capacity <= 4) {
+    (void)snprintf(dest, capacity, "%.*s", width, "...");
+    return dest;
+  }
+  while (remaining && (cells > width - 3 || remaining > capacity - 4)) {
+    int step;
+    size_t count = CommandStripClusterBytes(src, remaining, &state, &step);
+    cells -= step;
+    remaining -= count;
+    src += count;
+  }
+  memcpy(dest, "...", 3);
+  memcpy(dest + 3, src, remaining + 1);
+  return dest;
+}
+
 static void CommandStripRenderSpan(WINDOW *win, int y, int *x, int max_x,
                                    const char *text, size_t available, int attr) {
   mbstate_t state;

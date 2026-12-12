@@ -19,6 +19,12 @@ typedef struct MODIF {
   struct MODIF *next;
 } CHANGES;
 
+enum {
+  VIEWER_MIN_ROWS = 7,
+  VIEWER_MIN_COLUMNS = 20,
+  VIEWER_HEADER_PADDING = sizeof("File: ")
+};
+
 static CHANGES *changes;
 static int cursor_pos_x;
 static int cursor_pos_y;
@@ -62,25 +68,23 @@ static const UICommandStripCommand view_navigation_commands[] = {
      "UP", "viewer.commands"}};
 
 static void hex_edit(ViewContext *ctx, char *file_path,
-                     const ViewerGeometry *geom);
+                     ViewerGeometry *geom);
 static void printhexline(const ViewContext *ctx, WINDOW *win, char *line,
                          char *buf, int r, long offset);
 static int append_bounded(char *dst, size_t dst_size, const char *src);
 static void update_line(ViewContext *ctx, WINDOW *win, long line);
 static void scroll_down(ViewContext *ctx, WINDOW *win);
 static void scroll_up(ViewContext *ctx, WINDOW *win);
-static void update_all_lines(ViewContext *ctx, WINDOW *win, char l);
+static void update_all_lines(ViewContext *ctx, WINDOW *win, int l);
 static void Change2Edit(const ViewContext *ctx, const ViewerGeometry *geom,
                         const char *file_path);
 static void Change2View(const ViewContext *ctx, const ViewerGeometry *geom,
                         const char *file_path);
-static void SetupViewWindow(ViewContext *ctx, const char *file_path,
-                            const ViewerGeometry *geom);
+
 static unsigned char hexval(unsigned char v);
 static void change_char(ViewContext *ctx, int ch);
 static void move_right(ViewContext *ctx, WINDOW *win);
-static void DoResize(ViewContext *ctx, char *file_path,
-                     const ViewerGeometry *geom);
+
 
 static int append_bounded(char *dst, size_t dst_size, const char *src) {
   size_t used;
@@ -111,7 +115,7 @@ static void printhexline(const ViewContext *ctx, WINDOW *win, char *line,
   char aux[5];
   int line_overflow = 0;
 
-  if (r == 0) {
+  if (r <= 0) {
     wclrtoeol(win);
     return;
   }
@@ -149,7 +153,7 @@ static void printhexline(const ViewContext *ctx, WINDOW *win, char *line,
   for (int i = 0; i < ctx->viewer.wcols - ctx->viewer.bytes; i++)
     waddch(win, line[i] | THECOLOR);
   for (int i = 0; i < ctx->viewer.bytes; i++)
-    isprint(buf[i]) ? waddch(win, buf[i] | THECOLOR)
+    isprint((unsigned char)buf[i]) ? waddch(win, buf[i] | THECOLOR)
                     : waddch(win, ACS_BLOCK | COLOR_PAIR(UI_ROLE_SELECTION));
   return;
 }
@@ -200,10 +204,10 @@ static void scroll_up(ViewContext *ctx, WINDOW *win) {
   doupdate();
 }
 
-static void update_all_lines(ViewContext *ctx, WINDOW *win, char l) {
+static void update_all_lines(ViewContext *ctx, WINDOW *win, int l) {
   long i;
 
-  for (i = current_line; i <= current_line + l; i++) {
+  for (i = current_line; i < current_line + ctx->viewer.wlines && i <= current_line + l; i++) {
     wmove(win, i - current_line, 0);
     update_line(ctx, win, i);
   }
@@ -214,9 +218,10 @@ static void update_all_lines(ViewContext *ctx, WINDOW *win, char l) {
 static void Change2Edit(const ViewContext *ctx, const ViewerGeometry *geom,
                         const char *file_path) {
   int i;
-  char *str;
+  char str[PATH_LENGTH + 1];
 
-  str = (char *)xmalloc(ctx->viewer.wcols);
+  wmove(stdscr, geom->header_y, 0);
+  wclrtoeol(stdscr);
 
   for (i = geom->message_y; i <= geom->status_y; i++) {
     wmove(stdscr, i, 0);
@@ -227,7 +232,7 @@ static void Change2Edit(const ViewContext *ctx, const ViewerGeometry *geom,
 
   Print(stdscr, geom->header_y, 0, "File: ", UI_ROLE_STATIC_TEXT);
   Print(stdscr, geom->header_y, 6,
-        CutPathname(str, file_path, ctx->viewer.wcols - 5), UI_ROLE_DYNAMIC_TEXT);
+        UI_PathTail(str, sizeof(str), file_path, geom->width - VIEWER_HEADER_PADDING), UI_ROLE_DYNAMIC_TEXT);
   Print(stdscr, geom->message_y, 0, "(Edit file in hexadecimal mode)",
         UI_ROLE_STATIC_TEXT);
   wclrtoeol(stdscr);
@@ -241,7 +246,6 @@ static void Change2Edit(const ViewContext *ctx, const ViewerGeometry *geom,
       sizeof(view_navigation_commands) / sizeof(view_navigation_commands[0]),
       UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
   wclrtoeol(stdscr);
-  free(str);
   wnoutrefresh(stdscr);
   doupdate();
   return;
@@ -250,9 +254,10 @@ static void Change2Edit(const ViewContext *ctx, const ViewerGeometry *geom,
 static void Change2View(const ViewContext *ctx, const ViewerGeometry *geom,
                         const char *file_path) {
   int i;
-  char *str;
+  char str[PATH_LENGTH + 1];
 
-  str = (char *)xmalloc(ctx->viewer.wcols);
+  wmove(stdscr, geom->header_y, 0);
+  wclrtoeol(stdscr);
   for (i = geom->message_y; i <= geom->status_y; i++) {
     wmove(stdscr, i, 0);
     wclrtoeol(stdscr);
@@ -261,7 +266,7 @@ static void Change2View(const ViewContext *ctx, const ViewerGeometry *geom,
 
   Print(stdscr, geom->header_y, 0, "File: ", UI_ROLE_STATIC_TEXT);
   Print(stdscr, geom->header_y, 6,
-        CutPathname(str, file_path, ctx->viewer.wcols - 5), UI_ROLE_DYNAMIC_TEXT);
+        UI_PathTail(str, sizeof(str), file_path, geom->width - VIEWER_HEADER_PADDING), UI_ROLE_DYNAMIC_TEXT);
   Print(stdscr, geom->message_y, 0, "View file in hexadecimal mode",
         UI_ROLE_STATIC_TEXT);
   wclrtoeol(stdscr);
@@ -276,50 +281,70 @@ static void Change2View(const ViewContext *ctx, const ViewerGeometry *geom,
       sizeof(view_navigation_commands) / sizeof(view_navigation_commands[0]),
       UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
   wclrtoeol(stdscr);
-  free(str);
   wnoutrefresh(stdscr);
   return;
 }
 
-static void SetupViewWindow(ViewContext *ctx, const char *file_path,
-                            const ViewerGeometry *geom) {
-  int i;
-  int start_y = geom->start_y;
-  int start_x = geom->start_x;
-  int available_height = geom->height;
-  int width = geom->width;
-
-  /* Ensure minimal dimensions */
-  if (available_height < 3)
-    available_height = 3;
-  if (width < 20)
-    width = 20;
-
-  ctx->viewer.wlines = available_height - 2;
-  ctx->viewer.wcols = width - 2;
-
-  if (ctx->viewer.border)
-    delwin(ctx->viewer.border);
-  ctx->viewer.border = newwin(available_height, width, start_y, start_x);
-
+void UI_CloseViewerFrame(ViewContext *ctx) {
   if (ctx->viewer.view)
     delwin(ctx->viewer.view);
-  ctx->viewer.view =
-      newwin(ctx->viewer.wlines, ctx->viewer.wcols, start_y + 1, start_x + 1);
+  if (ctx->viewer.border)
+    delwin(ctx->viewer.border);
+  ctx->viewer.view = NULL;
+  ctx->viewer.border = NULL;
+}
 
-  keypad(ctx->viewer.view, TRUE);
-  scrollok(ctx->viewer.view, FALSE);
-  clearok(ctx->viewer.view, TRUE);
-  leaveok(ctx->viewer.view, FALSE);
-  /*    werase(ctx->viewer.view);*/
-  WbkgdSet(ctx, ctx->viewer.view, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
-  wclear(ctx->viewer.view);
-  for (i = 0; i < ctx->viewer.wlines - 1; i++) {
-    wmove(ctx->viewer.view, i, 0);
-    wclrtoeol(ctx->viewer.view);
+BOOL UI_OpenViewerFrame(ViewContext *ctx, ViewerGeometry *geom) {
+  WINDOW *frame;
+  WINDOW *body;
+  int rows, frame_width;
+
+  /* Both viewers temporarily own the whole screen. Pane dimensions may
+   * still describe the pre-resize layout until the file controller resumes. */
+  getmaxyx(stdscr, rows, frame_width);
+  if (rows < VIEWER_MIN_ROWS || frame_width < VIEWER_MIN_COLUMNS)
+    return FALSE;
+  geom->header_y = 0;
+  geom->message_y = rows - 3;
+  geom->prompt_y = rows - 2;
+  geom->status_y = rows - 1;
+  geom->start_y = geom->header_y + 1;
+  geom->start_x = 0;
+  geom->height = geom->message_y - geom->start_y;
+  geom->width = frame_width;
+
+  frame = newwin(geom->height, frame_width, geom->start_y, geom->start_x);
+  if (!frame)
+    return FALSE;
+  body = newwin(geom->height - 2, frame_width - 2, geom->start_y + 1, 1);
+  if (!body) {
+    delwin(frame);
+    return FALSE;
   }
-  WbkgdSet(ctx, ctx->viewer.border, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
-  Change2View(ctx, geom, file_path);
+  UI_CloseViewerFrame(ctx);
+  ctx->viewer.border = frame;
+  ctx->viewer.view = body;
+  ctx->viewer.wlines = geom->height - 2;
+  ctx->viewer.wcols = frame_width - 2;
+  keypad(body, TRUE);
+  scrollok(body, FALSE);
+  leaveok(body, FALSE);
+  WbkgdSet(ctx, body, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
+  WbkgdSet(ctx, frame, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
+  werase(body);
+  werase(frame);
+  return TRUE;
+}
+
+static BOOL SetupViewWindow(ViewContext *ctx, const char *file_path,
+                            ViewerGeometry *geom) {
+  if (!UI_OpenViewerFrame(ctx, geom))
+    return FALSE;
+  ctx->viewer.bytes = (ctx->viewer.wcols - 13) / 4;
+  if (ctx->viewer.inedit)
+    Change2Edit(ctx, geom, file_path);
+  else
+    Change2View(ctx, geom, file_path);
 #ifdef COLOR_SUPPORT
   wattron(ctx->viewer.border, COLOR_PAIR(UI_VIEWER_FRAME_PAIR));
 #endif
@@ -328,9 +353,7 @@ static void SetupViewWindow(ViewContext *ctx, const char *file_path,
   wattroff(ctx->viewer.border, COLOR_PAIR(UI_VIEWER_FRAME_PAIR));
 #endif
   RefreshWindow(ctx->viewer.border);
-  RefreshWindow(ctx->viewer.view);
-  ctx->viewer.bytes = (ctx->viewer.wcols - 13) / 4;
-  return;
+  return TRUE;
 }
 
 static unsigned char hexval(unsigned char v) {
@@ -468,72 +491,56 @@ static void move_right(ViewContext *ctx, WINDOW *win) {
   return;
 }
 
-static void DoResize(ViewContext *ctx, char *file_path,
-                     const ViewerGeometry *geom) {
-  int old_cursor_pos_x = cursor_pos_x;
-  int old_cursor_pos_y = cursor_pos_y;
-  int old_WLINES = ctx->viewer.wlines;
-  int old_WCOLS = ctx->viewer.wcols;
-  int offset =
-      (cursor_pos_y + current_line - 1) * ctx->viewer.bytes + CURSOR_POSX;
-  int new_cols;
-  int new_lines;
+static BOOL DoResize(ViewContext *ctx, char *file_path, ViewerGeometry *geom) {
+  /* Anchor the first visible byte when reading and the actual nibble when
+   * editing. Reposition arithmetically even for very large file offsets. */
+  long offset = (current_line - 1) * ctx->viewer.bytes;
+  int nibble = cursor_pos_x % 2;
 
-  SetupViewWindow(ctx, file_path, geom);
-
-  new_cols = offset % ctx->viewer.bytes;
-  new_lines = offset / ctx->viewer.bytes;
-
-  if (ctx->viewer.wlines < old_WLINES) {
-    if (old_cursor_pos_y >=
-        ctx->viewer.wlines) /* view is getting smaller (heigh) */
-    {
-      /* current position is (now) in invisible line; "scoll down" */
-      int n = old_WLINES - ctx->viewer.wlines;
-      current_line += n;
-      cursor_pos_y -= n;
-      if (cursor_pos_y < 0) {
-        current_line += (cursor_pos_y * -1);
-        cursor_pos_y = 0;
-      }
-    }
+  if (ctx->viewer.inedit)
+    offset += cursor_pos_y * ctx->viewer.bytes + CURSOR_POSX;
+  ctx->viewer.resize_done = TRUE;
+  if (!SetupViewWindow(ctx, file_path, geom))
+    return FALSE;
+  current_line = 1 + offset / ctx->viewer.bytes;
+  if (ctx->viewer.inedit) {
+    int column = (int)(offset % ctx->viewer.bytes);
+    cursor_pos_x = ctx->viewer.inhex ? 2 * column + nibble : column;
+    if (cursor_pos_y >= ctx->viewer.wlines)
+      cursor_pos_y = ctx->viewer.wlines - 1;
+    if (cursor_pos_y >= current_line)
+      cursor_pos_y = (int)(current_line - 1);
+    current_line -= cursor_pos_y;
   }
-
-  if (ctx->viewer.wcols != old_WCOLS) {
-    /* reposition x */
-    cursor_pos_x = (ctx->viewer.inhex) ? (new_cols * 2 + (old_cursor_pos_x % 2))
-                                       : new_cols;
-
-    /* reposition y */
-    while ((cursor_pos_y + current_line - 1) <
-           new_lines) /* maybe view is smaller (less columns) */
-    {
-      if (cursor_pos_y < (ctx->viewer.wlines - 1))
-        cursor_pos_y++;
-      else
-        current_line++;
-    }
-
-    while ((cursor_pos_y + current_line - 1) >
-           new_lines) /* maybe view is larger (more columns) */
-    {
-      if (cursor_pos_y > 0)
-        cursor_pos_y--;
-      else
-        current_line--;
-    }
-  }
-
-  Change2Edit(ctx, geom, file_path);
   update_all_lines(ctx, ctx->viewer.view, ctx->viewer.wlines - 1);
-  wmove(ctx->viewer.view, cursor_pos_y, CURSOR_POS_X);
+  if (ctx->viewer.inedit)
+    wmove(ctx->viewer.view, cursor_pos_y, CURSOR_POS_X);
   wnoutrefresh(ctx->viewer.view);
   doupdate();
-  ctx->viewer.resize_done = TRUE;
+  return TRUE;
+}
+
+static void MoveHexCursorDown(ViewContext *ctx) {
+  off_t next = (cursor_pos_y + current_line) * ctx->viewer.bytes;
+
+  if (fstat(fd, &fdstat) || next >= fdstat.st_size)
+    return;
+  if (next + CURSOR_POSX >= fdstat.st_size) {
+    int last_column = (int)(fdstat.st_size - next - 1);
+    cursor_pos_x = CANTX(last_column);
+  }
+  if (cursor_pos_y < ctx->viewer.wlines - 1)
+    ++cursor_pos_y;
+  else {
+    ++current_line;
+    scroll_down(ctx, ctx->viewer.view);
+  }
+  wmove(ctx->viewer.view, cursor_pos_y, CURSOR_POS_X);
+  wnoutrefresh(ctx->viewer.view);
 }
 
 static void hex_edit(ViewContext *ctx, char *file_path,
-                     const ViewerGeometry *geom) {
+                     ViewerGeometry *geom) {
   int ch;
   char msg[50];
 
@@ -563,7 +570,8 @@ static void hex_edit(ViewContext *ctx, char *file_path,
 
     ch = NormalizeViKey(ctx, ch);
     if (ctx->resize_request) {
-      DoResize(ctx, file_path, geom);
+      if (!DoResize(ctx, file_path, geom))
+        break;
       (void)AppStateClearResizeRequest(ctx);
       continue;
     }
@@ -580,48 +588,8 @@ static void hex_edit(ViewContext *ctx, char *file_path,
       QUIT = TRUE;
       break;
 
-    case KEY_DOWN: /*ScrollDown();*/
-      fstat(fd, &fdstat);
-      if (fdstat.st_size >
-          ((cursor_pos_y + current_line - 1) * ctx->viewer.bytes +
-           CURSOR_POSX)) {
-
-        if (fdstat.st_size >
-            ((cursor_pos_y + current_line - 1 + 1) * ctx->viewer.bytes +
-             CURSOR_POSX)) {
-
-          if (cursor_pos_y < ctx->viewer.wlines - 1) {
-            wmove(ctx->viewer.view, ++cursor_pos_y, CURSOR_POS_X);
-            wnoutrefresh(ctx->viewer.view);
-          } else {
-            ++current_line;
-            scroll_down(ctx, ctx->viewer.view);
-            wmove(ctx->viewer.view, cursor_pos_y, CURSOR_POS_X);
-            wnoutrefresh(ctx->viewer.view);
-          }
-        } else {
-          /* special case: last line */
-
-          if (fdstat.st_size >
-              ((cursor_pos_y + current_line - 1 + 1) * ctx->viewer.bytes)) {
-
-            for (cursor_pos_x = 0;
-                 (CURSOR_POSX + 1) < (fdstat.st_size % ctx->viewer.bytes);
-                 cursor_pos_x++)
-              ;
-
-            if (cursor_pos_y < ctx->viewer.wlines - 1) {
-              wmove(ctx->viewer.view, ++cursor_pos_y, CURSOR_POS_X);
-              wnoutrefresh(ctx->viewer.view);
-            } else {
-              ++current_line;
-              scroll_down(ctx, ctx->viewer.view);
-              wmove(ctx->viewer.view, cursor_pos_y, CURSOR_POS_X);
-              wnoutrefresh(ctx->viewer.view);
-            }
-          }
-        }
-      }
+    case KEY_DOWN:
+      MoveHexCursorDown(ctx);
       break;
     case KEY_UP: /*ScroollUp();*/
       if (cursor_pos_y > 0) {
@@ -750,8 +718,9 @@ static void hex_edit(ViewContext *ctx, char *file_path,
   return;
 }
 
-int InternalView(ViewContext *ctx, char *file_path,
-                 const ViewerGeometry *geometry) {
+int InternalView(ViewContext *ctx, char *file_path) {
+  ViewerGeometry frame;
+  ViewerGeometry *geometry = &frame;
   int ch;
   BOOL QUIT = FALSE;
   int result = VIEW_EXIT;
@@ -770,7 +739,10 @@ int InternalView(ViewContext *ctx, char *file_path,
     close(fd);
     return -1;
   }
-  SetupViewWindow(ctx, file_path, geometry);
+  if (!SetupViewWindow(ctx, file_path, geometry)) {
+    close(fd);
+    return -1;
+  }
   current_line = 1;
   update_all_lines(ctx, ctx->viewer.view, ctx->viewer.wlines - 1);
 
@@ -781,7 +753,8 @@ int InternalView(ViewContext *ctx, char *file_path,
     ch = NormalizeViKey(ctx, ch);
 
     if (ctx->resize_request) {
-      DoResize(ctx, file_path, geometry);
+      if (!DoResize(ctx, file_path, geometry))
+        break;
       (void)AppStateClearResizeRequest(ctx);
       continue;
     }
@@ -813,6 +786,8 @@ int InternalView(ViewContext *ctx, char *file_path,
     case 'E':
       Change2Edit(ctx, geometry, file_path);
       hex_edit(ctx, file_path, geometry);
+      if (ctx->resize_request)
+        continue;
       update_all_lines(ctx, ctx->viewer.view, ctx->viewer.wlines - 1);
       Change2View(ctx, geometry, file_path);
       break;
@@ -874,10 +849,7 @@ int InternalView(ViewContext *ctx, char *file_path,
       break;
     }
   }
-  delwin(ctx->viewer.view);
-  ctx->viewer.view = NULL;
-  delwin(ctx->viewer.border);
-  ctx->viewer.border = NULL;
+  UI_CloseViewerFrame(ctx);
   touchwin(stdscr);
   wnoutrefresh(stdscr);
   close(fd);

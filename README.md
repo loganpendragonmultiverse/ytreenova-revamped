@@ -4,11 +4,11 @@ YtreeNova Revamped is a keyboard-first file manager for Unix-like systems. Log s
 
 Before opening an issue or suggesting a feature, please check [BUGS.md](docs/BUGS.md) and [ROADMAP.md](docs/ROADMAP.md) first, so as not to create a duplicate if it is already listed.
 
-## Current release 4.5.0
+## Current release 4.8.0
 
-- Keep the tree highlight, selected directory and file summary together when returning from Showall in a split view. Keep the other panel’s filter and directory projection independent.
-- Avoid redundant recursive scans after creating a directory or running a simple df query. File-changing commands, redirected output and unrelated watcher events still refresh the view.
-- Check split preview reentry across logged volumes and propagate sanitizer test failures through the CI logging pipeline.
+- Customize volume and history actions in [VOLUME] and [HISTORY]. The footer and English and German F1 help show the configured keys.
+- Keep the selected volume across resize and watcher updates, and fit dialog shadows to the available space.
+- Fit Unicode paths and status text to the active viewer, including narrow terminals and independent split views.
 
 ## Quick links
 
@@ -111,7 +111,7 @@ Earlier development and build reports cover WSL Ubuntu 24.04.4 LTS with GCC 13.3
 
 - Downloads contain source code and a checksum. Build the source on the target system. Final native BSD and illumos runtime verification is pending.
 - Tagged rename requires a Linux or FreeBSD system and filesystem with native atomic no-replace support. Generated copy and move names cover regular files and supported writable archive destinations. Filesystem destinations need hard-link support. Directory sync previews one-way updates and preserves destination-only files.
-- Complete watcher and cross-volume restoration, bounded F7 helper preparation, and remaining interface and batch workflows are open. See the [itemized handoff](docs/RELEASE_SCOPE.md).
+- See the [release scope](docs/RELEASE_SCOPE.md) for the tested platforms, completed work and remaining qualifications.
 
 ## Documentation Guide
 

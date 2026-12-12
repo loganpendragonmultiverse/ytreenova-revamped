@@ -1458,9 +1458,12 @@ void DisplayHistoryHelp(ViewContext *ctx) {
 #endif
   mvwhline(ctx->ctx_history_window, window_height - 1, 0, ' ', window_width);
 
+  UICommandStripCommand commands[sizeof(history_help_commands) / sizeof(history_help_commands[0])];
+  UI_ModalCommands(ctx, MODAL_HISTORY, history_help_commands, commands,
+                   sizeof(commands) / sizeof(commands[0]));
   UI_RenderCommandStrip(
       ctx->ctx_history_window, window_height - 1, HISTORY_DIALOG_COMMAND_STRIP_X,
-      history_help_commands,
+      commands,
       sizeof(history_help_commands) / sizeof(history_help_commands[0]),
       UI_ROLE_PICKER, UI_ROLE_KEYBIND);
 }

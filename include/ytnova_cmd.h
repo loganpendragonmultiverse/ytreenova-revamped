@@ -237,6 +237,10 @@ extern int CommandActionDefaultKeyCode(const char *context,
 extern int CommandActionMappedKey(const char *context, int default_key);
 extern YtreeNovaAction CommandActionFromMappedKey(int key);
 extern int CommandKeyCodeToToken(int key_code, char *token, size_t token_size);
+extern int ResolveModalKey(const ViewContext *ctx, ModalCommandContext context,
+                           int key);
+extern const CommandPresentationOverride *ModalCommand(
+    const ViewContext *ctx, ModalCommandContext context, size_t index);
 extern int ResolveCompareViewKey(const ViewContext *ctx, int key);
 extern const char *CompareViewBindingToken(const ViewContext *ctx,
                                             CompareBindingAction action);
@@ -310,8 +314,7 @@ extern int FileUserMode(ViewContext *ctx, FileEntryList *file_entry_list,
                         int ch, Statistic *s);
 
 /* view.c */
-extern int InternalView(ViewContext *ctx, char *file_path,
-                        const ViewerGeometry *geometry);
+extern int InternalView(ViewContext *ctx, char *file_path);
 extern int View(ViewContext *ctx, DirEntry *dir_entry, char *file_path);
 extern int ViewHex(ViewContext *ctx, char *file_path);
 extern int UI_ViewTaggedFiles(ViewContext *ctx, DirEntry *dir_entry);

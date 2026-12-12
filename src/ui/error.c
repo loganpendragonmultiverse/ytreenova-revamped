@@ -10,6 +10,7 @@
 #include "ytnova_appstate_render.h"
 #include "ytnova_i18n.h"
 #include "ytnova_ui.h"
+#include "ytnova_dialog.h"
 
 #include <stdarg.h>
 #include <ctype.h>
@@ -264,6 +265,7 @@ static void MapModalWindow(ViewContext *ctx, const char *header,
   }
   height = getmaxy(win);
   width = getmaxx(win);
+  UI_Dialog_StageShadow(win);
   WbkgdSet(ctx, win, attr);
   werase(win);
   wattrset(win, attr);

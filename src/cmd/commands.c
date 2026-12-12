@@ -282,6 +282,38 @@ static int IsLegacyStarterCommandRow(const char *action_id, int binding_key,
   return 0;
 }
 
+/* The order of each row matches its modal command strip. An alias never
+ * takes a different action's native key away from the terminal. */
+/* The help generator reads the context and action directly from these rows. */
+#define MODAL_ACTION(context, action, key, token) {#action, token, "", key}
+static const CommandPresentationOverride
+    modal_defaults[MODAL_CONTEXT_COUNT][MODAL_BINDING_LIMIT] = {
+    [MODAL_VOLUME] = {
+      MODAL_ACTION("volume", ACTION_HELP, COMPARE_HELP_F1, "F1"),
+      MODAL_ACTION("volume", ACTION_VOLUME_RELEASE, 'd', "D"),
+      MODAL_ACTION("volume", ACTION_ENTER, CR, "Enter"),
+      MODAL_ACTION("volume", ACTION_CANCEL, ESC, "Esc"),
+    },
+    [MODAL_HISTORY] = {
+      MODAL_ACTION("history", ACTION_HELP, COMPARE_HELP_F1, "F1"),
+      MODAL_ACTION("history", ACTION_HISTORY_DELETE, 'd', "D"),
+      MODAL_ACTION("history", ACTION_HISTORY_PIN, 'p', "P"),
+      MODAL_ACTION("history", ACTION_ENTER, CR, "Enter"),
+      MODAL_ACTION("history", ACTION_CANCEL, ESC, "Esc"),
+    }
+};
+#undef MODAL_ACTION
+
+const CommandPresentationOverride *ModalCommand(
+    const ViewContext *ctx, ModalCommandContext context, size_t index) {
+  if ((unsigned)context >= MODAL_CONTEXT_COUNT || index >= MODAL_BINDING_LIMIT ||
+      !modal_defaults[context][index].binding_key)
+    return NULL;
+  if (ctx && ctx->modal_bindings.entries[context][index].binding_key)
+    return &ctx->modal_bindings.entries[context][index];
+  return &modal_defaults[context][index];
+}
+
 static int CompareBindingKey(int key) {
   return key >= 'A' && key <= 'Z' ? tolower(key) : key;
 }
@@ -292,6 +324,62 @@ static BOOL ValidCompareBindingKey(int key) {
     return TRUE;
   return key >= ' ' && key <= '~' &&
          strchr("hjkl", CompareBindingKey(key)) == NULL;
+}
+
+int ResolveModalKey(const ViewContext *ctx, ModalCommandContext context, int key) {
+  if (!ctx || (unsigned)context >= MODAL_CONTEXT_COUNT)
+    return key;
+  if (key == LF || key == KEY_ENTER)
+    return CR;
+  for (size_t i = 0; i < MODAL_BINDING_LIMIT; i++) {
+    const CommandPresentationOverride *entry = ModalCommand(ctx, context, i);
+    if (entry && CompareBindingKey(entry->binding_key) == CompareBindingKey(key))
+      return modal_defaults[context][i].binding_key;
+  }
+  return key;
+}
+
+static int StoreModalBinding(ModalBindings *bindings, ModalCommandContext context,
+                             const char *action_id, const char *token,
+                             const char *shown, const char *label) {
+  CommandPresentationOverride *entries = bindings->entries[context];
+  const CommandPresentationOverride *defaults = modal_defaults[context];
+  CommandPresentationOverride next = {0};
+  size_t target = MODAL_BINDING_LIMIT;
+  int key;
+
+  if (!token || strcasecmp(shown, token))
+    return -1;
+  if (!strcasecmp(token, "F1"))
+    key = COMPARE_HELP_F1;
+  else if (!strcasecmp(token, "Enter"))
+    key = CR;
+  else if (!strcasecmp(token, "Esc"))
+    key = ESC;
+  else
+    key = BindingTokenToKeyCode(token);
+  key = CompareBindingKey(key);
+  if ((key != CR && key != ESC && !ValidCompareBindingKey(key)) ||
+      (key == ESC && strcasecmp(token, "Esc")) ||
+      (key == CR && strcasecmp(token, "Enter")) ||
+      (context == MODAL_VOLUME && key == 'q'))
+    return -1;
+
+  for (size_t i = 0; i < MODAL_BINDING_LIMIT; i++) {
+    if (!strcmp(defaults[i].action_id, action_id))
+      target = i;
+    else if (key == defaults[i].binding_key || key == entries[i].binding_key)
+      return -1;
+  }
+  if (target == MODAL_BINDING_LIMIT || entries[target].binding_key)
+    return -1;
+  next = defaults[target];
+  if (snprintf(next.shown, sizeof(next.shown), "%s", shown) >= (int)sizeof(next.shown) ||
+      snprintf(next.label, sizeof(next.label), "%s", label) >= (int)sizeof(next.label))
+    return -1;
+  next.binding_key = key;
+  entries[target] = next;
+  return 0;
 }
 
 static int StoreCompareBinding(ViewContext *ctx, const char *action_id,
@@ -386,6 +474,8 @@ static int ApplyContextBinding(ViewContext *ctx, const char *context,
 static int IsSupportedContextName(const char *context_name) {
   return context_name != NULL &&
          (strcmp(context_name, COMPARE_COMMAND_CONTEXT) == 0 ||
+          strcmp(context_name, "history") == 0 ||
+          strcmp(context_name, "volume") == 0 ||
           strcmp(context_name, "dir") == 0 ||
           strcmp(context_name, "archive_dir") == 0 ||
           strcmp(context_name, "file") == 0 ||
@@ -587,10 +677,14 @@ static int ScanPresetSelector(FILE *fp, int allow_selector, char *preset_id,
   return found_selector;
 }
 
-static int ProcessCommandsColumns(ViewContext *ctx, char *context_column,
-                                  char *binding_column, char *shown_column,
-                                  char *label_column, char *action_column,
-                                  char *command_column, int *line_error) {
+static int ProcessCommandsColumns(ViewContext *ctx, ModalBindings *bindings,
+                                  char *context_column, char **row_fields,
+                                  int *line_error) {
+  char *binding_column = row_fields[0];
+  char *shown_column = row_fields[1];
+  char *label_column = row_fields[2];
+  char *action_column = row_fields[3];
+  char *command_column = row_fields[4];
   char contexts_buf[256];
   char bindings_buf[256];
   char *context_token;
@@ -670,6 +764,16 @@ static int ProcessCommandsColumns(ViewContext *ctx, char *context_column,
       int binding_key;
 
       binding_token = TrimInPlace(binding_token);
+      if (!strcmp(context_name, "volume") || !strcmp(context_name, "history")) {
+        ModalCommandContext modal = !strcmp(context_name, "volume")
+                                        ? MODAL_VOLUME : MODAL_HISTORY;
+        if (StoreModalBinding(bindings, modal, action_id, binding_token,
+                              shown_column, label_column)) {
+          *line_error = 1;
+          return -1;
+        }
+        continue;
+      }
       if (!strcmp(context_name, COMPARE_COMMAND_CONTEXT)) {
         binding_key = binding_token && !strcasecmp(binding_token, "F1")
                           ? COMPARE_HELP_F1 : BindingTokenToKeyCode(binding_token);
@@ -712,6 +816,10 @@ static int ProcessCommandsColumns(ViewContext *ctx, char *context_column,
 }
 
 static int ProcessCommandsFile(ViewContext *ctx, FILE *fp) {
+  /* Validate a complete modal map before exposing any of it to the UI. */
+  ModalBindings pending = {0};
+  if (ctx)
+    pending = ctx->modal_bindings;
   char buffer[2048];
   char active_context[32];
 
@@ -767,19 +875,21 @@ static int ProcessCommandsFile(ViewContext *ctx, FILE *fp) {
     }
 
     if (separator_count == 5) {
-      if (ProcessCommandsColumns(ctx, parts[0], parts[1], parts[2], parts[3],
-                                 parts[4], parts[5], &line_error) != 0)
+      if (ProcessCommandsColumns(ctx, &pending, parts[0], parts + 1,
+                                 &line_error) != 0)
         return line_error ? 1 : -1;
       continue;
     }
 
     if (active_context[0] == '\0')
       return 1;
-    if (ProcessCommandsColumns(ctx, active_context, parts[0], parts[1], parts[2],
-                               parts[3], parts[4], &line_error) != 0)
+    if (ProcessCommandsColumns(ctx, &pending, active_context, parts,
+                                 &line_error) != 0)
       return line_error ? 1 : -1;
   }
 
+  if (ctx && !ferror(fp))
+    ctx->modal_bindings = pending;
   return ferror(fp) ? -1 : 0;
 }
 
