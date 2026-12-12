@@ -205,6 +205,7 @@ extern char *GetUserFileAction(const ViewContext *ctx, int chkey,
                                int *pchremap);
 extern char *GetUserDirAction(const ViewContext *ctx, int chkey, int *pchremap);
 extern BOOL IsUserActionDefined(const ViewContext *ctx);
+extern BOOL ProfileCommandKeyInUse(const ViewContext *ctx, int key);
 extern int ValidateProfileFile(ViewContext *ctx, const char *filename);
 extern int ReadProfile(ViewContext *ctx, const char *filename);
 extern int WriteProfileFromRuntimeState(ViewContext *ctx, const char *filename);

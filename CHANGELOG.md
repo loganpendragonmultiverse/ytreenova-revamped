@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.5.0
+
+- Use Y for a one-way sync preview. Enter retains destination-only files. On supported Linux systems, D separately reviews one file for recovery and R restores a file.
+- Require the exact relative file name twice. Recheck file identity and preserve a late replacement instead of overwriting it.
+- Verify source builds, command handling, preview cleanup and recovery after interruption.
+- Use the F7 preview helper on regular archive members through a private temporary file with a 64 MiB limit. Keep the built-in fallback.
+- Press S in F9 to stop the active background preset. Tagged viewers respect internal-viewer and helper-theme settings.
+- Optionally set COMMAND_TERMINATOR=F12 for Execute and Pipe prompts in supported terminals. Enter still works.
+
 ## 4.9.0
 
 - Update the Python test requirements for certifi and pyasn1.

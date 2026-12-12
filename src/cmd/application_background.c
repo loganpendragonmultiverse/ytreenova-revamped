@@ -1,20 +1,19 @@
 #include "ytnova_application_background.h"
 #include "ytnova_i18n.h"
-#include "ytnova_runtime_capture.h"
+#include "ytnova_provider.h"
 #include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
-enum {
-  APPLICATION_ARGV_CAPACITY = 64,
-  APPLICATION_OUTPUT_LIMIT = 64 * 1024,
-  APPLICATION_TIMEOUT_MS = 30000
-};
+enum { APPLICATION_ARGV_CAPACITY = 64 };
 
 static struct {
   pid_t process;
+  int cancel_fd;
   char label[PATH_LENGTH + 1];
   RuntimeCaptureStatus status;
 } background;
@@ -57,30 +56,38 @@ static int ParseApplicationArgv(char *line, char **argv) {
   return count && *argv[0] ? 0 : -1;
 }
 
-static int ApplicationOwnerExited(void *data) {
-  const pid_t *owner = data;
-  return getppid() != *owner;
+typedef struct {
+  pid_t owner;
+  int read_fd;
+} ApplicationControl;
+
+/* Closing the private writer requests cancellation. The supervisor stays
+ * alive until RuntimeCaptureRun has cleaned up and reaped its child. */
+static int ApplicationCancelled(void *data) {
+  const ApplicationControl *control = data;
+  struct pollfd fd = {control->read_fd, POLLIN, 0};
+  int ready = poll(&fd, 1, 0);
+  return getppid() != control->owner || ready > 0 ||
+         (ready < 0 && errno != EINTR);
+}
+
+static void CloseApplicationControl(void) {
+  if (background.cancel_fd >= 0) {
+    close(background.cancel_fd);
+    background.cancel_fd = -1;
+  }
 }
 
 static void CaptureBackgroundApplication(char **argv, const char *directory,
-                                         pid_t owner) {
+                                         ApplicationControl *control) {
   RuntimeCaptureResult result;
-  const RuntimeCaptureRequest request = {
-      .argv = argv,
-      .working_directory = directory,
-      .output_limit = APPLICATION_OUTPUT_LIMIT,
-      .timeout_ms = APPLICATION_TIMEOUT_MS,
-      .cancelled = ApplicationOwnerExited,
-      .cancel_data = &owner};
-
   if (setsid() == -1)
     _exit(RUNTIME_CAPTURE_ERROR);
 
   (void)close(STDIN_FILENO);
   (void)close(STDOUT_FILENO);
   (void)close(STDERR_FILENO);
-  result = RuntimeCaptureRun(&request);
-  free(result.output);
+  result = ProviderRun(PROVIDER_APP, argv, directory, ApplicationCancelled, control);
   _exit(result.status);
 }
 
@@ -93,6 +100,7 @@ void ApplicationBackgroundPoll(void) {
   result = waitpid(background.process, &status, WNOHANG);
   if (result == 0 || (result < 0 && errno == EINTR))
     return;
+  CloseApplicationControl();
   background.process = 0;
   background.status = result > 0 && WIFEXITED(status)
                           ? (RuntimeCaptureStatus)WEXITSTATUS(status)
@@ -102,7 +110,8 @@ void ApplicationBackgroundPoll(void) {
 int ApplicationBackgroundStart(char *command_line, const char *directory,
                                const char *label) {
   char *argv[APPLICATION_ARGV_CAPACITY];
-  pid_t owner = getpid();
+  ApplicationControl control = {getpid(), -1};
+  int channel[2];
   pid_t process;
 
   ApplicationBackgroundPoll();
@@ -115,14 +124,36 @@ int ApplicationBackgroundStart(char *command_line, const char *directory,
     return -1;
   }
 
-  process = fork();
-  if (process < 0)
+  if (pipe(channel) < 0)
     return -1;
-  if (process == 0)
-    CaptureBackgroundApplication(argv, directory, owner);
+  if (fcntl(channel[1], F_SETFD, FD_CLOEXEC) < 0)
+    process = -1;
+  else
+    process = fork();
+  if (process < 0) {
+    int saved = errno;
+    close(channel[0]);
+    close(channel[1]);
+    errno = saved;
+    return -1;
+  }
+  if (process == 0) {
+    close(channel[1]);
+    control.read_fd = channel[0];
+    CaptureBackgroundApplication(argv, directory, &control);
+    _exit(RUNTIME_CAPTURE_ERROR);
+  }
+  close(channel[0]);
+  background.cancel_fd = channel[1];
   background.process = process;
   (void)snprintf(background.label, sizeof(background.label), "%s", label);
   return 0;
+}
+
+void ApplicationBackgroundStop(void) {
+  ApplicationBackgroundPoll();
+  if (background.process > 0)
+    CloseApplicationControl();
 }
 
 BOOL ApplicationBackgroundActive(void) {
@@ -135,19 +166,6 @@ const char *ApplicationBackgroundLabel(void) {
 
 const char *ApplicationBackgroundStatus(void) {
   if (ApplicationBackgroundActive())
-    return _("Running");
-  switch (background.status) {
-  case RUNTIME_CAPTURE_OK:
-    return _("Completed");
-  case RUNTIME_CAPTURE_EXIT_ERROR:
-    return _("Command exited with an error");
-  case RUNTIME_CAPTURE_TIMEOUT:
-    return _("Time limit reached");
-  case RUNTIME_CAPTURE_OUTPUT_LIMIT:
-    return _("Output limit reached");
-  case RUNTIME_CAPTURE_SIGNALLED:
-    return _("Stopped by a signal");
-  default:
-    return _("Could not run command");
-  }
+    return background.cancel_fd < 0 ? _("Stopping") : _("Running");
+  return ProviderStatus(background.status);
 }
