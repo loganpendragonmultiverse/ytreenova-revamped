@@ -199,7 +199,7 @@ char *GetHistory(ViewContext *ctx, int type) {
   do {
     RefreshWindow(ctx->ctx_history_window);
     doupdate();
-    ch = Getch(ctx);
+    ch = ResolveModalKey(ctx, MODAL_HISTORY, Getch(ctx));
 
     if (ch != -1 && ch != KEY_RIGHT && ch != KEY_LEFT) {
       if (start_x) {

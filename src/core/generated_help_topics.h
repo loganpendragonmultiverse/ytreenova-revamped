@@ -290,7 +290,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "history-dialog",
         "History Help",
         "dialog.history",
-        "Use `Up` and `Down` to select an earlier prompt value.\nUse `Left` and `Right` to scroll a long value horizontally.\n`P` pins or unpins the selected value.\n`D` deletes it.\n`Enter` puts it back into the prompt.\n`Esc` closes history without choosing a value.",
+        "`{key:history:ACTION_HELP}` opens this help.\nUse `Up` and `Down` to select an earlier prompt value.\nUse `Left` and `Right` to scroll a long value horizontally.\n`{key:history:ACTION_HISTORY_PIN}` pins or unpins the selected value.\n`{key:history:ACTION_HISTORY_DELETE}` deletes it.\n`{key:history:ACTION_ENTER}` puts it back into the prompt.\n`{key:history:ACTION_CANCEL}` closes history without choosing a value.",
     },
     {
         "log-path",
@@ -302,7 +302,7 @@ static const GeneratedHelpTopic generated_help_topics_en[] = {
         "volume-menu",
         "Volume Help",
         "dialog.volume-menu",
-        "Use `Up` and `Down` to select a logged volume.\n`Enter` switches to it and restores its in-memory state.\nChoosing the active volume keeps its current state.\n\n`L` on the current logged path rescans it while keeping each bound pane's selection, viewport, focus, filespec and tags. If an entry has disappeared, ytnova chooses a visible fallback. `Esc` in `Log Path:` restores the original pane state without rescanning.\n`D` releases the selected volume; the last remaining volume cannot be released.\n`Esc` closes the menu without switching.",
+        "`{key:volume:ACTION_HELP}` opens this help.\nUse `Up` and `Down` to select a logged volume.\n`{key:volume:ACTION_ENTER}` switches to it and restores its in-memory state.\nChoosing the active volume keeps its current state.\n\n`L` on the current logged path rescans it while keeping each bound pane's selection, viewport, focus, filespec and tags. If an entry has disappeared, ytnova chooses a visible fallback. `Esc` in `Log Path:` restores the original pane state without rescanning.\n`{key:volume:ACTION_VOLUME_RELEASE}` releases the selected volume; the last remaining volume cannot be released.\n`{key:volume:ACTION_CANCEL}` closes the menu without switching.",
     },
     {
         "applications-menu",
@@ -583,7 +583,7 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "history-dialog",
         "Verlauf",
         "dialog.history",
-        "Mit `Up` und `Down` wählst du einen früheren Prompt-Wert.\nMit `Left` und `Right` scrollst du einen langen Wert waagerecht.\n`P` heftet den gewählten Wert an oder löst ihn.\n`D` löscht ihn.\n`Enter` setzt ihn wieder in den Prompt ein.\n`Esc` schließt den Verlauf ohne Auswahl.",
+        "`{key:history:ACTION_HELP}` öffnet diese Hilfe.\nMit `Up` und `Down` wählst du einen früheren Prompt-Wert.\nMit `Left` und `Right` scrollst du einen langen Wert waagerecht.\n`{key:history:ACTION_HISTORY_PIN}` heftet den gewählten Wert an oder löst ihn.\n`{key:history:ACTION_HISTORY_DELETE}` löscht ihn.\n`{key:history:ACTION_ENTER}` setzt ihn wieder in den Prompt ein.\n`{key:history:ACTION_CANCEL}` schließt den Verlauf ohne Auswahl.",
     },
     {
         "log-path",
@@ -595,7 +595,7 @@ static const GeneratedHelpTopic generated_help_topics_de[] = {
         "volume-menu",
         "Volumen",
         "dialog.volume-menu",
-        "Mit `Up` und `Down` wählst du ein eingelesenes Volumen.\n`Enter` wechselt dorthin und stellt seinen Zustand im Speicher wieder her.\nDie Wahl des aktiven Volumens behält dessen aktuellen Zustand.\n\n`L` auf dem aktuellen eingelesenen Pfad liest ihn neu ein und behält Auswahl, Bildlauf, Fokus, Dateimuster und Markierungen jedes gebundenen Panels. Für verschwundene Einträge wird ein sichtbarer Ersatz gewählt. `Esc` in `Log Path:` stellt den ursprünglichen Panelzustand ohne neues Einlesen wieder her.\n`D` gibt das gewählte Volumen frei; das letzte verbleibende Volumen kann nicht freigegeben werden.\n`Esc` schließt das Menü ohne Wechsel.",
+        "`{key:volume:ACTION_HELP}` öffnet diese Hilfe.\nMit `Up` und `Down` wählst du ein eingelesenes Volumen.\n`{key:volume:ACTION_ENTER}` wechselt dorthin und stellt seinen Zustand im Speicher wieder her.\nDie Wahl des aktiven Volumens behält dessen aktuellen Zustand.\n\n`L` auf dem aktuellen eingelesenen Pfad liest ihn neu ein und behält Auswahl, Bildlauf, Fokus, Dateimuster und Markierungen jedes gebundenen Panels. Für verschwundene Einträge wird ein sichtbarer Ersatz gewählt. `Esc` in `Log Path:` stellt den ursprünglichen Panelzustand ohne neues Einlesen wieder her.\n`{key:volume:ACTION_VOLUME_RELEASE}` gibt das gewählte Volumen frei; das letzte verbleibende Volumen kann nicht freigegeben werden.\n`{key:volume:ACTION_CANCEL}` schließt das Menü ohne Wechsel.",
     },
     {
         "applications-menu",

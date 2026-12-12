@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.8.0
+
+- Customize volume and history actions in [VOLUME] and [HISTORY]. The footer and English and German F1 help show the configured keys.
+- Keep the selected volume across resize and watcher updates, and fit dialog shadows to the available space.
+- Fit Unicode paths and status text to the active viewer, including narrow terminals and independent split views.
+
 ## 4.5.0
 
 - Keep the tree highlight, selected directory and file summary together when returning from Showall in a split view. Keep the other panel’s filter and directory projection independent.

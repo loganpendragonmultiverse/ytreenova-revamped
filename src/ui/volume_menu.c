@@ -12,7 +12,7 @@
 #include "ytnova_fs.h"
 #include "ytnova_ui.h"
 
-static const UICommandStripCommand volume_command_strip[] = {
+static const UICommandStripCommand volume_defaults[] = {
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("volume-menu.commands", "help"), "F1",
      NULL, "volume-menu.commands"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("volume-menu.commands", "release"), "D",
@@ -157,14 +157,14 @@ static void EnsurePanelsReferenceActiveVolume(ViewContext *ctx) {
   SyncActivePanelWindows(ctx);
 }
 
-static int VolumeMenuPromptWidth(void) {
+static int VolumeMenuPromptWidth(const UICommandStripCommand *volume_command_strip) {
   return UI_CommandStripVisualLength(volume_command_strip,
-                                     sizeof(volume_command_strip) /
-                                         sizeof(volume_command_strip[0]));
+                                     sizeof(volume_defaults) / sizeof(volume_defaults[0]));
 }
 
 static int BuildVolumeMenuSnapshot(ViewContext *ctx,
-                                   VolumeMenuSnapshot *snapshot) {
+                                   VolumeMenuSnapshot *snapshot,
+                                   const struct Volume *selection) {
   struct Volume *s;
   struct Volume *tmp;
   struct Volume **vol_array;
@@ -196,7 +196,7 @@ static int BuildVolumeMenuSnapshot(ViewContext *ctx,
     len = StrVisualLength(s->vol_stats.log_path);
     if (len > max_path_len)
       max_path_len = len;
-    if (s == ctx->active->vol)
+    if (s == (selection ? selection : ctx->active->vol))
       selected_index = i;
     i++;
   }
@@ -233,7 +233,7 @@ static void ComputeVolumeMenuLayout(const ViewContext *ctx, const char *title,
 
   win_height = MINIMUM(ctx->layout.bottom_border_y,
                        snapshot->num_volumes + VOLUME_MENU_NON_ITEM_ROWS);
-  win_height = MAXIMUM(win_height, 10);
+  win_height = MINIMUM(LINES, MAXIMUM(win_height, 10));
 
   win_x = ((COLS - ctx->layout.stats_width) - win_width) / 2;
   if (win_x < 1)
@@ -281,6 +281,7 @@ int SelectLoadedVolume(ViewContext *ctx, int *return_key) {
   const char title[] = "Select Volume";
   BOOL changes_made = FALSE;
   BOOL restart_menu = FALSE;
+  const struct Volume *resize_selection = NULL;
 
   if (ctx == NULL)
     return -1;
@@ -292,6 +293,9 @@ int SelectLoadedVolume(ViewContext *ctx, int *return_key) {
   if (!AppStateValidatedEvent("event.volume-lifecycle"))
     return -1;
 
+  UICommandStripCommand volume_command_strip[sizeof(volume_defaults) / sizeof(volume_defaults[0])];
+  UI_ModalCommands(ctx, MODAL_VOLUME, volume_defaults, volume_command_strip,
+                   sizeof(volume_defaults) / sizeof(volume_defaults[0]));
   ClearHelp(ctx);
   memset(&snapshot, 0, sizeof(snapshot));
   memset(&layout, 0, sizeof(layout));
@@ -301,10 +305,11 @@ int SelectLoadedVolume(ViewContext *ctx, int *return_key) {
 
     restart_menu = FALSE;
     menu_active = TRUE;
-    prompt_width = VolumeMenuPromptWidth();
+    prompt_width = VolumeMenuPromptWidth(volume_command_strip);
 
-    if (BuildVolumeMenuSnapshot(ctx, &snapshot) != 0)
+    if (BuildVolumeMenuSnapshot(ctx, &snapshot, resize_selection) != 0)
       return -1;
+    resize_selection = NULL;
 
     if (snapshot.num_volumes == 0) {
       UI_Message(ctx, "No volumes currently loaded.");
@@ -365,19 +370,23 @@ int SelectLoadedVolume(ViewContext *ctx, int *return_key) {
           path_to_display = "<No Path>";
 
         max_w = layout.win_width - VOLUME_MENU_ITEM_PATH_PADDING;
-        CutPathname(display_buf, path_to_display, max_w);
+        path_to_display = UI_PathTail(display_buf, sizeof(display_buf),
+                                      path_to_display, max_w);
         (void)snprintf(item_buf, sizeof(item_buf), "[%c] %s",
                        (actual_idx == snapshot.selected_index ? '*' : ' '),
-                       display_buf);
+                       path_to_display);
         PaintVolumeRow(ctx, win, y_pos, layout.win_width, item_buf,
                        actual_idx == snapshot.selected_index,
                        snapshot.vol_array[actual_idx] == ctx->active->vol);
       }
       wrefresh(win);
 
-      ch = WGetch(ctx, win);
+      ch = ResolveModalKey(ctx, MODAL_VOLUME, WGetch(ctx, win));
 
       if (ctx->resize_request) {
+        resize_selection = snapshot.vol_array[snapshot.selected_index];
+        UI_Dialog_CloseNoRefresh(win);
+        win = NULL;
         (void)AppStateClearResizeRequest(ctx);
         ReCreateWindows(ctx);
         DisplayMenu(ctx);

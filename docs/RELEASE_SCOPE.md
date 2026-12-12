@@ -12,6 +12,7 @@
 | 4.0.0 | Add bounded F7 renderers, tracked F9 presets, built-in comparison aliases and optional editor and pager theming. |
 | 4.3.0 | Combined reliability and file operations release with link creation, Output Catalog, alternate extraction names, adjustable columns, preview and split restoration, comparison tag retention and shell completion fixes. [Verification and report results](RELEASE_VERIFICATION_4_3.md). |
 | 4.5.0 | Keep the tree highlight, selected directory and file summary together when returning from Showall in a split view. Keep the other panel’s filter and directory projection independent. |
+| 4.8.0 | Customize volume and history actions in [VOLUME] and [HISTORY]. The footer and English and German F1 help show the configured keys. |
 
 | Original handoff | Included code | Remaining work |
 | --- | --- | --- |
@@ -128,35 +129,15 @@ after partial failure and native verification depends on available platforms.
 | 14–15 | Recursive source discovery and the module layout exist. Preserve deterministic builds and module boundaries in R45-04. |
 | 25–26, 30–32, 36 | Resolve command termination, viewer layout, copy and sync, shared providers, and remaining modal bindings in their corresponding packages. |
 
-### AI handoff
+### Delivery status
 
-1. Confirm GitHub's latest release, the tag commit, the live Forge version and
-   [PR #7 checks](https://github.com/loganpendragonmultiverse/ytreenova-revamped/pull/7/checks).
-   Base each wave on the last verified release tag.
-2. Read [development](../DEVELOPMENT.md), [testing](../TESTING.md),
-   [architecture](ARCHITECTURE.md) and [specification](SPECIFICATION.md).
-   Begin with R41-01. Compare each package's completion check against current
-   code and tests before implementing it.
-3. For a failure, capture a reproducer, fix the cause, and run adjacent checks.
-   For a feature, exercise the new behavior and the existing default through the
-   normal entry point. Keep path, state and compatibility rules in AppState and
-   reuse existing POSIX and libarchive paths.
-4. Record the result using the checkpoint below. Use `open`, `in progress`,
-   `verified` or `deferred`. Include the exact commit, test evidence, remaining
-   limits, and any reason for deferral.
-5. For each authorized release, update the version and changelog, regenerate
-   affected help, verify the published source archive and checksum, and verify
-   the live Forge listing. Base the next wave on the published tag.
+The tables above retain the original acceptance criteria. The shipped-wave table and [changelog](../CHANGELOG.md) record delivered work. Each public version passes a protected pull request, source build and install, checksum check and Forge readback.
 
-```yaml
-baseline: v4.0.0
-next_release: 4.3.0
-work_package: R41-01 through R43-05
-status: in progress
-commit: null
-verification: []
-remaining: []
-```
+- 4.5.0 covers Rob Kam's six reports and cross-volume split reentry. See [Linux evidence](RELEASE_VERIFICATION_4_3.md).
+- 4.8.0 covers viewer geometry, modal commands, redraw and input priority.
+- 4.9.0 covers multi-root batches and transfer parity.
+- 5.0.0 covers providers, helper behavior and terminal input.
+- 5.5.0 covers opt-in recoverable removal, defensive checks and release reconciliation.
 
 ## Platform and release gates
 

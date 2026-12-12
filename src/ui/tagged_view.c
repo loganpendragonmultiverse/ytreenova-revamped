@@ -154,60 +154,6 @@ int recursive_rmdir(const char *path) {
   return rmdir(path);
 }
 
-static void SetupTaggedViewWindow(ViewContext *ctx) {
-  int start_y;
-  int start_x;
-  int available_height;
-  int width;
-
-  start_y = ctx->layout.dir_win_y;
-  start_x = ctx->layout.dir_win_x;
-  available_height = ctx->layout.message_y - start_y;
-  width = ctx->layout.main_win_width;
-
-  if (available_height < 3)
-    available_height = 3;
-  if (width < 20)
-    width = 20;
-
-  ctx->viewer.wlines = available_height - 2;
-  ctx->viewer.wcols = width - 2;
-
-  if (ctx->viewer.border) {
-    delwin(ctx->viewer.border);
-    ctx->viewer.border = NULL;
-  }
-  if (ctx->viewer.view) {
-    delwin(ctx->viewer.view);
-    ctx->viewer.view = NULL;
-  }
-
-  ctx->viewer.border = newwin(available_height, width, start_y, start_x);
-  ctx->viewer.view =
-      newwin(ctx->viewer.wlines, ctx->viewer.wcols, start_y + 1, start_x + 1);
-
-  keypad(ctx->viewer.view, TRUE);
-  scrollok(ctx->viewer.view, FALSE);
-  clearok(ctx->viewer.view, TRUE);
-  leaveok(ctx->viewer.view, FALSE);
-
-#ifdef COLOR_SUPPORT
-  WbkgdSet(ctx, ctx->viewer.view, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
-  WbkgdSet(ctx, ctx->viewer.border, COLOR_PAIR(UI_ROLE_DYNAMIC_TEXT));
-#endif
-}
-
-static void DestroyTaggedViewWindow(ViewContext *ctx) {
-  if (ctx->viewer.view) {
-    delwin(ctx->viewer.view);
-    ctx->viewer.view = NULL;
-  }
-  if (ctx->viewer.border) {
-    delwin(ctx->viewer.border);
-    ctx->viewer.border = NULL;
-  }
-}
-
 static long TaggedViewPageStep(ViewContext *ctx) {
   long step = (long)ctx->viewer.wlines - 1;
   if (step < 1)
@@ -215,7 +161,8 @@ static long TaggedViewPageStep(ViewContext *ctx) {
   return step;
 }
 
-static void DrawTextViewHeader(ViewContext *ctx, const char *display_path,
+static void DrawTextViewHeader(ViewContext *ctx, const ViewerGeometry *geom,
+                               const char *display_path,
                                int current_idx, int total_count, BOOL tagged,
                                long first_hit) {
   int i;
@@ -223,7 +170,7 @@ static void DrawTextViewHeader(ViewContext *ctx, const char *display_path,
   char header_buf[PATH_LENGTH + 64];
   char clipped_header[PATH_LENGTH + 64];
 
-  for (i = ctx->layout.header_y; i <= ctx->layout.status_y; i++) {
+  for (i = geom->header_y; i <= geom->status_y; i++) {
     wmove(stdscr, i, 0);
     wclrtoeol(stdscr);
   }
@@ -236,28 +183,28 @@ static void DrawTextViewHeader(ViewContext *ctx, const char *display_path,
   }
   available = (COLS > 7) ? (COLS - 7) : 1;
 
-  Print(stdscr, ctx->layout.header_y, 0, "File: ", UI_ROLE_STATIC_TEXT);
-  Print(stdscr, ctx->layout.header_y, 6,
-        CutPathname(clipped_header, header_buf, available), UI_ROLE_DYNAMIC_TEXT);
+  Print(stdscr, geom->header_y, 0, "File: ", UI_ROLE_STATIC_TEXT);
+  Print(stdscr, geom->header_y, 6,
+        UI_PathTail(clipped_header, sizeof(clipped_header), header_buf, available), UI_ROLE_DYNAMIC_TEXT);
 
   UI_RenderAdaptiveCommandStrip(
-      stdscr, ctx->layout.message_y, 0, tagged_view_message_commands,
+      stdscr, geom->message_y, 0, tagged_view_message_commands,
       sizeof(tagged_view_message_commands) /
           sizeof(tagged_view_message_commands[0]),
       UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
   if (tagged) {
     int width = UI_RenderAdaptiveCommandStrip(
-        stdscr, ctx->layout.prompt_y, 0, tagged_view_prompt_commands,
+        stdscr, geom->prompt_y, 0, tagged_view_prompt_commands,
         sizeof(tagged_view_prompt_commands) /
             sizeof(tagged_view_prompt_commands[0]),
         UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
     if (first_hit >= 0)
       UI_RenderAdaptiveCommandStrip(
-          stdscr, ctx->layout.prompt_y, width + 2, tagged_view_hit_commands,
+          stdscr, geom->prompt_y, width + 2, tagged_view_hit_commands,
           sizeof(tagged_view_hit_commands) / sizeof(tagged_view_hit_commands[0]),
           UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
   }
-  Print(stdscr, ctx->layout.status_y, 0,
+  Print(stdscr, geom->status_y, 0,
         tagged ? "View tagged files" : "View file",
         UI_ROLE_STATIC_TEXT);
 
@@ -278,6 +225,7 @@ static int RunTextViewLoop(ViewContext *ctx, char *const *view_paths,
   int current_idx = 0;
   int ch;
   BOOL quit = FALSE;
+  BOOL resized = FALSE;
   long line_offset = 0;
   long current_hit_line = -1;
   int search_idx = -1;
@@ -286,7 +234,9 @@ static int RunTextViewLoop(ViewContext *ctx, char *const *view_paths,
   if (!ctx || !view_paths || !display_paths || path_count <= 0)
     return -1;
 
-  SetupTaggedViewWindow(ctx);
+  ViewerGeometry geom;
+  if (!UI_OpenViewerFrame(ctx, &geom))
+    return -1;
 
   while (!quit) {
     long page_step;
@@ -296,7 +246,7 @@ static int RunTextViewLoop(ViewContext *ctx, char *const *view_paths,
                                     ctx->global_search_term, -1, 1);
       search_idx = current_idx;
     }
-    DrawTextViewHeader(ctx, display_paths[current_idx], current_idx,
+    DrawTextViewHeader(ctx, &geom, display_paths[current_idx], current_idx,
                        path_count, tagged, first_hit);
     RenderFilePreview(ctx, ctx->viewer.view, view_paths[current_idx],
                       &line_offset, 0);
@@ -308,8 +258,10 @@ static int RunTextViewLoop(ViewContext *ctx, char *const *view_paths,
     ch = NormalizeViKey(ctx, ch);
 
     if (ctx->resize_request) {
+      resized = TRUE;
       (void)AppStateClearResizeRequest(ctx);
-      SetupTaggedViewWindow(ctx);
+      if (!UI_OpenViewerFrame(ctx, &geom))
+        quit = TRUE;
       continue;
     }
 
@@ -405,7 +357,8 @@ static int RunTextViewLoop(ViewContext *ctx, char *const *view_paths,
     case KEY_F(1):
       (void)UI_ShowGeneratedContextHelp(ctx, tagged ? "viewer.tagged" : "viewer.single",
                                         NULL, 0);
-      SetupTaggedViewWindow(ctx);
+      if (!UI_OpenViewerFrame(ctx, &geom))
+        quit = TRUE;
       break;
 #endif
     case 'L' & 0x1f:
@@ -416,7 +369,9 @@ static int RunTextViewLoop(ViewContext *ctx, char *const *view_paths,
     }
   }
 
-  DestroyTaggedViewWindow(ctx);
+  UI_CloseViewerFrame(ctx);
+  if (resized)
+    (void)AppStateMarkResizeRequest(ctx);
   touchwin(stdscr);
   wnoutrefresh(stdscr);
   doupdate();
