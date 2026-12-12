@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.5.0
+
+- Keep the tree highlight, selected directory and file summary together when returning from Showall in a split view. Keep the other panel’s filter and directory projection independent.
+- Avoid redundant recursive scans after creating a directory or running a simple df query. File-changing commands, redirected output and unrelated watcher events still refresh the view.
+- Check split preview reentry across logged volumes and propagate sanitizer test failures through the CI logging pipeline.
+
 ## 4.3.0
 
 - Press F3 in Output to select Catalog. Export the selected file name, matching tagged paths, or the logged directory hierarchy to a file or printer command.

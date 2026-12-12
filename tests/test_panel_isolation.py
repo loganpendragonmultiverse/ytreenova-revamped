@@ -3749,46 +3749,32 @@ def test_bug_same_volume_home_mkdir_listjump_sequence_keeps_inactive_source(
     assert tui.wait_for_content("src", timeout=2.0), _screen_text(tui)
 
     try:
-        tui.send_keystroke("l", wait=0.2)
-        if tui.wait_for_content("LOG", timeout=0.8) or tui.wait_for_content(
-            "PATH", timeout=0.8
-        ):
-            tui.send_keystroke(str(home) + Keys.ENTER, wait=0.7)
-        else:
-            tui.send_keystroke(Keys.ESC, wait=0.2)
-
-        tui.send_keystroke(Keys.DOWN, wait=0.2)
-        tui.send_keystroke(Keys.DOWN, wait=0.2)
-        tui.send_keystroke(Keys.RIGHT, wait=0.25)
-        tui.send_keystroke("/", wait=0.2)
-        tui.send_keystroke("s", wait=0.2)
-        tui.send_keystroke(Keys.ENTER, wait=0.35)
-        tui.send_keystroke(Keys.RIGHT, wait=0.25)
-        tui.send_keystroke(Keys.DOWN, wait=0.2)
-        tui.send_keystroke(Keys.ENTER, wait=0.45)
-
-        if "src_file_0.c" not in _screen_text(tui):
-            if "hex invert j compare" in _footer_text(tui):
-                assert tui.send_and_wait_for_condition(
-                    Keys.ESC,
-                    lambda lines: lines
-                    if any("CURRENT DIR" in line for line in lines)
-                    else False,
-                    timeout=2.0,
-                ), _screen_text(tui)
-
-            _select_tree_stats_marker(tui, "cmd")
-            assert tui.send_and_wait_for_condition(
-                Keys.ENTER,
-                lambda lines: lines if any("src_file_0.c" in line for line in lines) else False,
-                timeout=2.0,
-            ), _screen_text(tui)
-
-        pre_screen = _screen_text(tui)
-        assert "src_file_0.c" in pre_screen, (
-            "List-jump variant did not reach src/cmd file mode before split flow.\n"
-            f"{pre_screen}"
-        )
+        tui.send_keystroke(Keys.LOG)
+        assert tui.wait_for_text("Log Path:")
+        tui.send_keystroke(Keys.CTRL_U + str(home) + Keys.ENTER)
+        assert tui.wait_for_condition(
+            lambda lines: any(line.startswith("Path:") and str(home) in line
+                              and str(repo) not in line for line in lines)
+        ), _screen_text(tui)
+        _select_tree_stats_marker(tui, repo.name, keys=(Keys.DOWN,))
+        tui.send_keystroke(Keys.RIGHT)
+        assert tui.wait_for_text("src")
+        tui.send_keystroke("/s")
+        assert tui.wait_for_condition(lambda lines: _stats_current_dir_contains(lines, "src"))
+        tui.send_keystroke(Keys.ENTER)
+        tui.send_keystroke(Keys.RIGHT)
+        assert tui.wait_for_text("cmd")
+        # Right can already select the first child of a logged directory.
+        if not _stats_current_dir_contains(tui.get_screen_dump(), "cmd"):
+            tui.send_keystroke(Keys.DOWN)
+        assert tui.wait_for_condition(lambda lines: _stats_current_dir_contains(lines, "cmd"))
+        tui.send_keystroke(Keys.ENTER)
+        marker = "src_file_0.c"
+        if "dir view" in _footer_text(tui):
+            assert tui.wait_for_text(marker)
+            tui.send_keystroke(Keys.ENTER)
+        assert tui.wait_for_text("file view"), _screen_text(tui)
+        assert tui.wait_for_text(marker)
 
         tui.send_keystroke("t", wait=0.2)
         tui.send_keystroke("t", wait=0.2)
