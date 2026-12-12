@@ -111,7 +111,11 @@ def test_manpage_documents_user_visible_theme_contract():
         source = _read_source(path)
         _assert_doc("compiled-in defaults" in source)
         _assert_doc("first matching extension or special selector wins" in source)
-        _assert_doc("F12" not in source)
+        mentions = [line for line in source.splitlines() if "F12" in line]
+        _assert_doc(len(mentions) == 1)
+        _assert_doc("COMMAND_TERMINATOR=F12" in mentions[0])
+        _assert_doc("bracketed paste" in mentions[0] and "default is off" in mentions[0])
+        _assert_doc("theme" not in mentions[0].lower())
 
 
 def test_architecture_documents_theme_boundaries():

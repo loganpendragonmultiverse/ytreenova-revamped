@@ -99,7 +99,11 @@ def test_init_with_explicit_profile_path_preserves_target(ytnova_binary, tmp_pat
     profile_text = profile.read_text(encoding="utf-8")
     assert "THEME=quiet-blue" in profile_text
     assert "# THEME=bash-black" in profile_text
-    assert "F12" not in profile_text
+    assert "COMMAND_TERMINATOR=off" in profile_text
+    for line in profile_text.splitlines():
+        if "F12" in line:
+            assert line.startswith("#") and "COMMAND_TERMINATOR=F12" in line
+        assert not line.lstrip().startswith("COMMAND_TERMINATOR=")
     commands_text = commands.read_text(encoding="utf-8")
     assert "[DIR]" in commands_text
     assert "[ARCHIVE_DIR]" in commands_text

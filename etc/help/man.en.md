@@ -319,7 +319,7 @@ It owns directory navigation, tree expansion, and directory-scoped commands.
 * **Working-set control**: `Tag`, `Untag`, and `I` / `Invert Tags` define the set that later bulk commands consume. `I` flips tags only on filter-matching visible files in the selected directory.
 * **Transfer and export**: `Copy`, `MoveDir`, `Output`, `Pipe`, and `Archive` act on the selected branch or on the tagged set, depending on the command. For a single directory, `Archive` suggests an editable `directory.tar` filename.
 * **Batch (directory batches)**. Press B in a filesystem tree. Add roots with A or browse with F2 in the prompt. Review with P and N, remove with R, then copy with C or create an archive with Z. Esc cancels. Relative paths start at the logged root. Overlaps are traversed once. Hidden files are included. Unlogged branches are skipped unless selected explicitly. Completed copies remain after a failure.
-* **Sync and Pathcopy**. `Y` previews a one-way directory update to an existing local destination using optional rsync. Review the plan and press Enter to apply or Esc to cancel. The directories must be distinct and neither can contain the other. Press Up in the destination prompt to recall a recent path and P in the history list to pin it. Destination-only files stay in place. `Ctrl+Y` copies the directory with its path relative to the logged root.
+* **Sync and Pathcopy**. `Y` previews a one-way directory update to an existing local destination using optional rsync. Review the plan and press Enter to apply or Esc to cancel. The directories must be distinct and neither can contain the other. Press Up in the destination prompt to recall a recent path and P in the history list to pin it. Enter keeps destination-only files. On Linux, D reviews one regular file for a move into a private recovery folder next to the destination. R restores one file. Type the exact relative path twice. Neither action overwrites a file. `Ctrl+Y` copies the directory with its path relative to the logged root.
 * **Cross-surface actions**: `Compare` hands off to the compare flow, `Execute` runs a shell command with the current path, `Volume` switches logged volumes, `Dotfiles` toggles hidden entries, and `Quit` leaves ytnova.
 
 ## topic:file
@@ -771,7 +771,9 @@ The preview owns scrolling while the underlying selection still owns the file ta
 * **Tagged and bulk behavior**: `Ctrl+C` copies the tagged set, and `Ctrl+S` still runs Search Tagged without leaving preview.
 * **Applications handoff**: `F9` opens the Applications menu from preview without closing preview first.
 
-Set `PREVIEW_HELPER` to the absolute path of a trusted executable to render regular filesystem files as plain text. It receives the selected path as one argument. YtreeNova limits the run to 650 ms and 64 KiB and uses the built-in preview when rendering fails. Each panel caches independently. F5 refreshes the cache.
+Set `PREVIEW_HELPER` to the absolute path of a trusted executable to render regular filesystem files as plain text. It receives the selected path as one argument. YtreeNova limits the run to 650 ms and 64 KiB and uses the built-in preview when rendering fails. Each panel caches independently. F5 refreshes the cache. For regular archive members the helper receives a private temporary file of at most 64 MiB.
+
+Set `COMMAND_TERMINATOR=F12` only on terminals with bracketed paste to accept Execute or Pipe commands with F12. The default is off. Enter still submits and Esc cancels. An existing F12 binding takes precedence. An unframed paste can send a raw key sequence indistinguishable from a keypress.
 
 ## topic:f8
 
@@ -906,7 +908,7 @@ Use `{}` for the file or folder currently selected in ytnova and `{input}` for t
 * **Starter presets**: The bundled catalog starts with `xdg-open` launchers and includes commented examples for tools such as `mpv` or local helper scripts.
 * **Cancel menu**: `Esc` closes the chooser without selecting a preset.
 
-Press B to run the preset as a tracked background command with literal arguments. Only one tracked run is active at a time. Reopen F9 to see its result. The run is capped at 30 seconds and 64 KiB of output. Enter uses the configured launcher.
+Press B to run the preset as a tracked background command with literal arguments. Only one tracked run is active at a time. Reopen F9 to see its result. The run is capped at 30 seconds and 64 KiB of output. Enter uses the configured launcher. Press S in F9 to stop the active background command.
 
 ## topic:f2-picker
 

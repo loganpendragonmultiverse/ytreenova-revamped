@@ -84,9 +84,13 @@ static RuntimeCaptureResult RunDirectorySync(ViewContext *ctx,
 }
 
 static int SyncPreviewKey(ViewContext *ctx, int key, void *data) {
-  BOOL *approved = data;
+  int *approved = data;
   (void)ctx;
 
+  if (key == 'D' || key == 'R') {
+    *approved = key;
+    return 1;
+  }
   if (key == CR || key == LF || key == 'y' || key == 'Y') {
     *approved = TRUE;
     return 1;
@@ -107,15 +111,17 @@ static void HideSyncPlanChecksum(char *line) {
   }
 }
 
-static BOOL ShowSyncPlan(ViewContext *ctx, const SyncDirectory *source,
+static int ShowSyncPlan(ViewContext *ctx, const SyncDirectory *source,
                          const SyncDirectory *destination, const char *plan) {
   static const UICommandStripCommand commands[] = {
       {UI_COMMAND_LAYOUT_KEY_PREFIX, N_("apply sync"), "Enter", NULL, NULL},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, N_("review removal"), "D", NULL, NULL},
+      {UI_COMMAND_LAYOUT_KEY_PREFIX, N_("restore file"), "R", NULL, NULL},
       {UI_COMMAND_LAYOUT_KEY_PREFIX, N_("cancel"), "Esc", NULL, NULL}};
   UIHelpPopupRow rows[SYNC_PREVIEW_MAX_ROWS] = {
       {.kind = UI_HELP_POPUP_TEXT, .text = source->path},
       {.kind = UI_HELP_POPUP_TEXT, .text = destination->path}};
-  BOOL approved = FALSE;
+  int approved = FALSE;
   const UIHelpPopupFooterSpec footer = {
       .commands = commands, .command_count = sizeof(commands) / sizeof(commands[0]),
       .key_handler = SyncPreviewKey, .key_data = &approved};
@@ -214,10 +220,16 @@ void UI_SyncDirectory(ViewContext *ctx, DirEntry *directory) {
     UI_ShowStatusLineError(ctx, "Unable to preview sync. Check rsync and directory access.");
   } else {
     InsHistory(ctx, destination.path, HST_SYNC_DESTINATION);
-    if (plan.length == 0)
-      UI_ShowStatusLineNotice(ctx, "Directory sync has no updates");
-    else if (ShowSyncPlan(ctx, &source, &destination, plan.output))
+    int choice = ShowSyncPlan(ctx, &source, &destination,
+                              plan.length ? plan.output : _("Directory sync has no updates"));
+    if (choice == 'D' || choice == 'R') {
+      if (SyncDirectoryStillMatches(&source) && SyncDirectoryStillMatches(&destination))
+        UI_SyncRecover(ctx, source.path, destination.path, choice == 'R');
+      else
+        UI_ShowStatusLineError(ctx, "Sync directories changed. Preview again.");
+    } else if (choice && plan.length) {
       ApplySyncPlan(ctx, &source, &destination, plan);
+    }
   }
   free(plan.output);
 }

@@ -2,14 +2,12 @@
 #include "ytnova_appstate_modal.h"
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
-#include "ytnova_runtime_capture.h"
+#include "ytnova_provider.h"
+#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-
-#define PREVIEW_HELPER_LIMIT (64U * 1024U)
-#define PREVIEW_HELPER_TIMEOUT_MS 650
 
 void PreviewHelper_Clear(PanelPreviewState *state) {
   if (state->helper_cache[0])
@@ -25,18 +23,6 @@ static BOOL SamePreviewFile(const struct stat *left, const struct stat *right) {
          left->st_mtim.tv_nsec == right->st_mtim.tv_nsec &&
          left->st_ctim.tv_sec == right->st_ctim.tv_sec &&
          left->st_ctim.tv_nsec == right->st_ctim.tv_nsec;
-}
-
-static BOOL IsPlainPreview(const RuntimeCaptureResult *output) {
-  if (output->status != RUNTIME_CAPTURE_OK || output->length == 0)
-    return FALSE;
-  for (size_t index = 0; index < output->length; ++index) {
-    unsigned char byte = (unsigned char)output->output[index];
-    if ((byte < ' ' && byte != '\r' && byte != '\n' && byte != '\t') ||
-        byte == 0x7f)
-      return FALSE;
-  }
-  return TRUE;
 }
 
 static void SaveHelperPreview(PanelPreviewState *state,
@@ -63,14 +49,23 @@ static void SaveHelperPreview(PanelPreviewState *state,
   }
 }
 
+/* Do not consume the event. The normal input path still owns navigation,
+ * cancellation, resizing and split focus changes. */
+static int PreviewInputPending(void *data) {
+  struct pollfd input = {STDIN_FILENO, POLLIN, 0};
+  (void)data;
+  return poll(&input, 1, 0) > 0 && (input.revents & POLLIN);
+}
+
 static void CaptureHelperPreview(PanelPreviewState *state, const char *file) {
   char *const argv[] = {state->helper, (char *)file, NULL};
-  const RuntimeCaptureRequest request = {
-      argv, NULL, PREVIEW_HELPER_LIMIT, PREVIEW_HELPER_TIMEOUT_MS, NULL, NULL};
-  RuntimeCaptureResult output = RuntimeCaptureRun(&request);
+  RuntimeCaptureResult output =
+      ProviderRun(PROVIDER_PREVIEW, argv, NULL, PreviewInputPending, NULL);
   struct stat captured;
 
-  if (IsPlainPreview(&output) && lstat(file, &captured) == 0 &&
+  if (output.status == RUNTIME_CAPTURE_CANCELLED)
+    state->helper[0] = '\0';
+  if (output.status == RUNTIME_CAPTURE_OK && lstat(file, &captured) == 0 &&
       S_ISREG(captured.st_mode) && SamePreviewFile(&captured, &state->helper_stat))
     SaveHelperPreview(state, &output);
   free(output.output);

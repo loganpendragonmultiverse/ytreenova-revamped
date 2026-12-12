@@ -14536,8 +14536,8 @@
     {
       "disposition": "retained",
       "evidence": "assert \"open selected item |  | xdg-open {}\" in applications_text",
-      "id": "exact-prose-assertion:tests/test_cli_version_flags.py:107:31837b2338f46dd0",
-      "line": 107,
+      "id": "exact-prose-assertion:tests/test_cli_version_flags.py:111:723d52c089a65010",
+      "line": 111,
       "owner": "published command and configuration contracts",
       "path": "tests/test_cli_version_flags.py",
       "pattern_id": "exact-prose-assertion",
@@ -14704,8 +14704,8 @@
     {
       "disposition": "retained",
       "evidence": "arch_source = _read_source(\"docs/ARCHITECTURE.md\")",
-      "id": "source-read:tests/test_color_config.py:118:e7aa55a3fb90342e",
-      "line": 118,
+      "id": "source-read:tests/test_color_config.py:122:ef86180d0ddaef03",
+      "line": 122,
       "owner": "classified behavioral and static contracts",
       "path": "tests/test_color_config.py",
       "pattern_id": "source-read",
