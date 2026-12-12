@@ -197,6 +197,27 @@ static int publish_archive_stage(const char *stage, const char *destination,
   return result;
 }
 
+/* Resolve the leaf against a pinned directory. Only read the descriptor
+ * after comparing its identity with the metadata used for the header. */
+static int open_archive_source(const char *path) {
+  char parent[PATH_LENGTH + 1] = ".";
+  const char *slash = strrchr(path, FILE_SEPARATOR_CHAR);
+  const char *name = slash ? slash + 1 : path;
+  if (slash) {
+    size_t length = (size_t)(name - path);
+    if (length >= sizeof(parent))
+      return -1;
+    memcpy(parent, path, length);
+    parent[length] = 0;
+  }
+  int dirfd = open(parent, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+  if (dirfd < 0)
+    return -1;
+  int fd = openat(dirfd, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+  close(dirfd);
+  return fd;
+}
+
 int Archive_CreateChecked(
     const char *dest_path, const struct stat *replace,
     const char *const *source_paths, const char *const *archive_paths,
@@ -303,10 +324,12 @@ int Archive_CreateChecked(
 
     if (S_ISREG(src_st.st_mode) && src_st.st_size > 0) {
       struct stat opened;
-      fd = open(src_path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+      fd = open_archive_source(src_path);
       if (fd < 0 || fstat(fd, &opened) || !S_ISREG(opened.st_mode) ||
           opened.st_dev != src_st.st_dev || opened.st_ino != src_st.st_ino ||
-          opened.st_size != src_st.st_size) {
+          opened.st_size != src_st.st_size ||
+          opened.st_mtim.tv_sec != src_st.st_mtim.tv_sec ||
+          opened.st_mtim.tv_nsec != src_st.st_mtim.tv_nsec) {
         if (fd >= 0)
           close(fd);
         archive_entry_free(entry);

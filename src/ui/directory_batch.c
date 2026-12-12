@@ -157,7 +157,7 @@ static int ReadBatchKey(const Batch *batch) {
   WbkgdSet(ctx, win, COLOR_PAIR(UI_ROLE_PICKER));
   werase(win);
   box(win, 0, 0);
-  (void)snprintf(label, sizeof(label), _("Batch %zu/%zu"),
+  (void)I18n_Format(label, sizeof(label), N_("Batch %zu/%zu"),
                  batch->count ? batch->current + 1 : 0, batch->count);
   UI_RenderClippedText(win, 1, 2, width - BATCH_INSET, label, A_BOLD);
   CutPathname(label, batch->base, width - BATCH_INSET);
@@ -203,7 +203,7 @@ static int PreviewDirectories(Batch *batch) {
       if (UI_ReadString(ctx, ctx->active, _("Add directory (F2 browse):"),
                         input, PATH_LENGTH, HST_PATH) == CR &&
           input[0] && !AddDirectory(batch, input))
-        UI_Message(ctx, _("Select a directory beneath the logged root."));
+        UI_Message(ctx, N_("Select a directory beneath the logged root."));
       break;
     case 'R':
       RemoveBatchRoot(batch);
@@ -218,7 +218,7 @@ static int PreviewDirectories(Batch *batch) {
     case 'Z':
       if (batch->count)
         return key;
-      UI_Message(ctx, _("Add a directory first."));
+      UI_Message(ctx, N_("Add a directory first."));
       break;
     case ESC:
     case ERR:
@@ -519,7 +519,7 @@ static int BatchDestination(Batch *batch) {
   }
   int fd = OpenDestination(batch, path);
   if (fd < 0)
-    UI_Message(ctx, _("Choose an existing folder outside the selected trees."));
+    UI_Message(ctx, N_("Choose an existing folder outside the selected trees."));
   return fd;
 }
 
@@ -558,7 +558,7 @@ static DirEntry *ExecuteBatch(Batch *batch, DirEntry *selected) {
     if (cancelled)
       return selected;
     if (failed) {
-      UI_Message(ctx, _("Could not read the selection. No archive was created."));
+      UI_Message(ctx, N_("Could not read the selection. No archive was created."));
       return selected;
     }
     if (UI_CreateArchiveFromPayload(ctx, &batch->payload))
@@ -568,8 +568,8 @@ static DirEntry *ExecuteBatch(Batch *batch, DirEntry *selected) {
   RefreshView(ctx, selected);
   if (!batch->archive)
     UI_ShowStatusLineNotice(ctx, cancelled
-        ? _("Batch stopped. %zu complete, %zu failed. Check partial folders.")
-        : _("Batch copy: %zu complete, %zu failed."), complete, failed);
+        ? N_("Batch stopped. %zu complete, %zu failed. Check partial folders.")
+        : N_("Batch copy: %zu complete, %zu failed."), complete, failed);
   return selected;
 }
 
