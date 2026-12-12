@@ -45,6 +45,7 @@
 [DIR]
 # binding | shown | label | action | command
 A | A | Attributes | ACTION_CMD_A |
+B | B | Batch | ACTION_CMD_B |
 C | C | Copy | ACTION_CMD_C |
 D | D | Delete | ACTION_CMD_D |
 F | F | Filter | ACTION_FILTER |

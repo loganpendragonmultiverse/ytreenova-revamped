@@ -805,6 +805,14 @@ int UI_CreateArchiveFromPayload(ViewContext *ctx, const ArchivePayload *payload)
   for (entry = payload->expanded_file_list; entry; entry = entry->next) {
     if (SourcePathMatchesArchiveDestination(entry->source_path, destination_path))
       continue;
+    if (entry->verify_identity) {
+      struct stat current;
+      if (lstat(entry->source_path, &current) || current.st_dev != entry->device ||
+          current.st_ino != entry->inode) {
+        UI_ShowStatusLineError(ctx, "Archive source changed. Select the directories again.");
+        return -1;
+      }
+    }
     source_count++;
   }
 

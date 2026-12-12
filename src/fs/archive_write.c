@@ -277,6 +277,8 @@ int Archive_CreateChecked(
     archive_entry_copy_stat(entry, &src_st);
     archive_entry_set_pathname(entry, entry_name);
 
+    if (S_ISDIR(src_st.st_mode))
+      archive_entry_set_size(entry, 0);
     if (S_ISLNK(src_st.st_mode)) {
       char link_target[PATH_LENGTH + 1];
       ssize_t link_len = readlink(src_path, link_target, PATH_LENGTH);
@@ -300,8 +302,13 @@ int Archive_CreateChecked(
     }
 
     if (S_ISREG(src_st.st_mode) && src_st.st_size > 0) {
-      fd = open(src_path, O_RDONLY);
-      if (fd < 0) {
+      struct stat opened;
+      fd = open(src_path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+      if (fd < 0 || fstat(fd, &opened) || !S_ISREG(opened.st_mode) ||
+          opened.st_dev != src_st.st_dev || opened.st_ino != src_st.st_ino ||
+          opened.st_size != src_st.st_size) {
+        if (fd >= 0)
+          close(fd);
         archive_entry_free(entry);
         goto error;
       }

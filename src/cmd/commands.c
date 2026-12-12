@@ -54,6 +54,7 @@ static const CompareBindingSpec kCompareBindings[COMPARE_BINDING_COUNT] = {
 
 static const CommandActionSpec kCommandActions[] = {
     COMMAND_ACTION("dir", ACTION_CMD_A, 'a'),
+    COMMAND_ACTION("dir", ACTION_CMD_B, 'b'),
     COMMAND_ACTION("dir", ACTION_CMD_C, 'c'),
     COMMAND_ACTION("dir", ACTION_CMD_D, 'd'),
     COMMAND_ACTION("dir", ACTION_FILTER, 'f'),

@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.9.0
+
+- Update the Python test requirements for certifi and pyasn1.
+
+- Press B in a filesystem tree to review, copy or archive multiple directories with paths relative to the logged root. Overlapping selections are traversed once.
+- Use Ctrl+Y to preserve ancestor paths. Explicitly unlogged branches stay excluded unless selected directly.
+- Use G on supported archive copy and move conflicts. Preserve the source on failed publication and refuse unsupported exclusive renames.
+
 ## 4.8.0
 
 - Customize volume and history actions in [VOLUME] and [HISTORY]. The footer and English and German F1 help show the configured keys.

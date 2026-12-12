@@ -339,6 +339,8 @@ static const FooterCommandSpec dir_footer_standard_specs[] = {
     FOOTER_STATIC(UI_COMMAND_LAYOUT_KEY_PREFIX, "dir view", "1..9", NULL),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Attributes", "A", NULL,
                   "ACTION_CMD_A"),
+    FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Batch", "B", NULL,
+                  "ACTION_CMD_B"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Copy", "C", NULL,
                   "ACTION_CMD_C"),
     FOOTER_ACTION(UI_COMMAND_LAYOUT_MNEMONIC, "Delete", "D", NULL,
@@ -1537,6 +1539,7 @@ void DisplayPreviewHelp(ViewContext *ctx) {
 
 static const HelpLabelOverrideSpec dir_help_label_specs[] = {
     {"Attributes", "ACTION_CMD_A"},
+    {"Batch", "ACTION_CMD_B"},
     {"Copy", "ACTION_CMD_C"},
     {"Delete", "ACTION_CMD_D"},
     {"Filter", "ACTION_FILTER"},

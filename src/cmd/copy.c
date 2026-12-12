@@ -97,10 +97,13 @@ static int CopyPrepareArchiveSourceDestination(CopyOperation *op,
     GetPath(op->source_stats->tree, root_path);
     if (strncmp(op->from_dir, root_path, strlen(root_path)) == 0) {
       rel_path = op->from_dir + strlen(root_path);
+      if (!root_path[0] || (*rel_path && *rel_path != FILE_SEPARATOR_CHAR &&
+                            strcmp(root_path, FILE_SEPARATOR_STRING)))
+        return -1;
       if (*rel_path == FILE_SEPARATOR_CHAR)
         rel_path++;
     } else {
-      rel_path = op->from_dir;
+      return -1;
     }
 
     if (Path_Join(full_dest_path, sizeof(full_dest_path), to_dir_path, rel_path) !=
@@ -152,12 +155,13 @@ static int CopyApplyPathCopy(CopyOperation *op) {
 
     if (strncmp(src_path, root_path, strlen(root_path)) == 0) {
       rel_path = src_path + strlen(root_path);
+      if (!root_path[0] || (*rel_path && *rel_path != FILE_SEPARATOR_CHAR &&
+                            strcmp(root_path, FILE_SEPARATOR_STRING)))
+        return -1;
       if (*rel_path == FILE_SEPARATOR_CHAR)
         rel_path++;
     } else {
-      rel_path = src_path;
-      if (*rel_path == FILE_SEPARATOR_CHAR)
-        rel_path++;
+      return -1;
     }
 
     if (Path_Join(op->abs_path, sizeof(op->abs_path), op->to_path, rel_path) !=

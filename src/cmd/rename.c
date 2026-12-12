@@ -9,6 +9,7 @@
 #include "ytnova_fs.h"
 #include "ytnova_batch_rename.h"
 #include <fcntl.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -229,10 +230,17 @@ static int RenameFileWithPolicy(ViewContext *ctx, FileEntry *fe_ptr,
   }
 
   if (no_replace) {
+    /* Never emulate exclusive rename with an existence check and rename. */
+    if (lstat(from_path, &stat_struct) || !S_ISREG(stat_struct.st_mode) ||
+        stat_struct.st_dev != fe_ptr->stat_struct.st_dev ||
+        stat_struct.st_ino != fe_ptr->stat_struct.st_ino)
+      return -1;
 #ifdef YTNOVA_RENAME_EXCLUSIVE
     if (renameat2(AT_FDCWD, from_path, AT_FDCWD, to_path, YTNOVA_RENAME_EXCLUSIVE))
       return -1;
-    stat_struct = fe_ptr->stat_struct;
+#elif defined(__APPLE__) && defined(RENAME_EXCL)
+    if (renameatx_np(AT_FDCWD, from_path, AT_FDCWD, to_path, RENAME_EXCL))
+      return -1;
 #else
     return -1;
 #endif

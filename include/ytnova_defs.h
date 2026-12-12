@@ -856,6 +856,9 @@ typedef struct _panel_volume_file_state {
 typedef struct _ArchiveExpandedEntry {
   char *source_path;
   char *archive_path;
+  BOOL verify_identity;
+  dev_t device;
+  ino_t inode;
   struct _ArchiveExpandedEntry *next;
 } ArchiveExpandedEntry;
 
