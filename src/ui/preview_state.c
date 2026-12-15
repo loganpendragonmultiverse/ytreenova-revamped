@@ -168,6 +168,8 @@ static BOOL PreviewArchiveFresh(const PanelPreviewState *state,
          state->archive_stat.st_size == archive_stat->st_size &&
          state->archive_stat.st_mtim.tv_sec == archive_stat->st_mtim.tv_sec &&
          state->archive_stat.st_mtim.tv_nsec == archive_stat->st_mtim.tv_nsec &&
+         state->archive_stat.st_ctim.tv_sec == archive_stat->st_ctim.tv_sec &&
+         state->archive_stat.st_ctim.tv_nsec == archive_stat->st_ctim.tv_nsec &&
          access(state->cache, R_OK) == 0;
 }
 
@@ -242,8 +244,6 @@ void Preview_RenderPanel(ViewContext *ctx, YtreeNovaPanel *panel) {
   if (panel->vol->vol_stats.log_mode == ARCHIVE_MODE) {
     error = PreviewMaterializeArchive(ctx, panel);
     path = panel->preview.cache;
-  } else {
-    path = PreviewHelper_Path(ctx, panel, path);
   }
   if (error) {
     werase(window);
@@ -251,6 +251,9 @@ void Preview_RenderPanel(ViewContext *ctx, YtreeNovaPanel *panel) {
     wnoutrefresh(window);
     return;
   }
+  /* Archive targets reach the renderer only after bounded extraction into
+   * this pane's private cache. The built-in reader uses the same fallback. */
+  path = PreviewHelper_Path(ctx, panel, path);
   /* Clamping is derived projection state, like the extracted cache. Keep the
    * requested scroll unchanged during paint/resize; the next explicit scroll
    * action starts from the effective viewport rather than an End sentinel. */

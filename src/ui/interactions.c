@@ -932,7 +932,7 @@ int UI_ArchiveCallback(int status, const char *msg, long long bytes_delta,
 int GetCommandLine(ViewContext *ctx, char *command_line) {
   int result = -1;
   PromptHelpTopic help_topic = PROMPT_HELP_EXECUTE_FILE;
-  UIPromptOptions options = {0};
+  UIPromptOptions options = {.command_prompt = TRUE};
   const char *prompt = "COMMAND ({} inserts selected path):";
 
   if (!ctx || !ctx->active || !command_line)
@@ -1039,8 +1039,10 @@ int GetPipeCommand(ViewContext *ctx, char *pipe_command) {
 
   ClearHelp(ctx);
 
-  if (UI_ReadString(ctx, ctx->active, "Pipe-Command:", pipe_command,
-                    PATH_LENGTH, HST_PIPE) == CR) {
+  const UIPromptOptions options = {.command_prompt = TRUE};
+  if (UI_ReadStringWithPromptOptions(ctx, ctx->active, "Pipe-Command:",
+                                     pipe_command, PATH_LENGTH, HST_PIPE,
+                                     &options) == CR) {
     result = 0;
   }
 

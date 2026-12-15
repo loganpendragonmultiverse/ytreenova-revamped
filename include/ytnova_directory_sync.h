@@ -5,4 +5,7 @@
 
 extern void UI_SyncDirectory(ViewContext *ctx, DirEntry *directory);
 
+void UI_SyncRecover(ViewContext *ctx, const char *source, const char *destination,
+                    BOOL restore);
+
 #endif

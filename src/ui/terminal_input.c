@@ -335,7 +335,7 @@ static int TerminalInputControlKey(unsigned int codepoint,
   if ((modifier_bits & KITTY_MODIFIER_CONTROL) == 0U) {
     if ((modifier_bits & ~(KITTY_MODIFIER_SHIFT | KITTY_MODIFIER_LOCKS)) != 0U)
       return ERR;
-    return codepoint <= (unsigned int)INT_MAX ? (int)codepoint : ERR;
+    return (int)codepoint;
   }
   if ((modifier_bits & ~(KITTY_MODIFIER_SHIFT | KITTY_MODIFIER_CONTROL |
                          KITTY_MODIFIER_LOCKS)) != 0U)
@@ -408,6 +408,10 @@ static int TerminalInputDecodeEscape(const ViewContext *ctx, WINDOW *win) {
                                   &modifiers))
     goto preserve;
 
+  /* Ignore unsupported non-byte input. Its scalar value can alias a curses
+   * function key, and replaying it as Escape would dismiss the prompt. */
+  if (codepoint > UCHAR_MAX)
+    return ERR;
   result = TerminalInputControlKey(codepoint, modifiers);
   if (result != ERR)
     return result;

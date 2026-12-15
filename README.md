@@ -4,13 +4,18 @@ YtreeNova Revamped is a keyboard-first file manager for Unix-like systems. Log s
 
 Before opening an issue or suggesting a feature, please check [BUGS.md](docs/BUGS.md) and [ROADMAP.md](docs/ROADMAP.md) first, so as not to create a duplicate if it is already listed.
 
-## Current release 4.9.0
+## Current release 5.5.0
 
-- Press B in a filesystem tree to review, copy or archive multiple directories with paths relative to the logged root. Overlapping selections are traversed once.
-- Use Ctrl+Y to preserve ancestor paths. Explicitly unlogged branches stay excluded unless selected directly.
-- Use G on supported archive copy and move conflicts. Preserve the source on failed publication and refuse unsupported exclusive renames.
+- Use Y for a one-way sync preview. Enter retains destination-only files. On supported Linux systems, D separately reviews one file for recovery and R restores a file.
+- Require the exact relative file name twice. Recheck file identity and preserve a late replacement instead of overwriting it.
+- Verify source builds, command handling, preview cleanup and recovery after interruption.
+- Use the F7 preview helper on regular archive members through a private temporary file with a 64 MiB limit. Keep the built-in fallback.
+- Press S in F9 to stop the active background preset. Tagged viewers respect internal-viewer and helper-theme settings.
+- Optionally set COMMAND_TERMINATOR=F12 for Execute and Pipe prompts in supported terminals. Enter still works.
 
 ## Quick links
+- [Recovering a destination-only file](docs/SYNC_RECOVERY.md)
+- [Preview helpers and application presets](docs/PROVIDERS.md)
 - [Directory transfer guide](docs/TRANSFERS.md)
 
 - [CHANGELOG.md](CHANGELOG.md) — Forge release history
@@ -111,7 +116,7 @@ Earlier development and build reports cover WSL Ubuntu 24.04.4 LTS with GCC 13.3
 ## Known limitations
 
 - Downloads contain source code and a checksum. Build the source on the target system. Final native BSD and illumos runtime verification is pending.
-- Tagged rename requires a Linux, FreeBSD or Darwin system and filesystem with native atomic no-replace support. Generated copy and move names cover regular files and supported writable archive destinations. Filesystem destinations need hard-link support. Directory sync previews one-way updates and preserves destination-only files.
+- Tagged rename requires a Linux, FreeBSD or Darwin system and filesystem with native atomic no-replace support. Generated copy and move names cover regular files and supported writable archive destinations. Filesystem destinations need hard-link support. Ordinary directory sync preserves destination-only files. Individual recovery moves require Linux exclusive rename and a writable parent on the same filesystem.
 - See the [release scope](docs/RELEASE_SCOPE.md) for the tested platforms, completed work and remaining qualifications.
 
 ## Documentation Guide
