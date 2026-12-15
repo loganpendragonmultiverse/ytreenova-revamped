@@ -1,5 +1,6 @@
 """The dedicated command end key is opt-in. Shell syntax stays editable."""
 
+import pexpect
 import pytest
 
 from tui_harness import YtreeNovaTUI
@@ -41,6 +42,19 @@ def test_opt_in_end_key_submits_command(ytnova_binary, tmp_path, action):
         assert tui.wait_for_condition(lambda _: marker.exists() and marker.stat().st_size)
         expected = "two; words" if action == "x" else "seed.txt\n"
         assert marker.read_text() == expected
+        if action == "p":
+            # The pipe child can finish before the interactive parent returns.
+            assert tui.wait_for_text("Hit return to continue")
+            tui.send_keystroke(Keys.ENTER)
+            assert tui.wait_for_condition(
+                lambda lines: any("dir view" in line for line in lines)
+                and not any("Hit return" in line for line in lines)
+            )
+            tui.send_keystroke(Keys.QUIT)
+            tui.send_keystroke(Keys.CONFIRM_YES)
+            tui.child.expect(pexpect.EOF, timeout=5)
+            tui.child.close()
+            assert tui.child.exitstatus == 0
     finally:
         tui.quit()
 
