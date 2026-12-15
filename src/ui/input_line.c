@@ -12,6 +12,7 @@
 #include "ytnova_cmd.h"
 #include "ytnova_fs.h"
 #include "ytnova_ui.h"
+#include "command_prompt.h"
 #include <ctype.h>  /* For isalnum */
 #include <stdlib.h> /* For getenv */
 
@@ -151,6 +152,13 @@ static const UICommandStripCommand read_string_path_hint_commands[] = {
      "prompt.hints"}};
 static const UICommandStripCommand read_string_help_hint_commands[] = {
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "help"), "F1", NULL,
+     "prompt.hints"}};
+static const UICommandStripCommand command_prompt_hints[] = {
+    {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "history"), "Up", NULL,
+     "prompt.hints"},
+    {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "OK"), "Enter", "F12",
+     "prompt.hints"},
+    {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "cancel"), "Esc", NULL,
      "prompt.hints"}};
 static const UICommandStripCommand read_string_history_hint_commands[] = {
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("prompt.hints", "history"), "Up", NULL,
@@ -737,6 +745,7 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
                                  const UIPromptOptions *options) {
   static BOOL insert_flag = TRUE;
   PromptSession session;
+  CommandPromptInput command_input = {0};
   WINDOW *win;
   int hints_row;
   int prompt_row;
@@ -793,6 +802,12 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
   werase(win);
   UI_Dialog_Push(win, UI_TIER_FOOTER);
   keypad(win, TRUE);
+  if (options && options->command_prompt)
+    CommandPromptBegin(ctx, &command_input);
+  if (command_input.enabled) {
+    hints = command_prompt_hints;
+    hint_count = sizeof(command_prompt_hints) / sizeof(command_prompt_hints[0]);
+  }
   WbkgdSet(ctx, win, COLOR_PAIR(UI_ROLE_DIALOG));
   curs_set(1);
 
@@ -848,6 +863,8 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
     wrefresh(win);
     curs_set(1);
     session.ch = WGetch(ctx, win);
+    if (CommandPromptFilter(&command_input, &session.ch, buffer))
+      continue;
     session.ch = normalize_prompt_escape_key(win, session.ch);
 
     if (session.ch == ESC) {
@@ -892,6 +909,7 @@ static int UI_ReadStringInternal(ViewContext *ctx, YtreeNovaPanel *panel,
       break;
   }
 
+  CommandPromptEnd(&command_input);
   insert_flag =
       session.restore_insert_flag ? session.saved_insert_flag : session.insert_flag;
   curs_set(0);

@@ -42,6 +42,8 @@ static const UICommandStripCommand applications_menu_commands[] = {
      "Enter", NULL, "applications-menu.commands"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("applications-menu.commands", "background"),
      "B", NULL, "applications-menu.commands"},
+    {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("applications-menu.commands", "stop"),
+     "S", NULL, "applications-menu.commands"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("applications-menu.commands", "edit"),
      "E", NULL, "applications-menu.commands"},
     {UI_COMMAND_LAYOUT_KEY_PREFIX, NP_("applications-menu.commands", "cancel"),
@@ -431,7 +433,7 @@ int UI_OpenApplicationsMenu(ViewContext *ctx) {
   int scroll_offset;
   BOOL menu_active;
   BOOL restart_menu;
-  const char title[] = "Applications";
+  const char *title = _("Applications");
 
   if (ctx == NULL)
     return -1;
@@ -473,10 +475,7 @@ int UI_OpenApplicationsMenu(ViewContext *ctx) {
 
     visible_lines = win_height - 6;
     visible_lines = MAXIMUM(1, visible_lines);
-    if (selected_index >= entry_count)
-      selected_index = entry_count - 1;
-    if (selected_index < 0)
-      selected_index = 0;
+    selected_index = MAXIMUM(0, MINIMUM(selected_index, entry_count - 1));
     if (selected_index >= visible_lines) {
       scroll_offset = selected_index - visible_lines + 1;
       if (scroll_offset > entry_count - visible_lines)
@@ -578,6 +577,10 @@ int UI_OpenApplicationsMenu(ViewContext *ctx) {
                                        : NULL);
         restart_menu = TRUE;
         menu_active = FALSE;
+        break;
+      case 'S':
+      case 's':
+        ApplicationBackgroundStop();
         break;
       case 'b':
       case 'B':

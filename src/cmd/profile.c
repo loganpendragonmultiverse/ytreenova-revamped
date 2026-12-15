@@ -60,6 +60,7 @@ static Profile profile[] = {
     {"AUTO_REFRESH", DEFAULT_AUTO_REFRESH, NULL, NULL},
     {"BUNZIP", DEFAULT_BUNZIP, NULL, NULL},
     {"CAT", DEFAULT_CAT, NULL, NULL},
+    {"COMMAND_TERMINATOR", "off", NULL, NULL},
     {"COMPARE_REMEMBER_OPTIONS", "0", NULL, NULL},
     {"CONFIRMQUIT", DEFAULT_CONFIRMQUIT, NULL, NULL},
     {"DIR1", DEFAULT_DIR1, NULL, NULL},
@@ -693,6 +694,20 @@ static BOOL ValidateProfileGlobalValue(const char *name, const char *value,
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
   if (!strcmp(name, "CONFIRMQUIT"))
     return ValidateProfileBooleanValue(name, value, detail, detail_size);
+  if (!strcmp(name, "PREVIEW_HELPER")) {
+    if (*value && *value != FILE_SEPARATOR_CHAR) {
+      (void)snprintf(detail, detail_size, "%s requires an absolute path", name);
+      return FALSE;
+    }
+    return TRUE;
+  }
+  if (!strcmp(name, "COMMAND_TERMINATOR")) {
+    if (strcmp(value, "off") && strcmp(value, "F12")) {
+      (void)snprintf(detail, detail_size, "%s must be off or F12", name);
+      return FALSE;
+    }
+    return TRUE;
+  }
   if (!strcmp(name, "FORCE_INTERNAL_VIEWER")) {
     if (strcmp(value, "0") && strcmp(value, "1")) {
       (void)snprintf(detail, detail_size, "%s must be 0 or 1", name);
@@ -1548,6 +1563,19 @@ char *GetUserFileAction(const ViewContext *ctx, int chkey, int *pchremap) {
 char *GetUserDirAction(const ViewContext *ctx, int chkey, int *pchremap) {
   return GetUserActionForContext(
       ctx, CurrentCommandContextName(TRUE, ctx->view_mode), chkey, pchremap);
+}
+
+BOOL ProfileCommandKeyInUse(const ViewContext *ctx, int key) {
+  static const char *const contexts[] = {"dir", "file", "archive_dir", "archive_file"};
+  for (size_t i = 0; i < sizeof(contexts) / sizeof(contexts[0]); ++i) {
+    int mapped;
+    if (GetUserActionForContext(ctx, contexts[i], key, &mapped) || mapped != key)
+      return TRUE;
+  }
+  for (int i = 0; i < COMPARE_BINDING_COUNT; ++i)
+    if (ctx->compare_command_bindings[i].binding_key == key)
+      return TRUE;
+  return FALSE;
 }
 
 BOOL ProfileHasCommandBinding(const ViewContext *ctx, const char *context,

@@ -468,3 +468,147 @@ msgstr "Durch ein Signal beendet"
 
 msgid "Could not run command"
 msgstr "Befehl konnte nicht gestartet werden"
+
+msgctxt "applications-menu.commands"
+msgid "stop"
+msgstr "stoppen"
+
+msgid "Stopping"
+msgstr "Wird gestoppt"
+
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+msgid "Background started: %s"
+msgstr "Im Hintergrund gestartet: %s"
+
+msgid "A background application is already running."
+msgstr "Im Hintergrund läuft bereits ein Programm."
+
+msgid "Background requires a command with literal arguments."
+msgstr "Im Hintergrund sind nur Befehle mit wörtlichen Argumenten möglich."
+
+msgid "review removal"
+msgstr "Entfernung prüfen"
+
+msgid "restore file"
+msgstr "Datei wiederherstellen"
+
+msgid "Applications"
+msgstr "Anwendungen"
+
+msgid "View tagged files"
+msgstr "Markierte Dateien anzeigen"
+
+msgid "View file"
+msgstr "Datei anzeigen"
+
+msgctxt "tagged-view.commands"
+msgid "help"
+msgstr "Hilfe"
+
+msgctxt "tagged-view.commands"
+msgid "next page"
+msgstr "nächste Seite"
+
+msgctxt "tagged-view.commands"
+msgid "prev page"
+msgstr "vorige Seite"
+
+msgctxt "tagged-view.commands"
+msgid "Quit"
+msgstr "Q beenden"
+
+msgctxt "tagged-view.commands"
+msgid "Next file"
+msgstr "Nächste Datei"
+
+msgctxt "tagged-view.commands"
+msgid "Prev file"
+msgstr "P zurück"
+
+msgctxt "tagged-view.commands"
+msgid "next hit"
+msgstr "nächster Treffer"
+
+msgctxt "tagged-view.commands"
+msgid "prev hit"
+msgstr "voriger Treffer"
+
+msgid "Search pattern too long."
+msgstr "Suchmuster zu lang."
+
+msgid "Tagged viewer command too long."
+msgstr "Befehl für markierte Dateien zu lang."
+
+msgid "Archive view limit (100) reached."
+msgstr "Grenze für die Archivanzeige (100) erreicht."
+
+msgid "Archive view requires libarchive support."
+msgstr "Die Archivanzeige erfordert libarchive."
+
+msgid "No files extracted."
+msgstr "Keine Dateien entpackt."
+
+msgid "Could not prepare temp dir template for viewing"
+msgstr "Vorlage für das temporäre Anzeigeverzeichnis konnte nicht erstellt werden"
+
+msgid "Could not create temp dir for viewing"
+msgstr "Temporäres Anzeigeverzeichnis konnte nicht erstellt werden"
+
+msgid "Out of memory while preparing tagged view"
+msgstr "Nicht genug Speicher für die Anzeige markierter Dateien"
+
+msgid "Skipped long archive path*\"%s\""
+msgstr "Zu langer Archivpfad übersprungen*\"%s\""
+
+msgid "Skipped unsafe archive member path*\"%s\""
+msgstr "Unsicherer Archivpfad übersprungen*\"%s\""
+
+msgid "Skipped long temp path*\"%s\""
+msgstr "Zu langer temporärer Pfad übersprungen*\"%s\""
+
+msgid "Failed to prepare temp path*\"%s\""
+msgstr "Temporärer Pfad konnte nicht vorbereitet werden*\"%s\""
+
+msgid "Failed to extract*\"%s\""
+msgstr "Entpacken fehlgeschlagen*\"%s\""
+
+msgid "Could not create temporary file for viewing"
+msgstr "Temporäre Datei zur Anzeige konnte nicht erstellt werden"
+
+msgid "Could not extract entry*'%s'*from archive"
+msgstr "Eintrag*'%s'*konnte nicht aus dem Archiv entpackt werden"
+
+msgid "View command too long!*\"%s\""
+msgstr "Anzeigebefehl zu lang!*\"%s\""
+
+msgid "View not possible!*\"%s\"*%s"
+msgstr "Anzeige nicht möglich!*\"%s\"*%s"
+
+msgid "launched: %s"
+msgstr "Gestartet: %s"
+
+msgid "%s could not start: %s."
+msgstr "%s konnte nicht gestartet werden: %s."
+
+msgid "%s has a prompt but no {input} placeholder. Edit applications.conf."
+msgstr "%s hat eine Eingabeaufforderung ohne {input}. Bitte applications.conf bearbeiten."
+
+msgid "%s needs prompt text for {input}. Edit applications.conf."
+msgstr "%s benötigt eine Eingabeaufforderung für {input}. Bitte applications.conf bearbeiten."
+
+msgid "%s needs a selected path. Choose a file or directory first."
+msgstr "%s benötigt einen Pfad. Zuerst eine Datei oder ein Verzeichnis auswählen."
+
+msgid "%s needs an active file or directory context."
+msgstr "%s benötigt eine aktive Datei oder ein aktives Verzeichnis."
+
+msgid "%s requires input. Enter a value or press Esc to cancel."
+msgstr "%s benötigt eine Eingabe. Einen Wert eingeben oder mit Esc abbrechen."
+
+msgid "%s command is invalid or too long. Edit applications.conf."
+msgstr "Befehl für %s ungültig oder zu lang. Bitte applications.conf bearbeiten."
+
+msgid "Applications catalog is empty. Edit applications.conf or install the packaged presets."
+msgstr "Der Anwendungskatalog ist leer. Bitte applications.conf bearbeiten oder die mitgelieferten Vorlagen installieren."

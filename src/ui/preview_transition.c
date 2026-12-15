@@ -73,6 +73,7 @@ static BOOL ClosePreview(ViewContext *ctx, PreviewTransitionResult *result) {
       return FALSE;
   }
   result->return_to_tree = state->return_focus == FOCUS_TREE;
+  Preview_Cleanup(ctx);
   return TRUE;
 }
 
@@ -152,6 +153,8 @@ BOOL Preview_HandleAction(ViewContext *ctx, YtreeNovaAction action,
     return FALSE;
   }
   if (changed) {
+    if (ctx->preview_mode && !ctx->is_split_screen)
+      Preview_InvalidatePanel(ctx->active == ctx->left ? ctx->right : ctx->left);
     ReCreateWindows(ctx);
     (void)AppStateSyncActiveWindowHandles(ctx);
     FileNav_RereadWindowSize(ctx, result->directory);

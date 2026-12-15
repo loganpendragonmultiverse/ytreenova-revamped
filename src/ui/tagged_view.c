@@ -205,7 +205,7 @@ static void DrawTextViewHeader(ViewContext *ctx, const ViewerGeometry *geom,
           UI_ROLE_STATIC_TEXT, UI_ROLE_KEYBIND);
   }
   Print(stdscr, geom->status_y, 0,
-        tagged ? "View tagged files" : "View file",
+        tagged ? _("View tagged files") : _("View file"),
         UI_ROLE_STATIC_TEXT);
 
 #ifdef COLOR_SUPPORT
