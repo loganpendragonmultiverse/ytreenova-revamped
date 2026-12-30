@@ -38,7 +38,7 @@ def terminal_input_driver(tmp_path_factory):
 
 def _spawn(driver, mode, key_count):
     env = {"TERM": "xterm", "LC_ALL": "C.UTF-8"}
-    return pexpect.spawn(
+    child = pexpect.spawn(
         str(driver),
         [mode, str(key_count)],
         env=env,
@@ -46,6 +46,10 @@ def _spawn(driver, mode, key_count):
         timeout=3,
         dimensions=(24, 80),
     )
+    # Emulate a terminal replying immediately to the protocol handshake.
+    # Pexpect's password-prompt delay can outlast the probe under CI load.
+    child.delaybeforesend = None
+    return child
 
 
 def _finish_probe(child, expected):
