@@ -326,11 +326,16 @@ int doupdate(void) {
   int result = next_update();
   const char *path = getenv("YTNOVA_SCREEN_STATE");
   if (path && stdscr) {
-    FILE *file = fopen(path, "w");
+    char temp[4096];
+    int length = snprintf(temp, sizeof(temp), "%s.tmp", path);
+    if (length < 0 || (size_t)length >= sizeof(temp))
+      return result;
+    FILE *file = fopen(temp, "w");
     if (file) {
       fprintf(file, "%lu %lu", (unsigned long)getbkgd(stdscr),
               (unsigned long)getattrs(stdscr));
-      fclose(file);
+      if (fclose(file) == 0)
+        rename(temp, path);
     }
   }
   return result;

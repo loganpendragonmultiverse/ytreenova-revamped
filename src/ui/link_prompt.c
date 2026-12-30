@@ -17,8 +17,8 @@ enum { LINK_TYPE_F3 = 3 };
 
 static void UpdateLinkPrompt(LinkPrompt *prompt) {
   const char *type = prompt->hard ? _("hard link") : _("symbolic link");
-  (void)snprintf(prompt->label, sizeof(prompt->label), _("LINK TARGET [%s]:"),
-                 type);
+  (void)snprintf(prompt->label, sizeof(prompt->label), "%s [%s]:",
+                 _("LINK TARGET"), type);
 }
 
 static BOOL SelectLinkType(ViewContext *ctx, YtreeNovaPanel *panel, int ch,

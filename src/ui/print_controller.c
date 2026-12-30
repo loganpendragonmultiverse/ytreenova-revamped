@@ -102,8 +102,8 @@ static void UpdateOutputDestinationPromptLabel(
 
   if (state->config->destination == PRINT_DESTINATION_COMMAND) {
     if (state->config->format == PRINT_FORMAT_CATALOG) {
-      snprintf(state->prompt, sizeof(state->prompt), _("Printer command [%s]:"),
-               OutputFormatName(state->config->format));
+      snprintf(state->prompt, sizeof(state->prompt), "%s [%s]:",
+               _("Printer command"), OutputFormatName(state->config->format));
     } else {
       snprintf(state->prompt, sizeof(state->prompt), "%s", _("Printer command:"));
     }
