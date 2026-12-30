@@ -170,3 +170,24 @@ YtreeNova is free software distributed under the GPL. See the [LICENSE.md](LICEN
 ## Contributors
 
 For detailed authorship, see [AUTHORS.md](docs/AUTHORS.md).
+
+## Optional workspace companion
+
+Run `python3 scripts/workspace.py studio ~/Projects /mnt/archive` from the source
+tree. Return with `python3 scripts/workspace.py studio`. Use a distinct set name
+for each selection of roots. The companion does not change native key bindings.
+
+Use Tab to cycle roots, arrows and Enter to select a directory, **b** to choose
+an ancestor and **/** to assign an independent shell-style glob. **v** launches
+the installed ytnova with the active directory and filter. **s** scans and
+rechecks directory identities. Ctrl+C saves progress. Return and press **s**
+to resume. Unavailable or replaced roots require manual attention.
+
+**p** reviews a possible copy into the next panel's directory, matching only
+regular files in the current directory. It skips links, lists conflicts, and
+shows required and free bytes. No copy takes place. After using the normal
+native tools to perform a copy, **r** checks the latest receipt for matching
+content in both locations. Always check ownership before manual recovery.
+**q** closes the current review or exits. State and one receipt per set include
+paths, file sizes and hashes. They stay in the account's private
+`$XDG_STATE_HOME/ytnova-workspaces` (default `~/.local/state/ytnova-workspaces`).

@@ -672,3 +672,23 @@ Every module (`.c`/`.h` pair) must reside in the directory corresponding to its 
 - **Layered Access:** Communication between layers must occur through designated layer headers (`ytnova_fs.h`, `ytnova_ui.h`).
 - **Decoupling:** Minimize cross-layer `#include` directives.
 - **Encapsulation:** Internal module state and helper functions must remain `static`. Only the necessary API must be exposed in the header.
+
+## Optional workspace navigator
+
+The Python workspace companion is opt-in. A named set retains roots in
+selection order, each root's own glob, current directory, selected entry
+and directory checkpoint. Tab cycles roots. The breadcrumb chooser moves to
+a parent without changing any other root. Enter opens a directory. The native
+command receives the selected directory on explicit launch only.
+
+A scan commits one directory at a time. Resume verifies root identity and
+directory metadata and refreshes stale branches. An unavailable root, changed
+device or replaced directory is never silently adopted as the same root.
+Links are displayed as skipped and never followed during a scan.
+
+Batch copy review works on matching immediate entries in the active directory.
+Show collisions and skip reasons, required and available bytes, and a private
+receipt. Reconciliation reads current source and target identities to flag
+copy candidates for manual recovery. Never overwrite, move or remove a file
+as part of this review. A matching copy does not prove ownership. Native
+file-operation checks and explicit recovery controls still apply.
