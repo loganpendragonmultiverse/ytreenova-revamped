@@ -105,8 +105,8 @@ msgstr "Roh"
 msgid "Catalog"
 msgstr "Katalog"
 
-msgid "LINK TARGET [%s]:"
-msgstr "LINKZIEL [%s]:"
+msgid "LINK TARGET"
+msgstr "LINKZIEL"
 
 msgid "symbolic link"
 msgstr "symbolischer Link"
