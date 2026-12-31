@@ -13,3 +13,7 @@ make install DESTDIR="$staging"
 ```
 
 See [PR gates](docs/PR_GATE.md) and [release validation](docs/V1_RELEASE_LINE.md). Linux PTY coverage does not replace native BSD and illumos verification.
+
+## Workspace companion
+
+Run `python3 -m pytest tests/test_workspace.py` for terminal navigation, scan resume and receipt review. Verify that both trees stay unchanged during planning and reconciliation.

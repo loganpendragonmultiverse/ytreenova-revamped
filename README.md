@@ -4,7 +4,11 @@ YtreeNova Revamped is a keyboard-first file manager for Unix-like systems. Log s
 
 Before opening an issue or suggesting a feature, please check [BUGS.md](docs/BUGS.md) and [ROADMAP.md](docs/ROADMAP.md) first, so as not to create a duplicate if it is already listed.
 
-## Current release 5.5.0
+## Current release 5.6.0
+
+Choose named directory sets and breadcrumbs with the optional Python workspace navigator. Resume scans with directory revalidation and inspect space, conflicts and private receipts before copying files. The companion does not copy, delete or automatically reverse files. Native controls are unchanged.
+
+## 5.5.0 highlights
 
 - Use Y for a one-way sync preview. Enter retains destination-only files. On supported Linux systems, D separately reviews one file for recovery and R restores a file.
 - Require the exact relative file name twice. Recheck file identity and preserve a late replacement instead of overwriting it.

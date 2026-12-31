@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.6.0
+
+- Resume named root sets, directory scans, panel selections and filters using the optional keyboard workspace companion.
+- Preview copy conflicts and space requirements. Compare private receipts with current files before manual recovery.
+- Use literal prompt formats for link and print labels and publish theme samples atomically.
+
 ## 5.5.0
 
 - Use Y for a one-way sync preview. Enter retains destination-only files. On supported Linux systems, D separately reviews one file for recovery and R restores a file.
