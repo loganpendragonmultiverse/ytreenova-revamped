@@ -57,6 +57,11 @@ def directory(panel, relative):
     return root
 
 
+SKIP_LINK = "skip link"
+REVIEW_MATCH = "matching copy; review manually"
+KEEP_CHANGED = "changed or unavailable; keep"
+
+
 class Workspace:
     def __init__(self, base, name, roots):
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name):
@@ -162,7 +167,7 @@ class Workspace:
             try:
                 info = origin.lstat()
                 if stat.S_ISLNK(info.st_mode):
-                    item["action"] = "skip link"
+                    item["action"] = SKIP_LINK
                 elif not stat.S_ISREG(info.st_mode):
                     item["action"] = "skip non-file"
                 elif os.path.lexists(dest):
@@ -192,5 +197,5 @@ class Workspace:
                 same = digest(source / name) == item["sha256"] == digest(target / name)
             except OSError:
                 same = False
-            rows.append((name, "matching copy; review manually" if same else "changed or unavailable; keep"))
+            rows.append((name, REVIEW_MATCH if same else KEEP_CHANGED))
         return rows

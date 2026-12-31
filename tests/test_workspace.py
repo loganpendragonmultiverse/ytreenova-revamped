@@ -53,16 +53,17 @@ def test_review_only_records_eligible_copies(tmp_path):
     (right / "b").write_bytes(b"old")
     (left / "c").symlink_to(left / "a")
     state = nav.Workspace(tmp_path / "private", "copy", [left, right])
+    assert nav.REVIEW_MATCH != nav.KEEP_CHANGED
     report = state.preview()
     assert report["bytes"] == 3 and report["free"] > 0
-    assert [row["action"] for row in report["items"]] == ["copy", "conflict", "skip link"]
+    assert [row["action"] for row in report["items"]] == ["copy", "conflict", nav.SKIP_LINK]
     assert not (right / "a").exists()
     assert (right / "b").read_bytes() == b"old"
     assert os.stat(state.receipt).st_mode & 0o777 == 0o600
     (right / "a").write_bytes(b"abc")
-    assert state.reconcile() == [("a", "matching copy; review manually")]
+    assert state.reconcile() == [("a", nav.REVIEW_MATCH)]
     (right / "a").write_bytes(b"def")
-    assert state.reconcile() == [("a", "changed or unavailable; keep")]
+    assert state.reconcile() == [("a", nav.KEEP_CHANGED)]
     assert (right / "a").read_bytes() == b"def"
 
 
