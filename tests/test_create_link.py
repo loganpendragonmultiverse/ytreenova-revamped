@@ -66,7 +66,11 @@ def test_file_link_prefill_creates_hard_link_and_does_not_replace_destination(
         _accept_target(tui)
         _submit_link_name(tui, "new-hard-link")
         hard_link = tmp_path / "new-hard-link"
-        assert tui.wait_for_text(hard_link.name)
+        # The input prompt echoes the name before the filesystem operation.
+        assert tui.wait_for_condition(
+            lambda lines: hard_link.exists() and any(hard_link.name in line for line in lines),
+            description="new hard link present on disk and listed",
+        )
         assert not hard_link.is_symlink()
         assert os.path.samefile(hard_link, original)
 
