@@ -1,12 +1,11 @@
 name: PR Size Gate
 
 on:
-  pull_request_target:
+  pull_request:
     branches: ["main"]
     types: [opened, edited, synchronize, reopened, ready_for_review]
 
 permissions:
-  contents: read
   issues: write
   pull-requests: write
 
@@ -38,6 +37,13 @@ jobs:
             }
 
             const labelName = `size/${size}`;
+            core.info(`PR size: ${labelName} (${changedLines} changed lines)`);
+            await core.summary.addRaw(`PR size: **${labelName}** (${changedLines} changed lines)`).write();
+            // Fork and Dependabot tokens are read-only. Keep the size in the check summary.
+            if (pr.head.repo?.id !== pr.base.repo.id || pr.user?.login === "dependabot[bot]") {
+              return;
+            }
+
             const labelDefs = [
               { name: "size/S", color: "0e8a16", description: "PR changed lines <= 200" },
               { name: "size/M", color: "fbca04", description: "PR changed lines 201-400" },

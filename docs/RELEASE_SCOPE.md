@@ -14,6 +14,7 @@
 | 4.5.0 | Keep the tree highlight, selected directory and file summary together when returning from Showall in a split view. Keep the other panel’s filter and directory projection independent. |
 | 4.8.0 | Customize volume and history actions in [VOLUME] and [HISTORY]. The footer and English and German F1 help show the configured keys. |
 | 4.9.0 | Press B in a filesystem tree to review, copy or archive multiple directories with paths relative to the logged root. Overlapping selections are traversed once. |
+| 5.6.0 | Optional Python workspace navigator with scan checkpoints and read-only batch copy planning and receipt comparison. |
 | 5.5.0 | Preview archive members with bounded input, stop background presets and configure the optional F12 terminator. Use Y for a one-way sync preview. Enter retains destination-only files. On supported Linux systems, D separately reviews one file for recovery and R restores a file. |
 
 ## Remaining work after 4.0

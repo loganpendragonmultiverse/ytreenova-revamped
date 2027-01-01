@@ -6,7 +6,7 @@ This is the canonical pull-request governance policy for `main`.
 
 - `SKILL.md` (`.ai/skills/pr-gate-review/SKILL.md`): AI behavior for PR scrutiny and conflict triage.
 - `.github/pull_request_template.md`: plain-language author context.
-- `.github/workflows/pr-gate.yml`: PR size label assignment.
+- `.github/workflows/pr-gate.yml`: PR size summary and label assignment. Fork and Dependabot contributions report size in the check summary because their tokens are read-only.
 - `.github/workflows/pr-conflict-assistant.yml`: required branch freshness gate (`Up To Date With Main`).
 
 Use all four together. None of them is sufficient by itself.
@@ -26,7 +26,7 @@ Before merging a PR into `main`, require all of the following:
 
 AI is expected to audit PRs directly from code + CI + PR metadata without requiring maintainers to read raw diffs:
 
-1. Size signal from `pr-gate.yml` (`size/S`, `size/M`, `size/L`, `size/XL`).
+1. Size signal from the `pr-gate.yml` summary or label (`size/S`, `size/M`, `size/L`, `size/XL`).
 2. Freshness result from `pr-conflict-assistant.yml` (`Up To Date With Main`).
 3. CI outcomes and changed file metadata.
 4. PR author context from the template.

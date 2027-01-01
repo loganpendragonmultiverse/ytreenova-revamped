@@ -4,7 +4,11 @@ YtreeNova Revamped is a keyboard-first file manager for Unix-like systems. Log s
 
 Before opening an issue or suggesting a feature, please check [BUGS.md](docs/BUGS.md) and [ROADMAP.md](docs/ROADMAP.md) first, so as not to create a duplicate if it is already listed.
 
-## Current release 5.5.0
+## Current release 5.6.0
+
+Choose named directory sets and breadcrumbs with the optional Python workspace navigator. Resume scans with directory revalidation and inspect space, conflicts and private receipts before copying files. The companion does not copy, delete or automatically reverse files. Native controls are unchanged.
+
+## 5.5.0 highlights
 
 - Use Y for a one-way sync preview. Enter retains destination-only files. On supported Linux systems, D separately reviews one file for recovery and R restores a file.
 - Require the exact relative file name twice. Recheck file identity and preserve a late replacement instead of overwriting it.
@@ -170,3 +174,24 @@ YtreeNova is free software distributed under the GPL. See the [LICENSE.md](LICEN
 ## Contributors
 
 For detailed authorship, see [AUTHORS.md](docs/AUTHORS.md).
+
+## Optional workspace companion
+
+Run `python3 scripts/workspace.py studio ~/Projects /mnt/archive` from the source
+tree. Return with `python3 scripts/workspace.py studio`. Use a distinct set name
+for each selection of roots. The companion does not change native key bindings.
+
+Use Tab to cycle roots, arrows and Enter to select a directory, **b** to choose
+an ancestor and **/** to assign an independent shell-style glob. **v** launches
+the installed ytnova with the active directory and filter. **s** scans and
+rechecks directory identities. Ctrl+C saves progress. Return and press **s**
+to resume. Unavailable or replaced roots require manual attention.
+
+**p** reviews a possible copy into the next panel's directory, matching only
+regular files in the current directory. It skips links, lists conflicts, and
+shows required and free bytes. No copy takes place. After using the normal
+native tools to perform a copy, **r** checks the latest receipt for matching
+content in both locations. Always check ownership before manual recovery.
+**q** closes the current review or exits. State and one receipt per set include
+paths, file sizes and hashes. They stay in the account's private
+`$XDG_STATE_HOME/ytnova-workspaces` (default `~/.local/state/ytnova-workspaces`).
